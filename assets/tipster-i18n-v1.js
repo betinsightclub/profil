@@ -1,0 +1,127 @@
+/* BetInsight tipster i18n – presentation-only pilot. No API, auth or value writes. */
+(() => {
+  'use strict';
+  // Opt-in preview only, on the real application. Default sessions do not start the translation module.
+  const previewKey='bi.tipster.ui.preview.v1';
+  try{
+    const param=new URLSearchParams(location.search).get('tipster_ui');
+    if(param==='off'){sessionStorage.removeItem(previewKey);return;}
+    if(param==='preview')sessionStorage.setItem(previewKey,'1');
+    if(sessionStorage.getItem(previewKey)!=='1')return;
+  }catch(_){return;}
+  const key='bi.tipster.ui.language.v1';
+  const langs=['de','en'];
+  const names={de:'Deutsch',en:'English'};
+  const dict={
+    'Bitte auswählen':'Please select','Bitte wählen':'Please select','Auswählen':'Select','Alle':'All',
+    'Fußball':'Football','Fussball':'Football','Tennis':'Tennis','Basketball':'Basketball','Eishockey':'Ice hockey',
+    'Deutschland':'Germany','England':'England','Spanien':'Spain','Italien':'Italy','Frankreich':'France','Niederlande':'Netherlands','Griechenland':'Greece','Portugal':'Portugal','Brasilien':'Brazil','Schweiz':'Switzerland','Österreich':'Austria','Belgien':'Belgium','Türkei':'Türkiye','International':'International',
+    'Doppelte Chance':'Double Chance','Draw No Bet':'Draw No Bet','Beide treffen':'Both Teams to Score','Beide Teams treffen':'Both Teams to Score',
+    'Gesamtzahl Tore':'Total Goals','Gesamttore':'Total Goals','Teamtore':'Team Goals','Handicap':'Handicap','Asian Handicap':'Asian Handicap',
+    'Eigener Markt':'Custom Market','Kombi-Wette':'Accumulator','Kombiwette':'Accumulator','Kombi':'Accumulator',
+    'Exaktes Endergebnis':'Correct Score','Exaktes Ergebnis':'Correct Score','Qualifikation':'Qualification','Qualifiziert sich':'To Qualify','Qualifiziert sich / kommt weiter':'To Qualify',
+    'Halbzeit/Endstand':'Half Time / Full Time','Halbzeit / Endstand':'Half Time / Full Time',
+    '1. Halbzeit 1X2':'First Half 1X2','1. Halbzeit Beide treffen':'First Half Both Teams to Score','1. Halbzeit · Beide Teams treffen':'First Half Both Teams to Score',
+    'Heimteam':'Home Team','Auswärtsteam':'Away Team','Unentschieden':'Draw','Ja':'Yes','Nein':'No','Über':'Over','Unter':'Under',
+    'Eckbälle':'Corners','Gelbe Karten':'Yellow Cards','Rote Karten':'Red Cards','Karten':'Cards','Fouls':'Fouls','Torschüsse':'Shots','Schüsse aufs Tor':'Shots on Target',
+    'Matchsieger':'Match Winner','Satzsieger':'Set Winner','Gewonnen':'Won','Verloren':'Lost','Offen':'Pending','Abgesagt':'Cancelled','Entwurf':'Draft','Veröffentlicht':'Published','Archiviert':'Archived',
+    'Heute':'Today','Morgen':'Tomorrow','Alle Ligen':'All leagues','Alle Länder':'All countries',
+    '← Zurück zum Admin Center':'← Back to Admin Center','BetInsight – Tippbereich':'BetInsight – Prediction area',
+    'BetInsight – Mein Backoffice':'BetInsight – My back office',
+    'Melde dich mit deinem persönlichen Admin-Code an.':'Sign in with your personal admin code.',
+    'Persönlichen Admin-Code eingeben':'Enter your personal admin code','Anmelden':'Sign in','Abmelden':'Sign out',
+    'Adminbereich':'Admin area','Was möchtest du machen?':'What would you like to do?',
+    'Wähle den gewünschten Bereich. Deine sichere Sitzung gilt für maximal 8 Stunden und bleibt nur in diesem Browser-Tab aktiv.':'Choose an area. Your secure session lasts up to 8 hours and remains active only in this browser tab.',
+    'Tipp platzieren':'Submit prediction','Neuen Wett-Tipp erfassen, prüfen und als Entwurf speichern.':'Enter, review and save a new prediction as a draft.',
+    'Bereich öffnen →':'Open area →','Mein Backoffice':'My back office','Mein Backoffice öffnen':'Open my back office',
+    'Provisionen, Guthaben, Auszahlungsmöglichkeiten, Wallets und persönliche Einstellungen.':'Commissions, balances, payout options, wallets and personal settings.',
+    'Backoffice öffnen →':'Open back office →',
+    'Dein Admin-Code wird weder im HTML noch im Browser noch in Make gespeichert. Vor dem Versand wird er lokal im Browser gehasht. Danach arbeitet der Browser ausschließlich mit einer zufälligen, zeitlich begrenzten Session.':'Your admin code is not stored in the HTML, browser or Make. It is hashed locally before transmission. The browser then uses only a random, time-limited session.',
+    'Du wurdest abgemeldet.':'You have been signed out.'
+  };
+  Object.assign(dict,{"Spielergebnis":"Match result","Gesamttore · Über / Unter":"Total goals · Over / Under","Weitere häufige Märkte":"Other common markets","1. Halbzeit":"First half","Spezialmärkte":"Special markets","Draw No Bet · Unentschieden = Einsatz zurück":"Draw No Bet · Stake refunded on a draw","Teamtore · Über / Unter":"Team goals · Over / Under","1. Halbzeit · 1X2":"First half · 1X2","Korrektes Ergebnis":"Correct score","Ecken gesamt":"Total corners","Ecken gesamt · Über / Unter":"Total corners · Over / Under","Karten gesamt":"Total cards","Karten gesamt · Über / Unter":"Total cards · Over / Under","Kombi-Wette · 2–10 Auswahlen":"Accumulator · 2–10 selections","Zuerst Liga auswählen":"Select a league first","Zuerst Heimteam auswählen":"Select a home team first","Zuerst Markt auswählen":"Select a market first","Liga auswählen":"Select league","Heimteam auswählen":"Select home team","Auswärtsteam auswählen":"Select away team","Markt auswählen":"Select market","Liga wird geladen …":"Loading league …","Keine Mannschaften verfügbar":"No teams available","Lädt …":"Loading …","API-Fehler":"API error","Eigene Auswahl":"Custom selection","Österreich Bundesliga":"Austrian Bundesliga","Schweiz Super League":"Swiss Super League","Brasilien Serie A":"Brazil Série A","Brasilien Serie B":"Brazil Série B","Whitelist/API-Anbieter · automatisch":"Whitelisted/API provider · automatic","Krypto-Anbieter · manuell":"Crypto provider · manual","Sonstiger eigener Buchmacher · manuell":"Other bookmaker · manual","Internet / Bild / Sport-KI · manuell":"Internet / image / sports AI · manual","Bis Spielende":"Until the end of the match","Eigene Dauer":"Custom duration","Vor Freischaltung":"Before unlock","Nach Freischaltung":"After unlock","Basis":"Basic","Premium · 2 Anbieter":"Premium · 2 providers","Premium Plus · 5 Anbieter + Links":"Premium Plus · 5 providers + links","1. Liga und Mannschaften auswählen":"1. Select league and teams","2. Markt, Tipp und Tippgeber-Quote":"2. Market, prediction and reference odds","3. Original-Felder & Live-Alarm":"3. Original fields & live alert","4. Kundenvorschau":"4. Customer preview","5. Tipp veröffentlichen":"5. Publish prediction","Liga / Wettbewerb *":"League / competition *","Sportart":"Sport","Heimteam *":"Home team *","Auswärtsteam *":"Away team *","Spieldatum *":"Match date *","Anpfiff *":"Kick-off *","Markt *":"Market *","Auswahl *":"Selection *","Linie / Handicap *":"Line / handicap *","Eigener Markt *":"Custom market *","Eigene Auswahl / Ergebnis *":"Custom selection / result *","Quelle der Tippgeber-Quote *":"Reference odds source *","Buchmacher / Quelle *":"Bookmaker / source *","Krypto-Anbieter *":"Crypto provider *","Quote *":"Odds *","Quelle / Link (optional)":"Source / link (optional)","Interne Notiz":"Internal note","Preis in Units *":"Price in Units *","Analyse (optional)":"Analysis (optional)","Aktueller Spielstand *":"Current score *","Spielminute *":"Match minute *","Alarm gültig *":"Alert valid for *","Eigene Dauer in Minuten *":"Custom duration in minutes *","Anzeigezustand":"Display state","Mitgliedschaft":"Membership","🔎 Spiel abrufen":"🔎 Retrieve match","📊 Quoten abrufen":"📊 Retrieve odds","＋ Weitere Auswahl hinzufügen":"＋ Add another selection","👁 Kundenvorschau aktualisieren":"👁 Refresh customer preview","Vorschau":"Preview","🚀 Tipp veröffentlichen":"🚀 Publish prediction","Veröffentlichung läuft …":"Publishing …","✓ Veröffentlicht":"✓ Published","Abbrechen":"Cancel","Tipps verwalten":"Manage predictions","Odds-fähigen Tipp vorbereiten":"Prepare prediction with odds","Noch kein Spiel bestätigt.":"No match confirmed yet.","Noch kein API-Spiel bestätigt.":"No API match confirmed yet.","Noch keine Vorschau.":"No preview yet.","Noch keine Kundenvorschau erstellt.":"No customer preview yet.","Tipp wird sicher veröffentlicht …":"Publishing prediction securely …","✓ Tipp LIVE veröffentlicht.":"✓ Prediction published.","✓ Tipp LIVE veröffentlicht und Live-Alarm vorbereitet.":"✓ Prediction published and live alert prepared.","⚪ LIVE-ALARM AUS":"⚪ LIVE ALERT OFF","🔴 LIVE-ALARM AN":"🔴 LIVE ALERT ON","Optional: kurze oder vollständige Analyse eintragen...":"Optional: enter a brief or full analysis...","z. B. Tor in beiden Halbzeiten":"e.g. goal in both halves","z. B. Ja oder 2:1":"e.g. Yes or 2:1","z. B. 2.5 oder -1":"e.g. 2.5 or -1","z. B. BetFury, eigener Anbieter, Sport-KI":"e.g. BetFury, own provider, sports AI","Übersicht":"Overview","Registrierungen gesamt":"Total registrations","Verfügbares Guthaben":"Available balance","Reserviert":"Reserved","Normaler Unit-Pool-Anteil":"Standard Unit pool share","Nächster Sammeltermin":"Next scheduled payout","Mein Tippgeber-Fortschritt":"My tipster progress","Tipps diese Woche · LED-Anzeige":"Predictions this week · progress indicator","Aktiv":"Active","Aktuell:":"Current:","Mindestziel:":"Minimum target:","Wunschwert:":"Target:","Bonuspunkte Woche:":"Weekly bonus points:","Grundanteil fest":"Fixed base share","Menge aktuell":"Current volume","Qualität aktuell":"Current quality","Gesamtanteil":"Total share","Bonuspunkte gesammelt":"Bonus points earned","Auszahlungsstandard":"Payout preference","Guthaben nach Währung und Netzwerk":"Balances by currency and network","Währung":"Currency","Netzwerk":"Network","Verfügbar":"Available","Aktueller Wallet-Wert":"Current wallet value","Wert beim letzten Laden":"Value at last refresh","Fehlt bis Auszahlung":"Remaining until payout","Mindestauszahlung":"Minimum payout","Wallet-Adresse":"Wallet address","Auszahlung möglich":"Payout available","Guthaben werden geladen.":"Loading balances.","Letzte Aktivitäten":"Recent activity","Noch keine echten Aktivitäten vorhanden.":"No activity yet.","Provisionen":"Commissions","Datum":"Date","Paket":"Package","Eingang nach Plisio":"Receipts after Plisio","Betriebskostenbeitrag":"Operating cost contribution","Verteilbarer Netto":"Distributable net amount","Deine Sofortgutschrift":"Your immediate credit","Freigegebener Unit-Anteil":"Released Unit share","Auszahlungen pro Währung":"Payouts by currency","Auszahlungsdaten werden geladen.":"Loading payout data.","Auszahlungsverlauf":"Payout history","Beantragt":"Requested","Art":"Type","Brutto":"Gross","Netzwerkgebühr":"Network fee","Netto":"Net","Auszahlungsverlauf wird geladen.":"Loading payout history.","Wallet hinterlegen":"Set wallet","Wallet hinterlegen oder ändern":"Set or change wallet","Wallet-Adresse vollständig eintragen":"Enter complete wallet address","Diese Wallet verwenden für":"Use this wallet for","Automatische Auszahlung":"Automatic payout","Auszahlung am 5., 15. oder 25.":"Payout on the 5th, 15th or 25th","Dein Mindest-Auszahlungswert":"Your minimum payout amount","Eigener Betrag in EUR":"Custom amount in EUR","Was die Auswahl bedeutet":"What this option means","Aktuelle Woche":"Current week","Testphase":"Trial","Pausiert":"Paused","Abrechnungswoche":"Settlement week","Angemeldet als":"Signed in as","Persönlicher Admin-Code":"Personal admin code","– nicht Profil-/Dashboard-Token":"– not the profile/dashboard token","🔐 Sichere Sitzung wird geprüft":"🔐 Checking secure session","Deine sichere Admin-Sitzung wird geprüft. Danach kannst du einen Tipp direkt veröffentlichen.":"Checking your secure admin session. You can then publish a prediction.","← Admin Center":"← Admin Center","Liga auswählen – danach lädt BetInsight die aktuell vorhandenen Spiele. Heim- und Auswärtsteam sind dann direkt auswählbar.":"Select a league to load available matches. You can then select the home and away teams.","Datum und Anpfiff werden aus dem ausgewählten API-Spiel übernommen. Damit gibt es keine Tippfehler bei Mannschaften oder Spielzeiten.":"The date and kick-off are taken from the selected API match to prevent team or time entry errors.","Nach Bestätigung des Spiels werden die Mannschaftsnamen hier automatisch übernommen.":"Team names are filled in automatically once the match is confirmed.","Buchmacherquote automatisch abrufen":"Retrieve bookmaker odds automatically","Nach Markt und Tipp werden alle verfügbaren Anbieter für genau diese Auswahl geladen. Der Tippgeber bestimmt, welche Quote seine Referenzquote ist.":"After choosing a market and selection, available providers are loaded. The tipster selects the reference odds.","🔗 Kombi-Wette – Einzelwetten":"🔗 Accumulator – individual bets","Mindestens 2, maximal 10 Auswahlen. Die Gesamtquote wird automatisch aus den Einzelquoten berechnet.":"At least 2 and at most 10 selections. Total odds are calculated automatically.","Wie im Original: Die Analyse wird nach Freischaltung angezeigt.":"The analysis is shown after unlocking.","🔴 Live-Alarm für Premium-Mitglieder":"🔴 Live alert for Premium members","1 bis 240 Minuten.":"1 to 240 minutes."});
+  const exact=s=>Object.prototype.hasOwnProperty.call(dict,s)?dict[s]:s;
+  function optionText(s) {
+    let t=exact(s); if(t!==s)return t;
+    if(/^\d+ Minuten$/.test(s))return s.replace(' Minuten',' minutes');
+    if(/^1\. Halbzeit · (Über|Unter) \d/.test(s))return s.replace('1. Halbzeit · ','First half · ').replace('Über','Over').replace('Unter','Under').replace(' Tore',' goals');
+    // Limit phrase substitutions to recognizable prediction syntax; team names are otherwise unchanged.
+    if(/^(?:1X|12|X2) · /.test(s)||/ gewinnt$/.test(s)||/^(?:Unentschieden|Heimteam|Auswärtsteam) \/ /.test(s)||/ \/ (?:Unentschieden|Heimteam|Auswärtsteam)$/.test(s)||/ · (?:Über|Unter)$/.test(s)||/^(?:1\. Halbzeit.*)?(?:Über|Unter) \d/.test(s)){
+      return s.replace(/1\. Halbzeit/g,'First Half').replace(/\bUnentschieden\b/g,'Draw').replace(/Heimteam/g,'Home Team').replace(/Auswärtsteam/g,'Away Team').replace(/ gewinnt$/,' wins').replace(/ oder /g,' or ').replace(/Über/g,'Over').replace(/Unter/g,'Under').replace(/ Tore$/,' Goals');
+    } return s;
+  }
+  let lang='de';try{const stored=localStorage.getItem(key);if(langs.includes(stored))lang=stored;}catch(_){}
+  const originalLabels=new WeakMap(),originalText=new WeakMap(),originalAttrs=new WeakMap();
+  // HTML option.label is visual only; neither option.value nor textContent is modified.
+  function updateOptions(){
+    for(const o of document.querySelectorAll('select:not(#bi-tipster-language) option, select:not(#bi-tipster-language) optgroup')){
+      let entry=originalLabels.get(o);const current=o.getAttribute('label'),raw=o.textContent.trim();
+      if(!entry||entry.raw!==raw||current!==entry.applied){
+        const base=entry&&current===entry.applied?entry.base:current;
+        entry={raw,base,applied:current};originalLabels.set(o,entry);
+      }
+      const label=lang==='en'?optionText(entry.base??raw):entry.base;
+      const target=lang==='en'&&label===(entry.base??raw)?entry.base:label;
+      if(current!==target){if(target===null)o.removeAttribute('label');else o.setAttribute('label',target);}
+      entry.applied=target;
+    }
+  }
+  const dashboardSelectors=['#loginArea .subtitle:not(#greenFinderLoginHint)','#loginButton','#dashboardTitle','.logout-button','.intro h2','.intro .subtitle','#tipPlacementCard .action-title','#tipPlacementCard .action-text','#tipPlacementCard .action-arrow','#tipsterBackofficeCard .action-title','#tipsterBackofficeCard .action-text','#tipsterBackofficeCard .action-arrow','.security-note'];
+  function translateText(el){
+    if(!el||el.childElementCount)return;
+    const current=el.textContent;let entry=originalText.get(el);
+    if(!entry||entry.applied!==current){entry={raw:current,applied:current};originalText.set(el,entry);}
+    const translated=exact(entry.raw.trim()),next=lang==='en'&&translated!==entry.raw.trim()?translated:entry.raw;
+    if(current!==next)el.textContent=next;
+    entry.applied=next;
+  }
+  function translateAttr(el,attr){
+    if(!el||!el.hasAttribute(attr))return;
+    let v=originalAttrs.get(el);if(!v){v={};originalAttrs.set(el,v);}
+    const current=el.getAttribute(attr);let e=v[attr];if(!e||e.applied!==current){e={raw:current,applied:current};v[attr]=e;}
+    const next=lang==='en'?exact(e.raw):e.raw;
+    if(current!==next)el.setAttribute(attr,next);e.applied=next;
+  }
+  // Keep original DOM text in labels/headings used by legacy scripts. CSS only changes the rendered label.
+  const visualSelector='label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong';
+  function visualLabels(){
+    for(const el of document.querySelectorAll(visualSelector)){
+      if(el.closest('#bi-tipster-language')||el.childElementCount||el.matches('option,optgroup,input,textarea,[contenteditable]')||dashboardSelectors.some(s=>el.matches(s))||el.id==='persistentBack')continue;
+      const raw=el.textContent.trim(),translated=exact(raw);
+      if(lang==='en'&&raw!==translated){
+        if(!el.hasAttribute('data-bi-original-font'))el.setAttribute('data-bi-original-font',getComputedStyle(el).fontSize);
+        el.style.setProperty('--bi-i18n-font',el.getAttribute('data-bi-original-font'));
+        if(el.getAttribute('data-bi-ui-copy')!==translated)el.setAttribute('data-bi-ui-copy',translated);
+      }else if(el.hasAttribute('data-bi-ui-copy')){
+        el.removeAttribute('data-bi-ui-copy');el.removeAttribute('data-bi-original-font');el.style.removeProperty('--bi-i18n-font');
+      }
+    }
+  }
+  function apply(){
+    updateOptions();
+    visualLabels();
+    document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(el=>translateAttr(el,'placeholder'));
+    for(const sel of dashboardSelectors)document.querySelectorAll(sel).forEach(translateText);
+    translateText(document.getElementById('persistentBack'));
+    translateAttr(document.getElementById('adminCode'),'placeholder');
+    translateAttr(document.getElementById('tipPlacementCard'),'aria-label');
+    translateAttr(document.getElementById('tipsterBackofficeCard'),'aria-label');
+    const sel=document.getElementById('bi-tipster-language');if(sel)sel.value=lang;
+  }
+  function mount(){
+    if(document.getElementById('bi-tipster-language'))return;
+    const wrapper=document.createElement('label');wrapper.style.cssText='position:fixed;right:12px;top:12px;z-index:100000;background:#0d3347;color:white;padding:6px 10px;border-radius:9px;border:1px solid #558399;font:14px Arial,sans-serif';
+    const sel=document.createElement('select');sel.id='bi-tipster-language';sel.setAttribute('aria-label','Language / Sprache');sel.style.cssText='background:#0d3347;color:white;border:0;padding:5px;font:inherit';
+    for(const l of langs){const o=document.createElement('option');o.value=l;o.textContent=names[l];sel.append(o);}
+    sel.value=lang;sel.addEventListener('change',()=>{lang=langs.includes(sel.value)?sel.value:'de';try{localStorage.setItem(key,lang);}catch(_){}apply();});
+    const note=document.createElement('span');note.textContent=' BETA ';note.style.fontSize='11px';wrapper.append(note);wrapper.append(sel);document.body.append(wrapper);
+  }
+  function start(){
+    const style=document.createElement('style');style.textContent='[data-bi-ui-copy]{font-size:0!important}[data-bi-ui-copy]::before{content:attr(data-bi-ui-copy);font-size:var(--bi-i18n-font,14px);white-space:normal}';document.head.append(style);
+    mount();apply();
+    let pending=false;
+    const obs=new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;mount();apply();});});
+    obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
