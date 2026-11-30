@@ -58,9 +58,11 @@
   const dashboardSelectors=['#loginArea .subtitle:not(#greenFinderLoginHint)','#loginButton','#dashboardTitle','.logout-button','.intro h2','.intro .subtitle','#tipPlacementCard .action-title','#tipPlacementCard .action-text','#tipPlacementCard .action-arrow','#tipsterBackofficeCard .action-title','#tipsterBackofficeCard .action-text','#tipsterBackofficeCard .action-arrow','.security-note'];
   function translateText(el){
     if(!el||el.childElementCount)return;
-    if(!originalText.has(el))originalText.set(el,el.textContent);
-    const raw=originalText.get(el),next=lang==='en'?exact(raw.trim()):raw;
-    if(el.textContent!==next)el.textContent=next;
+    const current=el.textContent;let entry=originalText.get(el);
+    if(!entry||entry.applied!==current){entry={raw:current,applied:current};originalText.set(el,entry);}
+    const translated=exact(entry.raw.trim()),next=lang==='en'&&translated!==entry.raw.trim()?translated:entry.raw;
+    if(current!==next)el.textContent=next;
+    entry.applied=next;
   }
   function translateAttr(el,attr){
     if(!el||!el.hasAttribute(attr))return;
