@@ -465,6 +465,18 @@
   };
 })();
 <\/script>`;
+    // Discard late responses after a league change; keep the current selection authoritative.
+    const leagueRacePatches=[
+      ["async function loadLeagueEvents(){resetAfterLeague();","let biLeagueRequestSequence=0;\n  async function loadLeagueEvents(){const biRequest=++biLeagueRequestSequence;resetAfterLeague();"],
+      ["p_sport_key:sportKey});leagueEvents=Array.isArray(data.events)?data.events:[];","p_sport_key:sportKey});if(biRequest!==biLeagueRequestSequence||clean($('liga').value)!==liga)return;leagueEvents=Array.isArray(data.events)?data.events:[];"],
+      ["}catch(e){setStatus('leagueStatus',e.message||'Liga konnte nicht geladen werden.'","}catch(e){if(biRequest!==biLeagueRequestSequence||clean($('liga').value)!==liga)return;setStatus('leagueStatus',e.message||'Liga konnte nicht geladen werden.'"],
+      ["async function load(){el._event=null;el._events=[];","let biComboLeagueRequestSequence=0;\n    async function load(){const biRequest=++biComboLeagueRequestSequence;el._event=null;el._events=[];"],
+      ["p_sport_key:key});el._events=Array.isArray(data.events)?data.events:[];","p_sport_key:key});if(biRequest!==biComboLeagueRequestSequence||clean(liga.value)!==l)return;el._events=Array.isArray(data.events)?data.events:[];"],
+      ["}catch(e){home.innerHTML='<option value=\"\">API-Fehler</option>';","}catch(e){if(biRequest!==biComboLeagueRequestSequence||clean(liga.value)!==l)return;home.innerHTML='<option value=\"\">API-Fehler</option>';"]
+    ];
+    if(leagueRacePatches.every(([from])=>html.split(from).length===2)){
+      for(const [from,to] of leagueRacePatches)html=html.replace(from,to);
+    }else{console.warn('BetInsight league request guard: base signature changed');}
     const nationalTeamEnhancement='<script src="/admin-tipps/international-v18.js?v=20260929-v18"><\/script>';
     const tennisEnhancement='<script src="/admin-tipps/tennis-manual-v1.js?v=20261006-api-v19"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
