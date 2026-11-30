@@ -126,6 +126,6 @@ async function verifyStoredSession(){const session=readSession();if(!session||se
 async function logoutAdmin(){const session=readSession();clearSession();dashboardArea.classList.add("hidden");loginArea.classList.remove("hidden");masterSupportCard.classList.add("hidden");masterSystemCard.classList.add("hidden");masterPerformanceCard.classList.add("hidden");stadiumWorldCard.classList.add("hidden");document.getElementById("masterBrlCard").classList.add("hidden");actionGrid.classList.remove("master-mode");setMessage("Du wurdest abgemeldet.");if(session?.token){try{const sessionHash=await sha256Hex(session.token);await authRequest({action:"logout",session_hash:sessionHash})}catch(error){}}adminCodeInput.value="";adminCodeInput.focus()}
 loginButton.addEventListener("click",loginAdmin);adminCodeInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();loginAdmin()}});removeLegacyCredentials();setInterval(updateLockState,1000);verifyStoredSession();
 </script>
-<script src="/assets/tipster-i18n-v1.js?v=20261130-pilot1"></script>
+<script src="/assets/tipster-i18n-v1.js?v=20261130-pilot2"></script>
 </body>
 </html>
