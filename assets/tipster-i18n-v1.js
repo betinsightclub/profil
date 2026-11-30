@@ -1,6 +1,14 @@
 /* BetInsight tipster i18n – presentation-only pilot. No API, auth or value writes. */
 (() => {
   'use strict';
+  // Opt-in preview only, on the real application. Default sessions do not start the translation module.
+  const previewKey='bi.tipster.ui.preview.v1';
+  try{
+    const param=new URLSearchParams(location.search).get('tipster_ui');
+    if(param==='off'){sessionStorage.removeItem(previewKey);return;}
+    if(param==='preview')sessionStorage.setItem(previewKey,'1');
+    if(sessionStorage.getItem(previewKey)!=='1')return;
+  }catch(_){return;}
   const key='bi.tipster.ui.language.v1';
   const langs=['de','en'];
   const names={de:'Deutsch',en:'English'};
@@ -106,7 +114,7 @@
     const sel=document.createElement('select');sel.id='bi-tipster-language';sel.setAttribute('aria-label','Language / Sprache');sel.style.cssText='background:#0d3347;color:white;border:0;padding:5px;font:inherit';
     for(const l of langs){const o=document.createElement('option');o.value=l;o.textContent=names[l];sel.append(o);}
     sel.value=lang;sel.addEventListener('change',()=>{lang=langs.includes(sel.value)?sel.value:'de';try{localStorage.setItem(key,lang);}catch(_){}apply();});
-    wrapper.append(sel);document.body.append(wrapper);
+    const note=document.createElement('span');note.textContent=' BETA ';note.style.fontSize='11px';wrapper.append(note);wrapper.append(sel);document.body.append(wrapper);
   }
   function start(){
     const style=document.createElement('style');style.textContent='[data-bi-ui-copy]{font-size:0!important}[data-bi-ui-copy]::before{content:attr(data-bi-ui-copy);font-size:var(--bi-i18n-font,14px);white-space:normal}';document.head.append(style);
