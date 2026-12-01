@@ -95,6 +95,16 @@ try{
  await page.selectOption('#biBasketMarket','total');await page.selectOption('#biBasketPeriod','full');await page.selectOption('#biBasketChoice','over');await page.fill('#biBasketLine','160.5');await page.click('#biBasketApply');await page.click('#biBasketFetch');
  await page.waitForFunction(()=>document.querySelector('#biBasketQuotes').options.length===2);
  await page.selectOption('#biBasketQuotes','0');assert.equal(await page.locator('#manualQuote').inputValue(),'1.92');assert.equal(await page.locator('#manualSourceName').inputValue(),'Mock book');
+ await page.selectOption('#bi-tipster-language','en');
+ assert.match(await page.locator('#biBasketballPanel [data-basket-copy="note"]').textContent(),/API games and original odds/);
+ assert.equal(await page.locator('#quoteClassBox strong').getAttribute('data-bi-ui-copy'),'Existing odds range:');
+ assert.match(await page.locator('#quoteClassBox').textContent(),/1\.60–2\.00 · Tipster reference odds 1\.92/);
+ assert.match(await page.locator('.hint').filter({hasText:'The tipster’s odds determine'}).textContent(),/5 selected providers with event links/);
+ assert.equal(await page.locator('#manualQuote').inputValue(),'1.92');
+ await page.selectOption('#bi-tipster-language','de');
+ assert.match(await page.locator('#quoteClassBox').textContent(),/1,60–2,00 · Tippgeber-Referenz 1\.92/);
+ assert.equal(await page.locator('#quoteClassBox strong').getAttribute('data-bi-ui-copy'),null);
+ console.log('Basketball DE/EN: quote range, premium explanation and unchanged source odds passed.');
  await page.fill('#biBasketLine','162.5');assert.equal(await page.locator('#manualQuote').inputValue(),'');
  await page.click('#biBasketMode');
  console.log('Basketball API mocked: league, teams, event, exact line/side odds and quote invalidation passed.');
