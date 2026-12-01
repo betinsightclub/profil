@@ -108,7 +108,7 @@
   const visualSelector='label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
   function visualLabels(){
     for(const el of document.querySelectorAll(visualSelector)){
-      if(el.closest('[data-bi-props]')||el.closest('#bi-tipster-language-wrap')||el.childElementCount||el.matches('option,optgroup,input,textarea,[contenteditable]')||dashboardSelectors.some(s=>el.matches(s))||el.id==='persistentBack')continue;
+      if(el.closest('#customerPreview')||el.closest('[data-bi-props]')||el.closest('#bi-tipster-language-wrap')||el.childElementCount||el.matches('option,optgroup,input,textarea,[contenteditable]')||dashboardSelectors.some(s=>el.matches(s))||el.id==='persistentBack')continue;
       const raw=el.textContent.trim(),translated=statusText(raw);
       if(lang==='en'&&raw!==translated){
         if(!el.hasAttribute('data-bi-original-font'))el.setAttribute('data-bi-original-font',getComputedStyle(el).fontSize);
@@ -159,11 +159,88 @@
       }
     }
   }
+  // Customer preview is generated dynamically by the legacy renderer.
+  // Translate only its display nodes, never the payload, source odds or user-authored analysis.
+  const previewLabels={
+    '🔒 BETINSIGHT EXPERTENTIPP':'🔒 BETINSIGHT EXPERT PICK',
+    '✅ FREIGESCHALTETER TIPP':'✅ UNLOCKED PICK',
+    'Spiel:':'Match:', 'Liga:':'League:', 'Markt:':'Market:', 'Tipp:':'Pick:',
+    'Referenzquote:':'Reference odds:', 'Anpfiff:':'Start time:', 'Tippgeber:':'Tipster:',
+    'Analyse:':'Analysis:', 'Quote:':'Odds:', 'Begegnung:':'Match:',
+    'Nach Freischaltung sichtbar':'Visible after unlocking',
+    'Keine zusätzliche Analyse.':'No additional analysis.',
+    'Noch keine Kundenvorschau erstellt.':'No customer preview created yet.',
+    'Zuerst ein API-Spiel bestätigen.':'Confirm an API match first.',
+    '📊 Quoten & Anbieter':'📊 Odds & providers', 'Quote folgt':'Odds pending',
+    'Zum Spiel ↗':'View event ↗', 'Zum Spiel-Link':'Event link', 'ohne Direktlink':'No direct link',
+    '5 persönliche Anbieter · Direkt-/Affiliate-Link zum Spiel, wenn verfügbar.':'5 selected providers · direct/affiliate event links when available.',
+    '2 persönliche Anbieter · keine Direktlinks.':'2 selected providers · no direct links.',
+    'Bei Kombi-Wetten wird derzeit die bestätigte Gesamtquote aus den Einzelquoten gezeigt. Der persönliche 2-/5-Anbieter-Vergleich wird nicht automatisch zu einer Kombiquote zusammengerechnet.':'For accumulators, the confirmed total odds are calculated from the individual odds. The personal 2-/5-provider comparison is not automatically combined into accumulator odds.'
+  };
+  const basketballPreviewParts={
+    'Sieger (2-Wege, inkl. Verlängerung)':'Winner (2-way, including overtime)',
+    'Handicap / Spread':'Handicap / spread',
+    'Gesamtpunkte Über / Unter':'Total points over / under',
+    'Gesamtes Spiel inkl. Verlängerung':'Full game including overtime',
+    'Reguläre Spielzeit ohne Verlängerung':'Regulation time excluding overtime',
+    '1. Halbzeit':'First half','2. Halbzeit':'Second half',
+    '1. Viertel':'First quarter','2. Viertel':'Second quarter',
+    '3. Viertel':'Third quarter','4. Viertel':'Fourth quarter'
+  };
+  function previewMarket(raw){
+    if(raw.startsWith('Basketball · '))return raw.split(' · ').map(part=>basketballPreviewParts[part]||part).join(' · ');
+    return exact(raw);
+  }
+  const previewNodes=new WeakMap();
+  function previewNode(node,translate){
+    const current=node.nodeValue;
+    let rec=previewNodes.get(node);
+    if(!rec||rec.applied!==current){rec={raw:current,applied:current};previewNodes.set(node,rec)}
+    const raw=rec.raw,trim=raw.trim();
+    const next=lang==='en'&&trim?raw.replace(trim,translate(trim)):raw;
+    if(current!==next)node.nodeValue=next;
+    rec.applied=next;
+  }
+  function previewLeaf(el,translate){
+    if(!el||el.childElementCount)return;
+    for(const n of el.childNodes)if(n.nodeType===3)previewNode(n,translate);
+  }
+  const previewExact=s=>previewLabels[s]||exact(s);
+  function customerPreviewLanguage(){
+    const root=document.getElementById('customerPreview');if(!root)return;
+    for(const el of root.querySelectorAll('.customer-badge, .customer-row strong, .customer-row span, .customer-unlock-box p > strong, .customer-analysis strong, .customer-provider-head strong, .customer-provider-panel .hint, .customer-provider-slot span, .customer-provider-slot a, .muted')){
+      previewLeaf(el,s=>previewExact(s).replace(/^Anbieter (\d+)$/,'Provider $1'));
+    }
+    for(const el of root.querySelectorAll('.customer-provider-slot.active strong'))previewLeaf(el,s=>s.replace(/^Dein Anbieter (\d+)$/,'Your provider $1'));
+    for(const el of root.querySelectorAll('.customer-meta span'))previewLeaf(el,s=>s.startsWith('📊 ')?'📊 '+previewMarket(s.slice(3)):s.replace(/^📈 Quote /,'📈 Odds '));
+    for(const el of root.querySelectorAll('.customer-unlock-box > p')){
+      const label=el.querySelector('strong');
+      // The original label is retained in the node record even after a language switch.
+      const rawLabel=label&&Array.from(label.childNodes).map(n=>previewNodes.get(n)?.raw??n.nodeValue??'').join('').trim();
+      for(const n of el.childNodes){if(n.nodeType!==3)continue;
+        if(rawLabel==='Markt:')previewNode(n,previewMarket);
+        else if(rawLabel==='Tipp:')previewNode(n,s=>s==='Tipp noch nicht gewählt'?'Pick not selected yet':s.replace(/^(Über|Unter) ([-+]?\d+(?:[.,]\d+)?) Punkte$/,(_,d,v)=>(d==='Über'?'Over':'Under')+' '+v+' points'));
+      }
+    }
+    for(const el of root.querySelectorAll('.customer-row')){
+      const label=el.querySelector('strong');
+      const rawLabel=label&&Array.from(label.childNodes).map(n=>previewNodes.get(n)?.raw??n.nodeValue??'').join('').trim();
+      if(rawLabel==='Quote:')for(const n of el.childNodes)if(n.nodeType===3)previewNode(n,s=>s.replace(/^nach Freischaltung$/,'after unlocking').replace(/unter 1,60/g,'below 1.60').replace(/über 3,00/g,'above 3.00').replace(/(\d),(\d{2})(?!\d)/g,'$1.$2'));
+    }
+    // This exact default sentence is rendered only when no analysis was supplied.
+    if(!document.getElementById('analyse')?.value.trim()){
+      for(const el of root.querySelectorAll('.customer-analysis'))for(const n of el.childNodes)if(n.nodeType===3)previewNode(n,previewExact);
+    }
+    for(const el of root.querySelectorAll('.customer-price'))previewLeaf(el,s=>s.replace(/^Preis:/,'Price:'));
+    for(const el of root.querySelectorAll('button'))previewLeaf(el,s=>s.replace(/^🔓 Tipp für (.+) Units freischalten$/,'🔓 Unlock pick for $1 Units'));
+    for(const el of root.querySelectorAll('.customer-live'))for(const n of el.childNodes)if(n.nodeType===3)previewNode(n,s=>s.replace(/^Spielstand /,'Score ').replace(/\. Minute · gültig /,' min · valid '));
+  }
   function apply(){
     updateSignedIn();updateSportDisplay();
     updateOptions();
     visualLabels();
     mixedSummaryText();
+    customerPreviewLanguage();
     document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(el=>{if(!el.closest('[data-bi-props]'))translateAttr(el,'placeholder')});
     for(const sel of dashboardSelectors)document.querySelectorAll(sel).forEach(translateText);
     translateText(document.getElementById('persistentBack'));
