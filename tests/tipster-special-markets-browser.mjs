@@ -1,0 +1,31 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+const files = new Map(await Promise.all(['assets/tipster-i18n-v5.js','admin-tipps/special-markets-v1.js'].map(async p=>['/'+p,await readFile(p,'utf8')])));
+const fixture = '<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body><select id="liga"><option value="Serie A">Serie A</option></select><select id="homeTeam"><option>Inter</option></select><select id="awayTeam"><option>Milan</option></select><input id="sportart" readonly value="Fussball"><fieldset id="marketFieldset" disabled><div class="grid"><label for="markt">Markt *</label><select id="markt"><option value="">Bitte auswählen</option><option>1X2</option><option>Ecken gesamt</option><option>Eigener Markt</option></select><div id="customMarketWrap" hidden><input id="customMarketName"></div><div id="customSelectionWrap" hidden><input id="customSelectionName"></div><select id="referenceMode"><option value="api">Whitelist/API-Anbieter · automatisch</option><option value="own">Sonstiger eigener Buchmacher · manuell</option></select><input id="manualQuote"><input id="manualSourceName"><input id="manualSourceUrl"></div></fieldset><button id="confirm">Confirm match</button><script>document.querySelector("#confirm").onclick=()=>document.querySelector("#marketFieldset").disabled=false;document.querySelector("#markt").onchange=()=>{const c=document.querySelector("#markt").value==="Eigener Markt";document.querySelector("#customMarketWrap").hidden=!c;document.querySelector("#customSelectionWrap").hidden=!c;};</script><script src="/assets/tipster-i18n-v5.js"></script><script src="/admin-tipps/special-markets-v1.js"></script></body></html>';
+const server=createServer((req,res)=>{res.setHeader('Content-Type',files.has(req.url)?'application/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(files.get(req.url)||fixture);});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);
+ const prop=id=>page.locator('[data-prop="'+id+'"]');const val=id=>page.locator('#'+id).inputValue();
+ assert.equal(await prop('category').isEnabled(),false);await page.click('#confirm');
+ assert.equal(await prop('category').inputValue(),'standard');assert.equal(await prop('details').isVisible(),false);
+ await page.selectOption('#markt','Ecken gesamt');assert.equal(await val('referenceMode'),'api');
+ await page.selectOption('#bi-tipster-language','en');assert.equal(await prop('category').locator('option[value=player]').textContent(),'Player props');
+ await prop('category').selectOption('player');await prop('market').selectOption('direct');await prop('team').selectOption('home');await prop('outcome').selectOption('yes');
+ await prop('apply').click();assert.equal(await prop('status').textContent(),'Complete all required fields.');assert.equal(await val('markt'),'Ecken gesamt');
+ await prop('player').fill('Example Player');await prop('apply').click();
+ assert.equal(await val('markt'),'Eigener Markt');assert.equal(await val('referenceMode'),'own');assert.equal(await val('customMarketName'),'Spielerwetten · Direkte rote Karte · Reguläre Spielzeit inkl. Nachspielzeit');assert.equal(await val('customSelectionName'),'Example Player (Inter) · Ja');assert.match(await prop('status').textContent(),/Direct red card/);
+ assert.equal(await page.locator('#customMarketWrap').isVisible(),false);
+ await page.locator('#manualQuote').fill('2.25');await page.locator('#manualSourceName').fill('Example bookmaker');
+ await page.selectOption('#bi-tipster-language','de');assert.match(await prop('status').textContent(),/Direkte rote Karte/);assert.equal(await val('manualQuote'),'2.25');assert.equal(await val('customSelectionName'),'Example Player (Inter) · Ja');
+ await prop('outcome').selectOption('no');assert.equal(await val('customSelectionName'),'');assert.equal(await val('manualQuote'),'');
+ await prop('apply').click();assert.equal(await val('customSelectionName'),'Example Player (Inter) · Nein');
+ await prop('category').selectOption('team');await prop('market').selectOption('corners');await prop('team').selectOption('away');await prop('outcome').selectOption('over');await prop('line').fill('4.5');await prop('apply').click();assert.equal(await val('customSelectionName'),'Milan · Über 4.5');assert.match(await val('customMarketName'),/Mannschaftswetten · Eckbälle/);
+ await page.selectOption('#markt','1X2');assert.equal(await prop('category').inputValue(),'standard');assert.equal(await prop('details').isVisible(),false);assert.equal(await val('markt'),'1X2');
+ await prop('category').selectOption('player');await prop('market').selectOption('subOff');await prop('team').selectOption('home');await prop('player').fill('Example Player');await prop('outcome').selectOption('yes');await prop('apply').click();assert.match(await val('customMarketName'),/Wird ausgewechselt/);
+ await page.evaluate(()=>document.getElementById('marketFieldset').disabled=true);await page.waitForFunction(()=>document.querySelector('[data-prop=category]').value==='standard');assert.equal(await val('customSelectionName'),'');assert.equal(await prop('category').isEnabled(),false);
+ assert.deepEqual(errors,[]);console.log('Special markets: DE/EN, standard path, required player, red cards, team corners, substitutions, invalidation and match reset passed.');
+}finally{await browser.close();server.close();}
