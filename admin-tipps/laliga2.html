@@ -131,7 +131,7 @@
     if(m==='Draw No Bet'||m==='Qualifiziert sich'||m==='Qualifiziert sich / kommt weiter')return [h,a];
     if(m==='Beide treffen'||m==='Beide Teams treffen'||m==='1. Halbzeit Beide treffen'||m==='1. Halbzeit · Beide Teams treffen')return ['Ja','Nein'];
     if(/^Über [0-9],[0-9] Tore$/.test(m)||/^Unter [0-9],[0-9] Tore$/.test(m))return [m];
-    if(/^1\. Halbzeit.*Über [0-9],[0-9]/.test(m)||/^1\. Halbzeit.*Unter [0-9],[0-9]/.test(m))return [m.replace(/^1\. Halbzeit\s*[·-]?\s*/,'')];
+    if(/^1\\. Halbzeit.*Über [0-9],[0-9]/.test(m)||/^1\\. Halbzeit.*Unter [0-9],[0-9]/.test(m))return [m.replace(/^1\\. Halbzeit\\s*[·-]?\\s*/,'')];
     if(m==='Teamtore'||m.indexOf('Teamtore')===0)return [h+' · Über',h+' · Unter',a+' · Über',a+' · Unter'];
     if(m==='Halbzeit/Endstand'||m==='Halbzeit / Endstand')return [h+' / '+h,h+' / Unentschieden',h+' / '+a,'Unentschieden / '+h,'Unentschieden / Unentschieden','Unentschieden / '+a,a+' / '+h,a+' / Unentschieden',a+' / '+a];
     return [];
@@ -151,11 +151,11 @@
   const parseTeams=(card)=>{
     let home=getField(card,['home_team','home','heimteam'],/Heimteam/i),away=getField(card,['away_team','away','auswaertsteam'],/Ausw[aä]rtsteam/i);
     let h=clean(home&&home.value),a=clean(away&&away.value);
-    if(!h||!a){const game=getField(card,['spiel'],/^Spiel/i);const parts=clean(game&&game.value).split(/\s+[–-]\s+/);if(!h)h=clean(parts[0]);if(!a)a=clean(parts[1]);}
+    if(!h||!a){const game=getField(card,['spiel'],/^Spiel/i);const parts=clean(game&&game.value).split(/\\s+[–-]\\s+/);if(!h)h=clean(parts[0]);if(!a)a=clean(parts[1]);}
     return {home:h,away:a};
   };
-  const originalTip=(card)=>getField(card,['tipp','selection','auswahl'],/Tipp\s*\/\s*Auswahl|^Tipp\b|^Auswahl\b/i);
-  const originalMarket=(card)=>getField(card,['markt','market'],/^Markt\b/i);
+  const originalTip=(card)=>getField(card,['tipp','selection','auswahl'],/Tipp\\s*\\/\\s*Auswahl|^Tipp\\b|^Auswahl\\b/i);
+  const originalMarket=(card)=>getField(card,['markt','market'],/^Markt\\b/i);
 
   function syncComboCard(card){
     if(!card||!card.querySelector)return;
@@ -193,7 +193,7 @@
   function comboCards(){
     let cards=[...document.querySelectorAll('[data-combo-leg],.combo-leg,[class*="combo-leg"]')];
     if(cards.length)return [...new Set(cards)];
-    const candidates=[...document.querySelectorAll('div,section,fieldset')].filter(el=>{const t=clean(el.firstElementChild&&el.firstElementChild.textContent);return /^Auswahl\s+\d+/i.test(t)&&el.querySelectorAll('label').length>=3;});
+    const candidates=[...document.querySelectorAll('div,section,fieldset')].filter(el=>{const t=clean(el.firstElementChild&&el.firstElementChild.textContent);return /^Auswahl\\s+\\d+/i.test(t)&&el.querySelectorAll('label').length>=3;});
     return candidates.filter((el,i,a)=>!a.some(other=>other!==el&&el.contains(other)));
   }
   function enhanceCombos(){comboCards().forEach(syncComboCard);}
