@@ -13,14 +13,14 @@ try{
  assert.equal(await prop('category').isEnabled(),false);await page.click('#confirm');
  assert.equal(await prop('category').inputValue(),'standard');assert.equal(await prop('details').isVisible(),false);
  await page.selectOption('#markt','Ecken gesamt');assert.equal(await val('referenceMode'),'api');
- await page.selectOption('#bi-tipster-language','en');assert.equal(await prop('category').locator('option[value=player]').textContent(),'Player props');
+ await page.selectOption('#bi-tipster-language','en');assert.equal(await prop('category').locator('option[value=player]').textContent(),'Player props (e.g. card, goal, substitution)');assert.equal(await prop('categoryLabel').textContent(),'What would you like to predict?');
  await prop('category').selectOption('player');await prop('market').selectOption('direct');await prop('team').selectOption('home');await prop('outcome').selectOption('yes');
  await prop('apply').click();assert.equal(await prop('status').textContent(),'Complete all required fields.');assert.equal(await val('markt'),'Ecken gesamt');
  await prop('player').fill('Example Player');await prop('apply').click();
  assert.equal(await val('markt'),'Eigener Markt');assert.equal(await val('referenceMode'),'own');assert.equal(await val('customMarketName'),'Spielerwetten · Direkte rote Karte · Reguläre Spielzeit inkl. Nachspielzeit');assert.equal(await val('customSelectionName'),'Example Player (Inter) · Ja');assert.match(await prop('status').textContent(),/Direct red card/);
  assert.equal(await page.locator('#customMarketWrap').isVisible(),false);
  await page.locator('#manualQuote').fill('2.25');await page.locator('#manualSourceName').fill('Example bookmaker');
- await page.selectOption('#bi-tipster-language','de');assert.match(await prop('status').textContent(),/Direkte rote Karte/);assert.equal(await val('manualQuote'),'2.25');assert.equal(await val('customSelectionName'),'Example Player (Inter) · Ja');
+ await page.selectOption('#bi-tipster-language','de');assert.equal(await prop('categoryLabel').textContent(),'Was möchtest du tippen?');assert.match(await prop('category').locator('option[value=team]').textContent(),/Eckbälle, Schüsse aufs Tor/);assert.match(await prop('status').textContent(),/Direkte rote Karte/);assert.equal(await val('manualQuote'),'2.25');assert.equal(await val('customSelectionName'),'Example Player (Inter) · Ja');
  await prop('outcome').selectOption('no');assert.equal(await val('customSelectionName'),'');assert.equal(await val('manualQuote'),'');
  await prop('apply').click();assert.equal(await val('customSelectionName'),'Example Player (Inter) · Nein');
  await prop('category').selectOption('team');await prop('market').selectOption('corners');await prop('team').selectOption('away');await prop('outcome').selectOption('over');await prop('line').fill('4.5');await prop('apply').click();assert.equal(await val('customSelectionName'),'Milan · Über 4.5');assert.match(await val('customMarketName'),/Mannschaftswetten · Eckbälle/);
