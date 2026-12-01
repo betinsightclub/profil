@@ -19,12 +19,18 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
  const event={id:'836ad618789e171f7357649ce8e62b49',sport_key:'soccer_epl',sport_title:'EPL',home_team:'Chelsea',away_team:'Crystal Palace',commence_time:new Date(Date.now()+86400000).toISOString()};
+ const basketEvent={id:'basket-test-001',sport_key:'basketball_euroleague',home_team:'Auto Home',away_team:'Auto Away',commence_time:new Date(Date.now()+86400000*3).toISOString()};
  let oddsCalls=0,empty=false;const publishes=[];
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.text().startsWith('BI_PARSE'))console.log(m.text())});
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/'))return route.continue();
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
   let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]};
+  if(route.request().url().includes('betinsight-basketball-admin')){
+    if(p.action==='leagues')body={ok:true,leagues:[{sport_key:basketEvent.sport_key,title:'EuroLeague'}]};
+    if(p.action==='events')body={ok:true,events:[basketEvent]};
+    if(p.action==='odds')body={ok:true,odds:{...basketEvent,bookmakers:[{key:'mock',title:'Mock book',markets:[{key:'totals',outcomes:[{name:'Over',point:160.5,price:1.92},{name:'Under',point:160.5,price:1.99},{name:'Over',point:161.5,price:3.5}]}]}]}};
+  }
   if(p.tipp_id&&(/route=tip-historical-publish|betinsight-admin-tip-publish|jnj854h9aeg5iqny6prd3owgt4mpcd51/.test(route.request().url()))){publishes.push(p);body={ok:true,status:'success',tipp_id:p.tipp_id,message:'Mock published'};}
 
   if(p.action==='odds_events'||route.request().url().includes('betinsight_odds_event_search_admin'))body.events=[event];
@@ -82,6 +88,16 @@ try{
  await page.locator('#biBasketballPanel').waitFor({state:'visible'});
  assert.equal(await page.locator('#bi-props').isVisible(),false);
  assert.equal(await page.locator('#sportart').inputValue(),'Basketball');
+ await page.waitForFunction(()=>[...document.querySelector('#biBasketApiLeague').options].some(o=>o.value==='basketball_euroleague'));
+ await page.selectOption('#biBasketApiLeague','basketball_euroleague');await page.waitForFunction(()=>[...document.querySelector('#biBasketApiHome').options].some(o=>o.value==='Auto Home'));
+ await page.selectOption('#biBasketApiHome','Auto Home');await page.selectOption('#biBasketApiAway','Auto Away');await page.click('#biBasketConfirm');
+ assert.equal(await page.locator('#biBasketHome').inputValue(),'Auto Home');assert.equal(await page.locator('#biBasketAway').inputValue(),'Auto Away');
+ await page.selectOption('#biBasketMarket','total');await page.selectOption('#biBasketPeriod','full');await page.selectOption('#biBasketChoice','over');await page.fill('#biBasketLine','160.5');await page.click('#biBasketApply');await page.click('#biBasketFetch');
+ await page.waitForFunction(()=>document.querySelector('#biBasketQuotes').options.length===2);
+ await page.selectOption('#biBasketQuotes','0');assert.equal(await page.locator('#manualQuote').inputValue(),'1.92');assert.equal(await page.locator('#manualSourceName').inputValue(),'Mock book');
+ await page.fill('#biBasketLine','162.5');assert.equal(await page.locator('#manualQuote').inputValue(),'');
+ await page.click('#biBasketMode');
+ console.log('Basketball API mocked: league, teams, event, exact line/side odds and quote invalidation passed.');
  await page.fill('#biBasketLeague','Basketball Test League');
  await page.fill('#biBasketHome','Test Home');await page.fill('#biBasketAway','Test Away');
  const future=new Date(Date.now()+86400000*3).toISOString().slice(0,10);
