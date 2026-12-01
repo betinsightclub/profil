@@ -1,0 +1,34 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+const root=process.cwd();
+const server=createServer(async(req,res)=>{
+ try{
+  const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!p.startsWith(root+'/')){res.writeHead(403).end();return}
+  const buf=await readFile(p);
+  res.setHeader('Content-Type',extname(p)==='.js'?'application/javascript; charset=utf-8':extname(p)==='.html'?'text/html; charset=utf-8':'text/plain');
+  res.end(buf);
+ }catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{
+  if(route.request().url().startsWith(origin+'/'))return route.continue();
+  return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]})});
+ });
+ await page.addInitScript(()=>sessionStorage.setItem('betinsight_admin_session_v1',JSON.stringify({token:'offline-test-not-a-real-token',adminId:'ADM-001',name:'Local integration test',expiresMs:Date.now()+3600000})));
+ await page.goto(origin+'/admin-tipps/laliga2.html?v=integration',{waitUntil:'domcontentloaded'});
+ await page.waitForSelector('#markt',{state:'attached',timeout:15000});
+ await page.waitForSelector('#bi-tipster-language',{state:'attached',timeout:10000});
+ const info=await page.evaluate(()=>({helper:!!document.getElementById('bi-props'),required:['markt','customMarketName','customSelectionName','referenceMode','manualQuote','manualSourceName','manualSourceUrl','marketFieldset'].map(id=>[id,!!document.getElementById(id)]),scripts:[...document.scripts].map(s=>s.getAttribute('src')).filter(s=>s&&/special-markets|tipster-i18n/.test(s)),fieldsetTag:document.getElementById('marketFieldset')?.tagName,grid:!!document.getElementById('marketFieldset')?.querySelector('.grid')}));
+ console.log('ACTUAL WRAPPER:',JSON.stringify(info),'pageErrors:',JSON.stringify(errors));
+ assert.equal(info.helper,true,'special market helper did not mount in actual terminal');
+ assert.equal(info.required.every(([,v])=>v),true);
+}finally{await browser.close();server.close()}
