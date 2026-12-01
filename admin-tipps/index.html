@@ -24,16 +24,16 @@
     let html=await new Response(stream).text();
     // BI_QUARTER_UNIT_PRICING_START
     // One value remains both the recommended bankroll percentage and the unlock price.
-    const biUnitValues=[...Array.from({length:20},(_,i)=>(i+1)/4),...Array.from({length:95},(_,i)=>i+6)];
+    const biUnitValues=[...Array.from({length:20},(_,i)=>(i+1)/4),...Array.from({length:5},(_,i)=>i+6)];
     const biUnitOptions=biUnitValues.map(v=>'<option value="'+v+'"'+(v===3?' selected':'')+'>'+String(v).replace('.',',')+'</option>').join('');
     const biReplaceExact=(needle,replacement,count)=>{
       if(html.split(needle).length-1!==count)throw new Error('Unit price integration mismatch');
       html=html.split(needle).join(replacement);
     };
     biReplaceExact('<input id="preisUnits" type="number" step="1" min="1" value="3" placeholder="z. B. 3">','<select id="preisUnits">'+biUnitOptions+'</select>',1);
-    const biValidPrice='(Number.isFinite(price)&&price>=0.25&&price<=100&&(price<=5?Number.isInteger(price*4):Number.isInteger(price)))';
+    const biValidPrice='(Number.isFinite(price)&&price>=0.25&&price<=10&&(price<=5?Number.isInteger(price*4):Number.isInteger(price)))';
     biReplaceExact('Number.isInteger(price)&&price>=1',biValidPrice,2);
-    biReplaceExact('!Number.isInteger(Number(p.preis_units))||Number(p.preis_units)<1','!(Number.isFinite(Number(p.preis_units))&&Number(p.preis_units)>=0.25&&Number(p.preis_units)<=100&&(Number(p.preis_units)<=5?Number.isInteger(Number(p.preis_units)*4):Number.isInteger(Number(p.preis_units))))',2);
+    biReplaceExact('!Number.isInteger(Number(p.preis_units))||Number(p.preis_units)<1','!(Number.isFinite(Number(p.preis_units))&&Number(p.preis_units)>=0.25&&Number(p.preis_units)<=10&&(Number(p.preis_units)<=5?Number.isInteger(Number(p.preis_units)*4):Number.isInteger(Number(p.preis_units))))',2);
     biReplaceExact("$('preisUnits').addEventListener('input',refreshSaveState);","$('preisUnits').addEventListener('input',refreshSaveState);$('preisUnits').addEventListener('change',refreshSaveState);",1);
     // BI_QUARTER_UNIT_PRICING_END
 
