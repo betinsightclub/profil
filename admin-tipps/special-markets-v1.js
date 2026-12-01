@@ -35,13 +35,13 @@
   }
   function invalidate(){
     if(!applied)return;
-    if($('markt')?.value==='Eigener Markt'&&$('customMarketName')?.value===applied.market&&$('customSelectionName')?.value===applied.selection){
-      set($('customMarketName'),'');set($('customSelectionName'),'');clearQuote();
+    if($('customMarketName')?.value===applied.market&&$('customSelectionName')?.value===applied.selection){
+      set($('customMarketName'),'');set($('customSelectionName'),'');
     }
-    applied=null;nativeManaged(false);
+    clearQuote();applied=null;nativeManaged(false);
   }
   function reset(){
-    if(!root)return;applied=null;nativeManaged(false);
+    if(!root)return;invalidate();nativeManaged(false);
     ui('category').value='standard';ui('player').value='';ui('line').value='';status('');render(true);
   }
   function render(resetMarket=false){
