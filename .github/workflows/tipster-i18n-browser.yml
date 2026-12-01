@@ -29,3 +29,6 @@ jobs:
       - run: node tests/tipster-special-markets-v2-browser.mjs
       - run: node tests/special-odds-exact-match.mjs
       - run: node tests/tipster-real-wrapper-browser.mjs
+      - name: Check production category wording
+        run: |
+          node --input-type=module -e "try {const r=await fetch('https://app.betinsight.club/admin-tipps/special-markets-v1.js?check=20261201-category2',{signal:AbortSignal.timeout(12000),headers:{'cache-control':'no-cache'}});const s=await r.text(); console.log('PRODUCTION CATEGORY:',JSON.stringify({status:r.status,newGerman:s.includes('Was möchtest du tippen?'),newEnglish:s.includes('What would you like to predict?')}));}catch(e){console.log('PRODUCTION CATEGORY: '+e.message);}"
