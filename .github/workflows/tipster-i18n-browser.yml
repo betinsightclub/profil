@@ -7,6 +7,9 @@ on:
       - 'tests/tipster-i18n-browser.mjs'
       - 'tests/tipster-special-markets-browser.mjs'
       - 'admin-tipps/special-markets-*.js'
+      - 'admin-tipps/special-odds-*.js'
+      - 'tests/special-odds-exact-match.mjs'
+      - 'tests/tipster-real-wrapper-browser.mjs'
       - '.github/workflows/tipster-i18n-browser.yml'
 permissions:
   contents: read
@@ -23,3 +26,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/tipster-i18n-browser.mjs
       - run: node tests/tipster-special-markets-browser.mjs
+      - run: node tests/special-odds-exact-match.mjs
+      - run: node tests/tipster-real-wrapper-browser.mjs
