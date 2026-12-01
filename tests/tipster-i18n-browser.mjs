@@ -2,15 +2,15 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-const js = await readFile('assets/tipster-i18n-v1.js','utf8');
-const fixture = '<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="font:16px Arial"><div id="leagueStatus" class="status">9 kommende Spiele geladen. Heimteam auswählen.</div><div><label for="liga">Liga / Wettbewerb *</label><select id="liga"><option value="Serie A">🇮🇹 Serie A – Italien (1. Liga)</option></select></div><button id="lookupBtn">🔎 Spiel abrufen</button><div id="lookupStatus" class="status"></div><div id="foundWrap"></div><fieldset id="marketFieldset" disabled><select id="markt"><optgroup label="Spezialmärkte"><option value="Doppelte Chance">Doppelte Chance</option><option>Ecken gesamt</option></optgroup></select></fieldset><script>document.querySelector("#lookupBtn").onclick=()=>{document.querySelector("#lookupStatus").textContent="Spiel gefunden. Bitte bestätigen.";document.querySelector("#foundWrap").innerHTML="<h3>Gefundene API-Spiele</h3><button id=confirm>Dieses Spiel verwenden</button>";document.querySelector("#confirm").onclick=()=>{document.querySelector("#foundWrap").innerHTML="<strong>✓ API-Spiel bestätigt</strong>";document.querySelector("#marketFieldset").disabled=false;};};</script><script src="/assets/tipster-i18n-v1.js"></script></body></html>';
+const js = await readFile('assets/tipster-i18n-v4.js','utf8');
+const fixture = '<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="font:16px Arial"><div id="leagueStatus" class="status">9 kommende Spiele geladen. Heimteam auswählen.</div><div><label for="liga">Liga / Wettbewerb *</label><select id="liga"><option value="Serie A">🇮🇹 Serie A – Italien (1. Liga)</option></select></div><button id="lookupBtn">🔎 Spiel abrufen</button><div id="lookupStatus" class="status"></div><div id="foundWrap"></div><fieldset id="marketFieldset" disabled><select id="markt"><optgroup label="Spezialmärkte"><option value="Doppelte Chance">Doppelte Chance</option><option>Ecken gesamt</option></optgroup></select></fieldset><script>document.querySelector("#lookupBtn").onclick=()=>{document.querySelector("#lookupStatus").textContent="Spiel gefunden. Bitte bestätigen.";document.querySelector("#foundWrap").innerHTML="<h3>Gefundene API-Spiele</h3><button id=confirm>Dieses Spiel verwenden</button>";document.querySelector("#confirm").onclick=()=>{document.querySelector("#foundWrap").innerHTML="<strong>✓ API-Spiel bestätigt</strong>";document.querySelector("#marketFieldset").disabled=false;};};</script><script src="/assets/tipster-i18n-v4.js"></script></body></html>';
 const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url.startsWith('/assets/')?'application/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url.startsWith('/assets/')?js:fixture);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
 try{
- const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url+'/?tipster_ui=preview');await page.selectOption('#bi-tipster-language','en');
+ const context=await browser.newContext();const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url+'/admin/');assert.equal(await page.locator('#bi-tipster-language').inputValue(),'de');assert.equal(await page.locator('#leagueStatus').getAttribute('data-bi-ui-copy'),null);await page.selectOption('#bi-tipster-language','en');
  const label=async s=>page.locator(s).getAttribute('data-bi-ui-copy');
  await page.waitForFunction(()=>document.querySelector('#liga option').label.includes('Italy'));
  assert.equal(await page.locator('#liga').inputValue(),'Serie A');
@@ -27,9 +27,10 @@ try{
  assert.equal(await page.locator('#marketFieldset').isEnabled(),true);
  assert.equal(await page.locator('#markt option').first().evaluate(el=>el.label),'Double Chance');
  assert.equal(await page.locator('#markt option').last().evaluate(el=>el.value),'Ecken gesamt');
+ const second=await context.newPage();second.on('pageerror',e=>errors.push(e.message));await second.goto(url+'/admin-tipps/laliga2.html');assert.equal(await second.locator('#bi-tipster-language').inputValue(),'en');await second.waitForFunction(()=>document.querySelector('#liga option').label.includes('Italy'));await second.reload();assert.equal(await second.locator('#bi-tipster-language').inputValue(),'en');await second.close();
  await page.selectOption('#bi-tipster-language','de');
  assert.equal(await label('#lookupStatus'),null);
  assert.equal(await page.locator('#markt option').first().evaluate(el=>el.label),'Doppelte Chance');
- await page.goto(url+'/?tipster_ui=off');assert.equal(await page.locator('#bi-tipster-language').count(),0);
- assert.deepEqual(errors,[]);console.log('Chromium: dynamic match confirmation, market labels, unchanged values, German restoration and preview off passed.');
+ await page.goto(url+'/admin/backoffice/');assert.equal(await page.locator('#bi-tipster-language').inputValue(),'de');assert.equal(await page.locator('#bi-tipster-language').count(),1);assert.equal(await page.locator('#leagueStatus').getAttribute('data-bi-ui-copy'),null);
+ assert.deepEqual(errors,[]);console.log('Chromium: dynamic match confirmation, market labels, unchanged values, German restoration, permanent selector and new-tab/reload persistence passed.');
 }finally{await browser.close();server.close();}
