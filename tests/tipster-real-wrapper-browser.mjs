@@ -47,11 +47,12 @@ try{
  await page.locator('#app').waitFor({state:'visible',timeout:15000});
  const price=page.locator('#preisUnits');
  assert.equal(await price.inputValue(),'3');
- assert.equal(await price.locator('option').count(),115);
+ assert.equal(await price.locator('option').count(),25);
  const priceValues=await price.locator('option').evaluateAll(opts=>opts.map(o=>Number(o.value)));
- assert.deepEqual(priceValues,[...Array.from({length:20},(_,i)=>(i+1)/4),...Array.from({length:95},(_,i)=>i+6)]);
+ assert.deepEqual(priceValues,[...Array.from({length:20},(_,i)=>(i+1)/4),...Array.from({length:5},(_,i)=>i+6)]);
  assert.equal(await price.locator('option[value="1.33"]').count(),0);
  assert.equal(await price.locator('option[value="5.25"]').count(),0);
+ assert.equal(await price.locator('option[value="11"]').count(),0);
 
  const liga=page.locator('#liga');
  const league=await liga.locator('option').evaluateAll(opts=>opts.find(o=>/Premier League/.test(o.textContent))?.value);
@@ -65,12 +66,12 @@ try{
  await page.click('#oddsBtn');await page.locator('#oddsResults [data-quote-index]').first().waitFor({state:'visible'});assert.equal(oddsCalls,1);assert.match(await page.locator('#oddsResults').textContent(),/1\.94/);assert.doesNotMatch(await page.locator('#oddsResults').textContent(),/8\.90/);
  await page.selectOption('#bi-tipster-language','en');await page.waitForFunction(()=>document.querySelector('#oddsStatus').getAttribute('data-bi-ui-copy')==='Original odds found. Bookmaker availability for customers is not yet confirmed.');assert.equal(await page.locator('#oddsResults [data-quote-index]').first().getAttribute('data-bi-ui-copy'),'Use as reference odds');
  await page.locator('#oddsResults [data-quote-index]').first().click();assert.match(await page.locator('#referencePicked').textContent(),/1\.94/);
- for(const value of ['0.25','0.5','0.75','1.25','4.75','5','6','3']){
+ for(const value of ['0.25','0.5','0.75','1.25','4.75','5','6','10','3']){
    await price.selectOption(value);
    assert.equal(await price.inputValue(),value);
    assert.equal(await page.locator('#saveBtn').isEnabled(),true,'save must remain available at '+value);
  }
- console.log('Actual Chromium terminal: 115 selectable price values, default 3, valid fractional prices enable save');
+ console.log('Actual Chromium terminal: 25 selectable price values, default 3, valid fractional prices enable save');
 
  empty=true;await prop('line').fill('7.5');await prop('apply').click();await page.click('#oddsBtn');await page.waitForFunction(()=>document.getElementById('referenceMode').value==='own');assert.equal(oddsCalls,2);assert.equal(await page.locator('#manualQuote').inputValue(),'');assert.equal(await page.locator('#manualSourceBox').isVisible(),true);await page.waitForFunction(()=>document.querySelector('#biSpecialOddsNotice')?.getAttribute('data-bi-ui-copy')==='No exact original odds found. Enter the bookmaker and odds manually.');
  await page.selectOption('#bi-tipster-language','de');assert.match(await page.locator('#biSpecialOddsNotice').textContent(),/Keine exakt passende Originalquote/);assert.equal(await page.locator('#biSpecialOddsNotice').getAttribute('data-bi-ui-copy'),null);
