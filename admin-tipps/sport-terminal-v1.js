@@ -678,7 +678,7 @@ function setMode(mode){
     clearTennis();
     const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
     setFootballControlsDisabled(true);showFootballSection(false);
-    $('biSportNote').textContent='🏀 Basketball · manuelle Erfassung';
+    $('biSportNote').textContent='🏀 Basketball · API-Spiele und Originalquoten';
     window.BetInsightBasketball.enter();
     return;
   }
