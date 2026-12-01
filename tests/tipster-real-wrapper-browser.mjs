@@ -19,12 +19,14 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
  const event={id:'836ad618789e171f7357649ce8e62b49',sport_key:'soccer_epl',sport_title:'EPL',home_team:'Chelsea',away_team:'Crystal Palace',commence_time:new Date(Date.now()+86400000).toISOString()};
- let oddsCalls=0,empty=false;
+ let oddsCalls=0,empty=false;const publishes=[];
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.text().startsWith('BI_PARSE'))console.log(m.text())});
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/'))return route.continue();
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
   let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]};
+  if(p.tipp_id&&(/route=tip-historical-publish|betinsight-admin-tip-publish|jnj854h9aeg5iqny6prd3owgt4mpcd51/.test(route.request().url()))){publishes.push(p);body={ok:true,status:'success',tipp_id:p.tipp_id,message:'Mock published'};}
+
   if(p.action==='odds_events'||route.request().url().includes('betinsight_odds_event_search_admin'))body.events=[event];
   if(p.action==='odds_event_odds'||route.request().url().includes('betinsight_odds_event_odds_admin')){
     oddsCalls++;assert.equal(p.market_key||p.p_market_key,'alternate_team_totals_corners');assert.equal(p.event_id||p.p_event_id,event.id);
@@ -76,4 +78,35 @@ try{
  empty=true;await prop('line').fill('7.5');await prop('apply').click();await page.click('#oddsBtn');await page.waitForFunction(()=>document.getElementById('referenceMode').value==='own');assert.equal(oddsCalls,2);assert.equal(await page.locator('#manualQuote').inputValue(),'');assert.equal(await page.locator('#manualSourceBox').isVisible(),true);await page.waitForFunction(()=>document.querySelector('#biSpecialOddsNotice')?.getAttribute('data-bi-ui-copy')==='No exact original odds found. Enter the bookmaker and odds manually.');
  await page.selectOption('#bi-tipster-language','de');assert.match(await page.locator('#biSpecialOddsNotice').textContent(),/Keine exakt passende Originalquote/);assert.equal(await page.locator('#biSpecialOddsNotice').getAttribute('data-bi-ui-copy'),null);
  assert.deepEqual(errors,[]);console.log('Original terminal: authenticated mock session, match confirmation, exact team corners lookup, reference selection and empty-result manual fallback passed.');
+ await page.locator('[data-bi-sport-btn="Basketball"]').click();
+ await page.locator('#biBasketballPanel').waitFor({state:'visible'});
+ assert.equal(await page.locator('#bi-props').isVisible(),false);
+ assert.equal(await page.locator('#sportart').inputValue(),'Basketball');
+ await page.fill('#biBasketLeague','Basketball Test League');
+ await page.fill('#biBasketHome','Test Home');await page.fill('#biBasketAway','Test Away');
+ const future=new Date(Date.now()+86400000*3).toISOString().slice(0,10);
+ await page.fill('#biBasketDate',future);await page.fill('#biBasketTime','20:00');
+ await page.selectOption('#biBasketMarket','total');await page.selectOption('#biBasketPeriod','h1');
+ await page.selectOption('#biBasketChoice','over');await page.fill('#biBasketLine','80.5');
+ await page.click('#biBasketApply');
+ assert.equal(await page.locator('#markt').inputValue(),'Eigener Markt');
+ assert.equal(await page.locator('#customMarketName').inputValue(),'Basketball · Gesamtpunkte Über / Unter · 1. Halbzeit');
+ assert.equal(await page.locator('#customSelectionName').inputValue(),'Über 80.5 Punkte');
+ assert.equal(await page.locator('#manualQuote').inputValue(),'');
+ await page.fill('#manualSourceName','Mock bookmaker');await page.fill('#manualQuote','1.95');
+ await page.selectOption('#preisUnits','0.5');
+ assert.equal(await page.locator('#saveBtn').isEnabled(),true);
+ await page.fill('#biBasketLine','81.5');assert.equal(await page.locator('#manualQuote').inputValue(),'');assert.equal(await page.locator('#saveBtn').isEnabled(),false);
+ await page.click('#biBasketApply');await page.fill('#manualSourceName','Mock bookmaker');await page.fill('#manualQuote','1.95');
+ await page.selectOption('#bi-tipster-language','en');assert.match(await page.locator('#biBasketballPanel h3').textContent(),/Basketball game/);
+ await page.selectOption('#bi-tipster-language','de');assert.equal(await page.locator('#customSelectionName').inputValue(),'Über 81.5 Punkte');
+ page.on('dialog',d=>d.accept());
+ await page.click('#saveBtn');
+ await page.waitForFunction(()=>true); // all non-local requests are intercepted above
+ await page.waitForTimeout(100);
+ assert.equal(publishes.length,1);
+ const b=publishes[0];assert.equal(b.sportart,'Basketball');assert.equal(b.spiel,'Test Home – Test Away');assert.equal(b.liga,'Basketball Test League');assert.equal(b.markt,'Basketball · Gesamtpunkte Über / Unter · 1. Halbzeit');assert.equal(b.tipp,'Über 81.5 Punkte');assert.equal(Number(b.preis_units),0.5);assert.equal(b.live_alarm_1,'NEIN');assert.equal(b.event_source,'MANUAL_BASKETBALL');
+ await page.locator('[data-bi-sport-btn="Fussball"]').click();assert.equal(await page.locator('#biBasketballPanel').isVisible(),false);assert.equal(await page.locator('#sportart').inputValue(),'Fussball');assert.equal(await page.locator('#marketFieldset').evaluate(el=>el.disabled),true,'football fieldset must require a newly confirmed match');assert.equal(await page.locator('#saveBtn').isEnabled(),false,'football save must require a newly confirmed match');assert.equal(await page.locator('#manualQuote').inputValue(),'');assert.equal(await page.locator('#homeTeam').inputValue(),'');
+ console.log('Basketball real wrapper: manual event, exact period/line, invalidation, language, 0.5 units, mock publish and football reset passed.');
+
 }finally{await browser.close();server.close()}
