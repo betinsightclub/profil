@@ -18,10 +18,19 @@ const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
+ const event={id:'836ad618789e171f7357649ce8e62b49',sport_key:'soccer_epl',sport_title:'EPL',home_team:'Chelsea',away_team:'Crystal Palace',commence_time:new Date(Date.now()+86400000).toISOString()};
+ let oddsCalls=0,empty=false;
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.text().startsWith('BI_PARSE'))console.log(m.text())});
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/'))return route.continue();
-  return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]})});
+  let p={};try{p=route.request().postDataJSON()||{}}catch{}
+  let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]};
+  if(p.action==='odds_events'||route.request().url().includes('betinsight_odds_event_search_admin'))body.events=[event];
+  if(p.action==='odds_event_odds'||route.request().url().includes('betinsight_odds_event_odds_admin')){
+    oddsCalls++;assert.equal(p.market_key||p.p_market_key,'alternate_team_totals_corners');assert.equal(p.event_id||p.p_event_id,event.id);
+    body.odds={...event,bookmakers:empty?[]:[{key:'testbook',title:'Test provider',markets:[{key:'alternate_team_totals_corners',outcomes:[{name:'Over',description:'Chelsea',point:6.5,price:1.94},{name:'Over',description:'Crystal Palace',point:6.5,price:8.9},{name:'Under',description:'Chelsea',point:6.5,price:1.82}]}]}]};
+  }
+  return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
  });
  await page.addInitScript(()=>{
  sessionStorage.setItem('betinsight_admin_session_v1',JSON.stringify({token:'offline-test-not-a-real-token',adminId:'ADM-001',name:'Local integration test',expiresMs:Date.now()+3600000}));
@@ -35,4 +44,18 @@ try{
  console.log('ACTUAL WRAPPER:',JSON.stringify(info),'pageErrors:',JSON.stringify(errors));
  assert.equal(info.helper,true,'special market helper did not mount in actual terminal');
  assert.equal(info.required.every(([,v])=>v),true);assert.equal(await page.locator('#markt option[value="Ecken einer Mannschaft"]').count(),1);assert.equal(await page.evaluate(()=>typeof window.BetInsightSpecialOdds?.exactRows),'function');assert.deepEqual(errors,[]);
+ await page.locator('#app').waitFor({state:'visible',timeout:15000});
+ const liga=page.locator('#liga');
+ const league=await liga.locator('option').evaluateAll(opts=>opts.find(o=>/Premier League/.test(o.textContent))?.value);
+ assert.ok(league,'Premier League must be available');await liga.selectOption(league);
+ await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Chelsea'));
+ await page.selectOption('#homeTeam','Chelsea');await page.selectOption('#awayTeam','Crystal Palace');await page.click('#lookupBtn');
+ await page.getByRole('button',{name:'Dieses Spiel verwenden',exact:true}).click();
+ const prop=id=>page.locator('[data-prop="'+id+'"]');
+ await prop('category').selectOption('team');await prop('market').selectOption('corners');await prop('team').selectOption('home');await prop('outcome').selectOption('over');await prop('line').fill('6.5');await prop('apply').click();
+ assert.equal(await page.locator('#markt').inputValue(),'Ecken einer Mannschaft');assert.equal(await page.locator('#selection').inputValue(),'home_over');assert.equal(await page.locator('#referenceMode').inputValue(),'api');
+ await page.click('#oddsBtn');await page.locator('#oddsResults [data-quote-index]').first().waitFor({state:'visible'});assert.equal(oddsCalls,1);assert.match(await page.locator('#oddsResults').textContent(),/1\.94/);assert.doesNotMatch(await page.locator('#oddsResults').textContent(),/8\.90/);
+ await page.locator('#oddsResults [data-quote-index]').first().click();assert.match(await page.locator('#referencePicked').textContent(),/1\.94/);
+ empty=true;await prop('line').fill('7.5');await prop('apply').click();await page.click('#oddsBtn');await page.waitForFunction(()=>document.getElementById('referenceMode').value==='own');assert.equal(oddsCalls,2);assert.equal(await page.locator('#manualQuote').inputValue(),'');assert.equal(await page.locator('#manualSourceBox').isVisible(),true);
+ assert.deepEqual(errors,[]);console.log('Original terminal: authenticated mock session, match confirmation, exact team corners lookup, reference selection and empty-result manual fallback passed.');
 }finally{await browser.close();server.close()}
