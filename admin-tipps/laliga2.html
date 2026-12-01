@@ -131,7 +131,7 @@
     if(m==='Draw No Bet'||m==='Qualifiziert sich'||m==='Qualifiziert sich / kommt weiter')return [h,a];
     if(m==='Beide treffen'||m==='Beide Teams treffen'||m==='1. Halbzeit Beide treffen'||m==='1. Halbzeit · Beide Teams treffen')return ['Ja','Nein'];
     if(/^Über [0-9],[0-9] Tore$/.test(m)||/^Unter [0-9],[0-9] Tore$/.test(m))return [m];
-    if(/^1\. Halbzeit.*Über [0-9],[0-9]/.test(m)||/^1\. Halbzeit.*Unter [0-9],[0-9]/.test(m))return [m.replace(/^1\. Halbzeit\s*[·-]?\s*/,'')];
+    if(/^1\\. Halbzeit.*Über [0-9],[0-9]/.test(m)||/^1\\. Halbzeit.*Unter [0-9],[0-9]/.test(m))return [m.replace(/^1\\. Halbzeit\\s*[·-]?\\s*/,'')];
     if(m==='Teamtore'||m.indexOf('Teamtore')===0)return [h+' · Über',h+' · Unter',a+' · Über',a+' · Unter'];
     if(m==='Halbzeit/Endstand'||m==='Halbzeit / Endstand')return [h+' / '+h,h+' / Unentschieden',h+' / '+a,'Unentschieden / '+h,'Unentschieden / Unentschieden','Unentschieden / '+a,a+' / '+h,a+' / Unentschieden',a+' / '+a];
     return [];
@@ -151,11 +151,11 @@
   const parseTeams=(card)=>{
     let home=getField(card,['home_team','home','heimteam'],/Heimteam/i),away=getField(card,['away_team','away','auswaertsteam'],/Ausw[aä]rtsteam/i);
     let h=clean(home&&home.value),a=clean(away&&away.value);
-    if(!h||!a){const game=getField(card,['spiel'],/^Spiel/i);const parts=clean(game&&game.value).split(/\s+[–-]\s+/);if(!h)h=clean(parts[0]);if(!a)a=clean(parts[1]);}
+    if(!h||!a){const game=getField(card,['spiel'],/^Spiel/i);const parts=clean(game&&game.value).split(/\\s+[–-]\\s+/);if(!h)h=clean(parts[0]);if(!a)a=clean(parts[1]);}
     return {home:h,away:a};
   };
-  const originalTip=(card)=>getField(card,['tipp','selection','auswahl'],/Tipp\s*\/\s*Auswahl|^Tipp\b|^Auswahl\b/i);
-  const originalMarket=(card)=>getField(card,['markt','market'],/^Markt\b/i);
+  const originalTip=(card)=>getField(card,['tipp','selection','auswahl'],/Tipp\\s*\\/\\s*Auswahl|^Tipp\\b|^Auswahl\\b/i);
+  const originalMarket=(card)=>getField(card,['markt','market'],/^Markt\\b/i);
 
   function syncComboCard(card){
     if(!card||!card.querySelector)return;
@@ -185,15 +185,15 @@
     let helper=card.querySelector('[data-bi-selection-helper="1"]');
     if(!options.length){if(helper)helper.remove();tip.style.display='';return;}
     if(!helper){helper=document.createElement('select');helper.setAttribute('data-bi-selection-helper','1');helper.style.width='100%';helper.style.minHeight='49px';helper.style.padding='12px 13px';helper.style.borderRadius='11px';helper.style.border='1px solid rgba(0,218,255,.34)';helper.style.background='#061d2a';helper.style.color='#fff';tip.parentNode.insertBefore(helper,tip);helper.addEventListener('change',()=>{tip.value=helper.value;tip.dispatchEvent(new Event('input',{bubbles:true}));tip.dispatchEvent(new Event('change',{bubbles:true}));});}
-    const old=clean(tip.value);helper.innerHTML='<option value="">Bitte auswählen</option>'+options.map(x=>'<option value="'+String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
-    if(options.includes(old))helper.value=old;else if(options.length===1){helper.value=options[0];tip.value=options[0];tip.dispatchEvent(new Event('input',{bubbles:true}));}
+    const old=clean(tip.value),signature=JSON.stringify(options);if(helper.dataset.biOptions!==signature){helper.dataset.biOptions=signature;helper.innerHTML='<option value="">Bitte auswählen</option>'+options.map(x=>'<option value="'+String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');}
+    if(options.includes(old))helper.value=old;else if(options.length===1){helper.value=options[0];if(tip.value!==options[0]){tip.value=options[0];tip.dispatchEvent(new Event('input',{bubbles:true}));}}else helper.value='';
     tip.style.display='none';
   }
 
   function comboCards(){
     let cards=[...document.querySelectorAll('[data-combo-leg],.combo-leg,[class*="combo-leg"]')];
     if(cards.length)return [...new Set(cards)];
-    const candidates=[...document.querySelectorAll('div,section,fieldset')].filter(el=>{const t=clean(el.firstElementChild&&el.firstElementChild.textContent);return /^Auswahl\s+\d+/i.test(t)&&el.querySelectorAll('label').length>=3;});
+    const candidates=[...document.querySelectorAll('div,section,fieldset')].filter(el=>{const t=clean(el.firstElementChild&&el.firstElementChild.textContent);return /^Auswahl\\s+\\d+/i.test(t)&&el.querySelectorAll('label').length>=3;});
     return candidates.filter((el,i,a)=>!a.some(other=>other!==el&&el.contains(other)));
   }
   function enhanceCombos(){comboCards().forEach(syncComboCard);}
@@ -254,6 +254,9 @@
     // Plain options are used intentionally because native Chrome select menus may render optgroups later.
     const intlValues=new Set(['__BI_INTL_FRIENDLY__','__BI_INTL_QUALIFICATION__','__BI_INTL_NATIONS__','__BI_INTL_OTHER__']);
     [...liga.querySelectorAll('optgroup[data-bi-international-api="1"]')].forEach(g=>g.remove());
+    const previousValue=liga.value;
+    const currentIntl=[...liga.options].filter(o=>intlValues.has(clean(o.value)));
+    if(currentIntl.length===4&&new Set(currentIntl.map(o=>o.value)).size===4)return;
     [...liga.options].forEach(o=>{if(intlValues.has(clean(o.value)))o.remove();});
 
     const rows=[
@@ -270,6 +273,7 @@
       opt.textContent=label;
       liga.insertBefore(opt,anchor);
     });
+    if([...liga.options].some(o=>o.value===previousValue))liga.value=previousValue;
   }
 
   const run=()=>{ensureLeagueOptions();enhanceCombos();stabilizeLeagueError();};
@@ -477,6 +481,12 @@
     if(leagueRacePatches.every(([from])=>html.split(from).length===2)){
       for(const [from,to] of leagueRacePatches)html=html.replace(from,to);
     }else{console.warn('BetInsight league request guard: base signature changed');}
+    // Keep existing markets and publication path; add one verified provider market.
+    const specialCornerPatches=[["'Ecken gesamt':{key:'alternate_totals_corners',kind:'ou',line:true},","'Ecken gesamt':{key:'alternate_totals_corners',kind:'ou',line:true},\n    'Ecken einer Mannschaft':{key:'alternate_team_totals_corners',kind:'teamtotal',line:true},"],["async function fetchOdds(){","\n  async function fetchTeamCornerOdds(){\n    const chosen=currentSelectionValue(),line=Number(clean($('line').value).replace(',','.')),side=chosen.startsWith('home_')?'home':chosen.startsWith('away_')?'away':'',outcome=chosen.endsWith('_over')?'over':chosen.endsWith('_under')?'under':'';\n    const event=selectedEvent&&{...selectedEvent},matcher=window.BetInsightSpecialOdds,wanted=matcher?.request({category:'team',key:'corners',side,team:side==='home'?event?.home_team:event?.away_team,line,outcome},event);\n    const snapshot=()=>JSON.stringify([selectedEvent?.id,$('markt').value,currentSelectionValue(),clean($('line').value),$('referenceMode').value]);\n    function manual(reason){\n      selectedReference=null;clearReferenceUI();$('referenceMode').value='own';sourceModeChanged();\n      let notice=$('biSpecialOddsNotice');\n      if(!notice){notice=document.createElement('div');notice.id='biSpecialOddsNotice';notice.className='status';$('manualSourceBox').prepend(notice)}\n      notice.textContent=reason;\n    }\n    if(!wanted){manual('Automatische Mannschaftsecken nur mit exakter Halblinie und bestätigtem API-Spiel. Bitte Originalquote manuell eintragen.');return}\n    const token=snapshot();$('oddsBtn').disabled=true;selectedReference=null;clearReferenceUI();refreshSaveState();setStatus('oddsStatus','Quoten werden geladen …');\n    try{\n      const data=await rpc('betinsight_odds_event_odds_admin',{p_session_hash:sessionHash,p_sport_key:wanted.sportKey,p_event_id:wanted.eventId,p_market_key:wanted.market});\n      if(snapshot()!==token)return;\n      const rows=matcher.exactRows(data.odds,wanted);\n      if(!rows.length){manual('Keine exakt passende Originalquote gefunden. Bitte Buchmacher und Quote manuell eintragen.');return}\n      lastOddsRows=rows;\n      renderOdds(rows.map(r=>({...r,link:''})));\n      setStatus('oddsStatus','Originalquoten gefunden. Kundenverfügbarkeit beim Buchmacher noch nicht bestätigt.','ok');\n    }catch(e){if(snapshot()===token)manual('Automatischer Abruf nicht verfügbar. Bitte Originalquote manuell eintragen.')}\n    finally{updateOddsButton()}\n  }\n\n  async function fetchOdds(){if($('markt').value==='Ecken einer Mannschaft')return fetchTeamCornerOdds();"],["premium_quote_ready:'JA',notiz","premium_quote_ready:cfg.key==='alternate_team_totals_corners'?'NEIN':'JA',notiz"],["function selectionLabel(){","function selectionLabel(){if($('markt').value==='Ecken einer Mannschaft'){const s=$('selection'),label=clean(s.options[s.selectedIndex]?.textContent),line=clean($('line').value);return label&&line?label+' '+line+' · reguläre Spielzeit':'';}"],["market_key:clean(cfg.key),selection_label","market_key:cfg.key==='alternate_team_totals_corners'?'custom':clean(cfg.key),selection_label"],["api_market_key:clean(cfg.key),api_selection_key","api_market_key:cfg.key==='alternate_team_totals_corners'?'custom':clean(cfg.key),api_selection_key"],["function clearReferenceUI(){","function clearReferenceUI(){$('biSpecialOddsNotice')?.remove();"]];
+    if(specialCornerPatches.every(([from])=>html.split(from).length===2)){
+      for(const [from,to] of specialCornerPatches)html=html.replace(from,()=>to);
+      html=html.replace(/(<select\b[^>]*\bid=(["'])markt\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>open+options+'<option value="Ecken einer Mannschaft" hidden>Ecken einer Mannschaft</option>'+close);
+    }else{console.warn('BetInsight special odds: original terminal signature changed; manual mode only');}
     const nationalTeamEnhancement='<script src="/admin-tipps/international-v18.js?v=20260929-v18"><\/script>';
     const tennisEnhancement='<script src="/admin-tipps/tennis-manual-v1.js?v=20261006-api-v19"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
@@ -484,7 +494,7 @@
     const leagueEnhancement='<script src="/assets/league-guide-v1.js?v=20261009-1"><\/script><script>if(window.BetInsightLeagueGuide)window.BetInsightLeagueGuide.activateDropdowns();<\/script>';
     const schulungsEnhancement='<script src="/admin-tipps/schulung-v1.js?v=20261021-2"><\/script>';
     const frankUnitEnhancement='<script src="/admin-tipps/frank-one-unit-v1.js?v=20261122-1"><\/script>';
-    html=html.replace('</body>',oddsGatewayEnhancement+enhancement+liveAlarmOneEnhancement+manualGameEnhancement+nationalTeamEnhancement+tennisEnhancement+tickerEnhancement+leagueEnhancement+schulungsEnhancement+frankUnitEnhancement+'<script src="/assets/tipster-i18n-v5.js"><\/script><script src="/admin-tipps/special-markets-v1.js"><\/script>'+'</body>');
+    html=html.replace('</body>',oddsGatewayEnhancement+enhancement+liveAlarmOneEnhancement+manualGameEnhancement+nationalTeamEnhancement+tennisEnhancement+tickerEnhancement+leagueEnhancement+schulungsEnhancement+frankUnitEnhancement+'<script src="/assets/tipster-i18n-v6.js"><\/script><script src="/admin-tipps/special-odds-match-v1.js"><\/script><script src="/admin-tipps/special-markets-v2.js"><\/script>'+'</body>');
     html=html.replace('<body>','<body>'+ '<a id="persistentBack" href="/admin/" style="position:fixed;top:12px;left:12px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:999px;background:#0d3347;border:1px solid rgba(0,218,255,.45);color:#fff;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.28)">← Zurück zum Admin Center</a>');
     document.open();document.write(html);document.close();
   }catch(e){
