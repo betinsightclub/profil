@@ -12,6 +12,8 @@
   // UI wording only: canonical market labels stay unchanged.
   const categoryDisplay={"de":{"categoryLabel":"Was möchtest du tippen?","intro":"Wähle zuerst, ob dein Tipp das Spiel, eine Mannschaft oder einen einzelnen Spieler betrifft.","categoryOptions":{"standard":"Normale Spielwetten (z. B. 1X2, Tore, Handicap)","match":"Besondere Spielereignisse (z. B. rote Karte im Spiel)","team":"Mannschaftswetten (z. B. Eckbälle, Schüsse aufs Tor)","player":"Spielerwetten (z. B. Karte, Tor, Auswechslung)"}},"en":{"categoryLabel":"What would you like to predict?","intro":"First choose whether your prediction is about the match, a team or an individual player.","categoryOptions":{"standard":"Standard match bets (e.g. 1X2, goals, handicap)","match":"Special match events (e.g. a red card in the match)","team":"Team bets (e.g. corners, shots on target)","player":"Player props (e.g. card, goal, substitution)"}}};
   for(const lang of ['de','en'])Object.assign(copy[lang],categoryDisplay[lang]);
+  const outcomeDescriptions={"de":{"direct":["Erhält eine direkte rote Karte","Erhält keine direkte rote Karte"],"anyRed":["Wird des Feldes verwiesen","Wird nicht des Feldes verwiesen"],"yellow":["Erhält eine gelbe Karte","Erhält keine gelbe Karte"],"subOff":["Wird ausgewechselt","Wird nicht ausgewechselt"],"subOn":["Wird eingewechselt","Wird nicht eingewechselt"],"goal":["Erzielt mindestens ein Tor","Erzielt kein Tor"],"matchDirect":["Mindestens eine direkte rote Karte im Spiel","Keine direkte rote Karte im Spiel"],"matchRed":["Mindestens ein Platzverweis im Spiel","Kein Platzverweis im Spiel"]},"en":{"direct":["Receives a direct red card","Does not receive a direct red card"],"anyRed":["Is sent off","Is not sent off"],"yellow":["Receives a yellow card","Does not receive a yellow card"],"subOff":["Is substituted off","Is not substituted off"],"subOn":["Is substituted on","Is not substituted on"],"goal":["Scores at least one goal","Does not score a goal"],"matchDirect":["At least one direct red card in the match","No direct red card in the match"],"matchRed":["At least one sending off in the match","No sending off in the match"]}};
+  function outcomeLabels(lang,category,key){return outcomeDescriptions[lang][category==='match'?(key==='direct'?'matchDirect':'matchRed'):key]||[copy[lang].yes,copy[lang].no];}
   const groups={standard:[],match:[['direct','bool'],['anyRed','bool']],team:[['corners','total'],['cards','total'],['reds','total'],['shots','total'],['sot','total'],['fouls','total']],player:[['direct','bool'],['anyRed','bool'],['yellow','bool'],['subOff','bool'],['subOn','bool'],['goal','bool'],['shots','total'],['sot','total'],['fouls','total'],['assists','total'],['saves','total']]};
   const nativeIds=['markt','customMarketName','customSelectionName','referenceMode','manualQuote','manualSourceName','manualSourceUrl'];
   let root,applied=null,busy=false,statusKey='';
@@ -61,7 +63,7 @@
     const ts=teams(),oldTeam=ui('team').value;options(ui('team'),[['',l.choose],...ts.map((name,i)=>[i?'away':'home',name]).filter(([,name])=>name)],oldTeam);
     ui('player').placeholder=l.playerPlaceholder;
     const k=kind(),oldOutcome=ui('outcome').value;
-    options(ui('outcome'),[['',l.choose],...(k==='total'?[['over',l.over],['under',l.under]]:k==='bool'?[['yes',l.yes],['no',l.no]]:[])],oldOutcome);
+    options(ui('outcome'),[['',l.choose],...(k==='total'?[['over',l.over],['under',l.under]]:k==='bool'?outcomeLabels(language(),category,ui('market').value).map((label,i)=>[i?'no':'yes',label]):[])],oldOutcome);
     show('details',active);show('teamWrap',active&&(category==='player'||category==='team'));show('playerWrap',active&&category==='player');show('lineWrap',k==='total');show('outcomeWrap',!!k);
     if(applied){const summary=[applied.auto?l.autoReady:l.ready,applied.display[language()]].join(' · ');text('status',summary)}else text('status',statusKey?l[statusKey]:'');
   }
@@ -72,8 +74,9 @@
     if(k==='bool'&&!['yes','no'].includes(outcome))return null;
     const subject=category==='player'?player+' ('+team+')':category==='team'?team:'';
     const choice=l=>[subject,l[outcome]+(k==='total'?' '+String(line):'')].filter(Boolean).join(' · ');
+    const displayChoice=lang=>k==='bool'?[subject,outcomeLabels(lang,category,key)[outcome==='yes'?0:1]].filter(Boolean).join(' · '):choice(copy[lang]);
     const marketLabel=l=>l[category]+' · '+l[key]+' · '+l.period;
-    return {spec:{category,key,side,team,line:k==='total'?line:null,outcome},market:marketLabel(copy.de),selection:choice(copy.de),display:{de:marketLabel(copy.de)+' — '+choice(copy.de),en:marketLabel(copy.en)+' — '+choice(copy.en)}};
+    return {spec:{category,key,side,team,line:k==='total'?line:null,outcome},market:marketLabel(copy.de),selection:choice(copy.de),display:{de:marketLabel(copy.de)+' — '+displayChoice('de'),en:marketLabel(copy.en)+' — '+displayChoice('en')}};
   }
   function applySelection(){
     const next=getSelection();if(!next||$('marketFieldset')?.disabled){status('missing');return}
