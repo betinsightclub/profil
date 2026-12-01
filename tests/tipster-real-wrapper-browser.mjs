@@ -106,7 +106,7 @@ try{
  await page.waitForTimeout(100);
  assert.equal(publishes.length,1);
  const b=publishes[0];assert.equal(b.sportart,'Basketball');assert.equal(b.spiel,'Test Home – Test Away');assert.equal(b.liga,'Basketball Test League');assert.equal(b.markt,'Basketball · Gesamtpunkte Über / Unter · 1. Halbzeit');assert.equal(b.tipp,'Über 81.5 Punkte');assert.equal(Number(b.preis_units),0.5);assert.equal(b.live_alarm_1,'NEIN');assert.equal(b.event_source,'MANUAL_BASKETBALL');
- await page.locator('[data-bi-sport-btn="Fussball"]').click();assert.equal(await page.locator('#biBasketballPanel').isVisible(),false);assert.equal(await page.locator('#sportart').inputValue(),'Fussball');assert.equal(await page.locator('#marketFieldset').isDisabled(),true);
+ await page.locator('[data-bi-sport-btn="Fussball"]').click();assert.equal(await page.locator('#biBasketballPanel').isVisible(),false);assert.equal(await page.locator('#sportart').inputValue(),'Fussball');assert.equal(await page.locator('#marketFieldset').evaluate(el=>el.disabled),true,'football fieldset must require a newly confirmed match');assert.equal(await page.locator('#saveBtn').isEnabled(),false,'football save must require a newly confirmed match');assert.equal(await page.locator('#manualQuote').inputValue(),'');assert.equal(await page.locator('#homeTeam').inputValue(),'');
  console.log('Basketball real wrapper: manual event, exact period/line, invalidation, language, 0.5 units, mock publish and football reset passed.');
 
 }finally{await browser.close();server.close()}
