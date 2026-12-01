@@ -33,6 +33,16 @@
   }
   function enforceOne(el) {
     if (!el || !el.isConnected) return;
+    if (el.id === "preisUnits" && el.tagName === "SELECT") {
+      const allowed = ["0.25","0.5","0.75","1"];
+      const previous = String(el.value);
+      const valid = Array.from(el.options, o => o.value).join("|") === allowed.join("|");
+      if (!valid) el.replaceChildren(...allowed.map(v => new Option(v.replace(".", ","), v)));
+      if (!allowed.includes(String(el.value)) || !valid) el.value = allowed.includes(previous) ? previous : "1";
+      el.setAttribute("aria-label", "Freischaltpreis: maximal 1 Unit");
+      el.dataset.biFrankOneUnit = "1";
+      return;
+    }
     if (el.tagName === "SELECT") {
       const valid = el.options.length === 1 &&
         String(el.options[0].value) === "1";
@@ -55,7 +65,7 @@
     if (document.getElementById(NOTICE_ID)) return;
     const tag = document.createElement("div");
     tag.id = NOTICE_ID;
-    tag.textContent = "Wiedereinstiegsregel für Frank: Jeder neue Tipp kostet fest 1 Unit.";
+    tag.textContent = "Wiedereinstiegsregel für Frank: Jeder neue Tipp kostet maximal 1 Unit.";
     tag.style.cssText = "margin:7px 0 11px;padding:9px 12px;border-radius:9px;border:1px solid rgba(73,208,160,.4);background:rgba(22,146,107,.13);color:#d4fbe8;font:600 13px/1.4 Arial,sans-serif";
     el.insertAdjacentElement("afterend", tag);
   }
