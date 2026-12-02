@@ -94,7 +94,6 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .avatar{width:56px;height:56px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(135deg,#2389b3,#0a4b73);border:1px solid #5cbded;font-size:24px;font-weight:900}
 .author small{font-size:11px;color:#86dff8;font-weight:900;letter-spacing:.1em;display:block;margin-bottom:5px}
 .author strong{font-size:25px;line-height:1}
-.perf-overall-label{color:#afd0df;font-size:12px;font-weight:900;letter-spacing:.04em}
 .perf-model{border-top:1px solid #28596e;margin-top:22px;padding-top:22px}
 .perf-disclosure{margin-bottom:18px}
 .perf-disclosure>summary{list-style:none;border:1px solid #25617b;border-radius:13px;background:#092d3e;padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e4f7ff;cursor:pointer;font-size:13px;font-weight:850}
@@ -138,17 +137,8 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .kpi-value{display:block;font-size:clamp(21px,2.8vw,32px);font-weight:900;line-height:1.1;letter-spacing:-.04em}
 .kpi-foot{display:block;font-size:11px;color:#8eb4c2;margin-top:8px;line-height:1.4}
 .green{color:#66e9b7}.red{color:#ff8c9a}.neutral{color:#f0fbff}
-.perf-bottom{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(200px,1fr);gap:25px;margin-top:24px;border-top:1px solid #28596e;padding-top:22px}
 .mini-label{font-size:12px;font-weight:900;color:#c9eaf7;margin:0 0 13px}
-.streak{display:flex;flex-wrap:wrap;gap:6px}
-.streak span{width:32px;height:33px;display:grid;place-items:center;border-radius:9px;font-size:11px;font-weight:900}
-.streak .won{background:#145d50;color:#8effd3;border:1px solid #238b71}
-.streak .lost{background:#5c2938;color:#ffd0d5;border:1px solid #8a4050}
-.streak .muted{background:#193747;color:#8aafbf;border:1px solid #2e5366}
 .legend{font-size:11px;color:var(--mute);margin:11px 0 0}
-.meter{height:10px;border-radius:99px;overflow:hidden;background:#49303a;border:1px solid #27576a;margin:7px 0 12px}
-.meter-fill{height:100%;width:0;background:linear-gradient(90deg,#279f7e,#5bebad);transition:width .25s}
-.wl-line{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#c7dfe9}
 .panel{border:1px solid #245a72;border-radius:18px;background:#082936;padding:22px}
 .tips-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tip{min-width:0;background:linear-gradient(135deg,#0e3848,#062431);padding:18px;border:1px solid #28627b;border-radius:15px;display:flex;flex-direction:column;gap:10px}
@@ -170,7 +160,7 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .training-unlock-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:65%;min-width:190px}
 .training-refund-small{font-size:10px!important;color:#a9cbd9!important;line-height:1.4!important;margin:0!important;text-align:right;opacity:.95}
 .note{font-size:11px;color:#93b3bf;line-height:1.6;margin-top:14px}
-.roi-help-row{display:flex;justify-content:flex-start;margin-top:12px}
+.kpi-roi{position:relative}.kpi-roi .roi-help-trigger{position:absolute;top:10px;right:10px;width:23px;height:23px;font-size:13px}.kpi-roi .kpi-label{padding-right:30px}
 .roi-help-trigger{width:26px;height:26px;display:inline-grid;place-items:center;border:1.5px solid #87cde7;background:#0d3549;border-radius:50%;color:#e7faff;font-size:16px;line-height:1;font-weight:900;padding:0;cursor:pointer}
 .roi-help-trigger:hover,.roi-help-trigger:focus-visible{background:#156485;border-color:#b2e9fc;outline-offset:3px}
 .roi-dialog{position:fixed;width:min(510px,calc(100vw - 36px));max-height:min(85vh,650px);overflow:auto;border:1px solid #43a4c8;border-radius:17px;background:linear-gradient(145deg,#0e3b50,#072330);color:#e6f7ff;padding:26px;box-shadow:0 24px 75px #0009;font-family:inherit;line-height:1.55}
@@ -192,7 +182,7 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .private-state{border:1px solid #265f70;border-radius:16px;background:#082d3b;padding:25px;color:#bfdce8}
 .private-state a{color:#67d0ff}
 footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top:40px}
-@media(max-width:900px){.provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.perf-bottom{grid-template-columns:1fr}}
+@media(max-width:900px){.provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.perf-model-figures{grid-template-columns:1fr 1fr}.perf-figure:last-child{grid-column:1/-1}.perf-stake-value{font-size:23px}main{padding:20px 13px 55px}.hero{padding:27px 19px}.nav-tabs{gap:7px}.navtab{padding:12px 9px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:102px;font-size:12px}.navtab .tab-icon{font-size:20px}.navtab .tab-desc{font-size:10px;margin-top:3px}.provider-grid{gap:9px}.provider{min-height:162px;padding:13px 12px}.pro-name{font-size:16px}.performance{padding:16px}.perf-top{align-items:stretch}.tips-stack{grid-template-columns:1fr}.kpi{padding:13px}.kpi-value{font-size:24px}.mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mini-stat-value{font-size:19px}}
 
 
@@ -324,19 +314,14 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
     <details id="perfDisclosure" class="perf-disclosure">
       <summary class="perf-summary" id="perfDisclosureTrigger"><span>📊 <span data-bi-i18n="tipsCenter.performanceView">Tippgeber-Performance ansehen</span> <span class="perf-summary-name" id="perfDisclosureName">· Martin</span></span><span class="perf-chevron" aria-hidden="true">⌄</span></summary>
     <section class="performance" id="performance">
-      <div class="perf-top"><div class="author"><div class="avatar" id="avatar">M</div><div><small data-bi-i18n="tipsCenter.perfLabel">TIPPGEBER-PERFORMANCE · MODELLRECHNUNG</small><strong id="perfName">Martin</strong></div></div><span class="perf-overall-label" data-bi-i18n="tipsCenter.overall">GESAMT</span></div>
+      <div class="perf-top"><div class="author"><div class="avatar" id="avatar">M</div><div><small data-bi-i18n="tipsCenter.perfLabel">TIPPGEBER-PERFORMANCE · MODELLRECHNUNG</small><strong id="perfName">Martin</strong></div></div></div>
       <div class="kpis">
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.hit">Trefferquote</span><span class="kpi-value neutral" id="hit">–</span><span class="kpi-foot" id="hitSub" data-bi-i18n="tipsCenter.hitFoot">Gewonnene / entschiedene Tipps</span></div>
-        <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.roi">Wett-ROI</span><span class="kpi-value" id="roi">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.roiEqualStakeFoot">Gleicher Recheneinsatz je Tipp · ohne Tippkosten</span></div>
+        <div class="kpi kpi-roi"><span class="kpi-label" data-bi-i18n="tipsCenter.roi">Wett-ROI</span><button type="button" id="roiHelpTrigger" class="roi-help-trigger" data-bi-i18n-aria-label="tipsCenter.roiHelp" aria-label="Wie wird der ROI berechnet?" aria-haspopup="dialog" aria-controls="roiExplain" data-bi-i18n-title="tipsCenter.roiHelp" title="Wie wird der ROI berechnet?">?</button><span class="kpi-value" id="roi">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.roiEqualStakeFoot">Gleicher Recheneinsatz je Tipp · ohne Tippkosten</span></div>
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.won">Gewonnen</span><span class="kpi-value green" id="wins">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.wonFoot">Bestätigte Gewinne</span></div>
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.lost">Verloren</span><span class="kpi-value red" id="losses">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.lostFoot">Bestätigte Verluste</span></div>
       </div>
       <p id="perfHistoryNotice" class="perf-history-warning" role="status" hidden></p>
-      <div class="perf-bottom">
-        <div><p class="mini-label" id="trackTitle" data-bi-i18n="tipsCenter.track">Die letzten bewerteten Tipps</p><div class="streak" id="streak"></div><p class="legend" data-bi-i18n="tipsCenter.legend">G = gewonnen · V = verloren · Neueste Bewertung zuerst</p></div>
-        <div><p class="mini-label" data-bi-i18n="tipsCenter.distribution">Gewinn-/Verlustverteilung</p><div class="meter"><div class="meter-fill" id="meterFill"></div></div><div class="wl-line"><span id="winLine">Gewonnen: –</span><span id="lossLine">Verloren: –</span></div><div class="roi-help-row"><button type="button" id="roiHelpTrigger" class="roi-help-trigger" data-bi-i18n-aria-label="tipsCenter.roiHelp" aria-label="Wie wird der ROI berechnet?" aria-haspopup="dialog" aria-controls="roiExplain" data-bi-i18n-title="tipsCenter.roiHelp" title="Wie wird der ROI berechnet?">?</button></div></div>
-      </div>
-
       <div class="perf-trend">
         <div class="perf-trend-head"><strong data-bi-i18n="tipsCenter.trendTitle">Entwicklung der Wettbilanz</strong><small data-bi-i18n="tipsCenter.trendSubtitle">Rechnerisch · 1 Einsatz-Einheit je Tipp</small></div>
         <svg id="perfTrendSvg" viewBox="0 0 800 190" role="img" data-bi-i18n-aria-label="tipsCenter.trendAria" aria-label="Wettbilanz nach jedem abgerechneten Tipp"></svg>
@@ -578,9 +563,7 @@ function performance(){
   $("hit").textContent="–";$("roi").textContent="–";$("roi").className="kpi-value neutral";
   $("wins").textContent="–";$("losses").textContent="–";
   $("hitSub").textContent=loaded?tr("noHitData","Noch keine gewonnenen/verlorenen Tipps"):tr("perfDataLoading","Performance-Daten werden geladen");
-  $("streak").replaceChildren();$("meterFill").style.width="0%";
-  $("winLine").textContent=tr("winLabel","Gewonnen: ")+"–";$("lossLine").textContent=tr("lossLabel","Verloren: ")+"–";
-  $("trackTitle").textContent=tr("noRated","Noch keine gewerteten Tipps");$("roiExtraNote").hidden=true;$("perfHistoryNotice").hidden=true;
+  $("roiExtraNote").hidden=true;$("perfHistoryNotice").hidden=true;
   renderTrend(null);drawModel();return;
  }
  var s=stats(who),len=s.rows.length;
@@ -589,16 +572,8 @@ function performance(){
  $("roi").textContent=s.roi===null?(s.noStake?tr("notCalculable","Nicht berechenbar"):"–"):(s.roi>0?"+":"")+percent(s.roi);
  $("roi").className="kpi-value "+(s.roi===null?"neutral":s.roi>=0?"green":"red");
  $("wins").textContent=String(s.w);$("losses").textContent=String(s.l);
- $("meterFill").style.width=(s.hit||0)+"%";
- $("winLine").textContent=tr("winLabel","Gewonnen: ")+s.w;$("lossLine").textContent=tr("lossLabel","Verloren: ")+s.l;
- $("trackTitle").textContent=tr("lastResults","Die letzten 10 von {{count}} Bewertungen",{count:len});
  $("roiExtraNote").hidden=!s.missing;
  var historyNote=$("perfHistoryNotice");historyNote.textContent="";historyNote.hidden=true;
- var t=$("streak");t.replaceChildren();s.rows.slice(0,10).forEach(function(r){
-  var cls=status(r.ergebnis_status),n=ele("span",cls,cls==="won"?tr("winShort","G"):tr("lossShort","V"));
-  n.title=shortDate(r.bestaetigt_am||r.spiel_datum)+" · "+str(r.spiel||r.tipp_id);t.appendChild(n)
- });
- if(!s.rows.length)t.appendChild(ele("span","muted","–"));
  renderTrend(s);drawModel();
 }
 function resultCard(r,personal){var s=status(r.ergebnis_status),c=ele("article","tip"),top=ele("div","meta"),tag=ele("span","pill"+(s?" "+s:""),s==="won"?tr("wonTag","✓ GEWONNEN"):s==="lost"?tr("lostTag","✕ VERLOREN"):s==="void"?tr("voidTag","↔ ANNULLIERT"):personal?tr("unlockedTag","🔓 FREIGESCHALTET"):tr("pendingTag","AUSWERTUNG OFFEN"));top.appendChild(tag);top.appendChild(ele("span","",shortDate(r.bestaetigt_am||r.datum||r.spiel_datum)));c.appendChild(top);
