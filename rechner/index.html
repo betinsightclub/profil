@@ -328,12 +328,12 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
 
         <div class="field">
           <label for="odds">Durchschnittliche Quote</label>
-          <select id="odds"><option value="2" selected>2.00</option></select><p class="bi-calculator-note">Quotenbereiche werden mit ihrem Mittelwert berechnet. Die Unit-Auswahl beschränkt die verfügbaren Quoten nur in dieser Simulation. Die Farben der Trefferzahlen beziehen sich auf den ersten 10er-Block nach Unit-Kosten.</p>
+          <select id="odds"><option value="2" selected>2.00</option></select><p class="bi-calculator-note">Quotenbereiche werden mit ihrem Mittelwert berechnet. Die Unit-Auswahl beschränkt die verfügbaren Quoten nur in dieser Simulation. Die Farben der Trefferzahlen beziehen sich auf den ersten 10er-Block nach Unit-Kosten. Gleiche Farben kennzeichnen zusammenpassende Unit-Stufen und Quotenbereiche. Die Farben sind keine Gewinnprognose.</p>
         </div>
 
         <div class="field">
           <label for="hitRate">Trefferquote</label>
-          <select id="hitRate"><option value="0">0 von 10</option><option value="1">1 von 10</option><option value="2">2 von 10</option><option value="3">3 von 10</option><option value="4">4 von 10</option><option value="5">5 von 10</option><option value="6">6 von 10</option><option value="7" selected>7 von 10</option><option value="8">8 von 10</option><option value="9">9 von 10</option><option value="10">10 von 10</option></select>
+          <select id="hitRate"><option value="1">1 von 10</option><option value="2">2 von 10</option><option value="3">3 von 10</option><option value="4">4 von 10</option><option value="5">5 von 10</option><option value="6">6 von 10</option><option value="7" selected>7 von 10</option><option value="8">8 von 10</option><option value="9">9 von 10</option></select>
         </div>
 
         <div class="field">
@@ -565,6 +565,29 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
 
     const biMinOdds=Object.freeze({1:3.5,2:3,3:2,4:1.7,5:1.7});
     const biBands=[[1.7,1.7],[1.8,1.8],[1.9,1.9],[2,2],[2,3],[3,4],[3.5,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,10]];
+    // Match the existing minimum-odds tiers, without changing calculator rules.
+    const biTierColors=Object.freeze({
+      1:{bg:"#dbeafe",fg:"#1e40af",border:"#2563eb"},
+      2:{bg:"#ede9fe",fg:"#5b21b6",border:"#7c3aed"},
+      3:{bg:"#cffafe",fg:"#155e75",border:"#0891b2"},
+      4:{bg:"#fef3c7",fg:"#92400e",border:"#d97706"}
+    });
+    function biUnitTier(units){return units>=4?4:units;}
+    function biOddsTier(lo){return lo>=3.5?1:lo>=3?2:lo>=2?3:4;}
+    function biPaint(el,tier){
+      const palette=biTierColors[tier];
+      if(!palette)return;
+      el.dataset.biTier=String(tier);
+      el.style.backgroundColor=palette.bg;
+      el.style.color=palette.fg;
+      el.style.borderColor=palette.border;
+    }
+    function biPaintSelectedTiers(){
+      for(const option of elements.tipUnits.options)biPaint(option,biUnitTier(Number(option.value)));
+      biPaint(elements.tipUnits,biUnitTier(Number(elements.tipUnits.value)));
+      const oddsOption=[...elements.odds.options].find(o=>o.value===elements.odds.value);
+      if(oddsOption)biPaint(elements.odds,Number(oddsOption.dataset.biTier));
+    }
     function biCost(blocks,units,wins,pkg,guarantee) {
       const gross=blocks*10*units;
       const refunds=guarantee?blocks*(10-wins)*units:0;
@@ -585,9 +608,11 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
         option.value=String((lo+hi)/2);
         // 3–4 and 3.50–4 have distinct midpoints.
         option.textContent=lo===hi?biOptionLabel(lo):biOptionLabel(lo)+" – "+biOptionLabel(hi)+" (Ø "+biOptionLabel((lo+hi)/2)+")";
+        biPaint(option,biOddsTier(lo));
         select.appendChild(option);
       }
       select.value=[...select.options].some(o=>o.value===previous)?previous:select.options[0].value;
+      biPaintSelectedTiers();
     }
     function biMarkHits(capital,units,odds,pkg,guarantee) {
       for(const option of elements.hitRate.options) {
@@ -625,6 +650,7 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
       const selectedPackage = packages[elements.packageKey.value];
       const blocks = totalBets / 10;
       const guarantee=document.getElementById("biGuarantee").checked;
+      biPaintSelectedTiers();
       biMarkHits(startCapital,unitCostPerTip,odds,selectedPackage,guarantee);
 
       let capital = startCapital;
