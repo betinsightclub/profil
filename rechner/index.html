@@ -293,7 +293,7 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
       .totals { grid-template-columns: 1fr; }
     }
   </style>
-</head>
+<style id="bi-calculator-guarantee-style">.bi-guarantee-field{grid-column:1/-1}.bi-guarantee-field label{display:flex;align-items:center;gap:.65rem;cursor:pointer}.bi-guarantee-field input{width:1.15rem;height:1.15rem;accent-color:#20a879;flex:none}.bi-calculator-note{font-size:.84rem;line-height:1.5;opacity:.85;margin:.5rem 0}.bi-comparison{margin:1rem 0}.bi-comparison th[data-selected="true"],.bi-comparison td[data-selected="true"]{background:rgba(32,168,121,.15);font-weight:700}.bi-comparison .table-scroll{overflow-x:auto}</style></head>
 <body>
   <main class="page">
     <header class="header">
@@ -322,30 +322,18 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
         </div>
 
         <div class="field">
-          <label for="tipUnits">Tippkosten / Einsatz</label>
-          <select id="tipUnits">
-            <option value="3">3 Units = 3 %</option>
-            <option value="5">5 Units = 5 %</option>
-            <option value="8">8 Units = 8 %</option>
-          </select>
+          <label for="tipUnits">Tippkosten / modellierter Einsatz</label>
+          <select id="tipUnits"><option value="1">1 Unit = 1 %</option><option value="2">2 Units = 2 %</option><option value="3" selected>3 Units = 3 %</option><option value="4">4 Units = 4 %</option><option value="5">5 Units = 5 %</option></select>
         </div>
 
         <div class="field">
           <label for="odds">Durchschnittliche Quote</label>
-          <select id="odds">
-            <option value="1.7">1,70</option>
-            <option value="1.8" selected>1,80</option>
-            <option value="1.9">1,90</option>
-            <option value="2">2,00</option>
-          </select>
+          <select id="odds"><option value="2" selected>2.00</option></select><p class="bi-calculator-note">Quotenbereiche werden mit ihrem Mittelwert berechnet. Die Unit-Auswahl beschränkt die verfügbaren Quoten nur in dieser Simulation. Die Farben der Trefferzahlen beziehen sich auf den ersten 10er-Block nach Unit-Kosten.</p>
         </div>
 
         <div class="field">
           <label for="hitRate">Trefferquote</label>
-          <select id="hitRate">
-            <option value="7" selected>7 von 10</option>
-            <option value="8">8 von 10</option>
-          </select>
+          <select id="hitRate"><option value="0">0 von 10</option><option value="1">1 von 10</option><option value="2">2 von 10</option><option value="3">3 von 10</option><option value="4">4 von 10</option><option value="5">5 von 10</option><option value="6">6 von 10</option><option value="7" selected>7 von 10</option><option value="8">8 von 10</option><option value="9">9 von 10</option><option value="10">10 von 10</option></select>
         </div>
 
         <div class="field">
@@ -363,6 +351,7 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
           <select id="betCount"></select>
         </div>
 
+        <div class="field bi-guarantee-field"><label for="biGuarantee"><input type="checkbox" id="biGuarantee" checked> Zufriedenheitsgarantie (Units-Zurück-Garantie)</label><p class="bi-calculator-note">Nur Kauf-Units: Bei verlorenen Tipps werden die Freischalt-Units nach der Bewertung gutgeschrieben, nicht der Wetteinsatz. Simulation: 10 Tipps werden vor der Bewertung freigeschaltet. Gratis-Units und unentschiedene/annullierte Tipps sind nicht modelliert.</p></div>
         <div class="field mode-wrap">
           <label>Gewinnverwendung</label>
           <div class="mode-switch" role="group" aria-label="Gewinnverwendung">
@@ -443,7 +432,7 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
             <thead>
               <tr>
                 <th>Wetten</th>
-                <th>Units verbraucht</th>
+                <th>Netto verbrauchte Units</th><th>Erstattete Units</th>
                 <th>Pakete gekauft</th>
                 <th>Rest-Units</th>
                 <th>Ausgaben gesamt</th>
@@ -481,6 +470,7 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
       </article>
     </section>
 
+    <section class="panel bi-comparison" aria-labelledby="biCompareTitle"><h2 id="biCompareTitle">Vergleich der Freischaltkosten</h2><div class="table-scroll"><table><thead><tr><th scope="col"></th><th id="biWith" scope="col">Mit Garantie</th><th id="biWithout" scope="col">Ohne Garantie</th></tr></thead><tbody id="biComparisonBody"></tbody></table></div><div class="totals"><div class="total-box"><span>Ersparnis beim Unit-Verbrauch</span><strong id="biSavings" class="green">–</strong></div></div></section>
     <div class="footer-actions">
       <button id="resetButton" class="reset-button" type="button">Berechnung zurücksetzen</button>
     </div>
@@ -505,7 +495,7 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
     const defaults = Object.freeze({
       startCapital: 1000,
       tipUnits: "3",
-      odds: "1.8",
+      odds: "2",
       hitRate: "7",
       packageKey: "starter",
       betCount: "100",
@@ -571,6 +561,59 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
       return cell;
     }
 
+    const biCopy={"of":"von","loss":"Verlust","gain":"Gewinn","zero":"Ausgeglichen","guarantee":"Zufriedenheitsgarantie (Units-Zurück-Garantie)","note":"Nur Kauf-Units: Bei verlorenen Tipps werden die Freischalt-Units nach der Bewertung gutgeschrieben, nicht der Wetteinsatz. Simulation: 10 Tipps werden vor der Bewertung freigeschaltet. Gratis-Units und unentschiedene/annullierte Tipps sind nicht modelliert.","net":"Netto verbrauchte Units","refund":"Erstattete Units","compare":"Vergleich der Freischaltkosten","with":"Mit Garantie","without":"Ohne Garantie","used":"Nettoverbrauch (Units)","value":"Wert verbrauchter Units","cash":"Paketausgaben","remaining":"Rest-Units","profit":"Wettergebnis nach Unit-Kosten","save":"Ersparnis beim Unit-Verbrauch","model":"Quotenbereiche werden mit ihrem Mittelwert berechnet. Die Unit-Auswahl beschränkt die verfügbaren Quoten nur in dieser Simulation. Die Farben der Trefferzahlen beziehen sich auf den ersten 10er-Block nach Unit-Kosten.","minus":"Verlust nach Unit-Kosten","stake":"Tippkosten / modellierter Einsatz"};
+
+    const biMinOdds=Object.freeze({1:3.5,2:3,3:2,4:1.7,5:1.7});
+    const biBands=[[1.7,1.7],[1.8,1.8],[1.9,1.9],[2,2],[2,3],[3,4],[3.5,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,10]];
+    function biCost(blocks,units,wins,pkg,guarantee) {
+      const gross=blocks*10*units;
+      const refunds=guarantee?blocks*(10-wins)*units:0;
+      const net=gross-refunds;
+      // Every block must be funded before its results are settled.
+      const peak=blocks?((blocks-1)*(guarantee?wins:10)+10)*units:0;
+      const count=Math.ceil(peak/pkg.units);
+      return {gross,refunds,net,count,purchased:count*pkg.units,remaining:count*pkg.units-net,cash:count*pkg.price,cost:net*pkg.price/pkg.units};
+    }
+    function biOptionLabel(n) {return n.toLocaleString(document.documentElement.lang||"de",{minimumFractionDigits:2,maximumFractionDigits:2});}
+    function biSyncOdds(preferred) {
+      const select=elements.odds, previous=String(preferred??select.value);
+      const min=biMinOdds[Number(elements.tipUnits.value)]??1.7;
+      select.replaceChildren();
+      for(const [lo,hi] of biBands) {
+        if(lo<min)continue;
+        const option=document.createElement("option");
+        option.value=String((lo+hi)/2);
+        // 3–4 and 3.50–4 have distinct midpoints.
+        option.textContent=lo===hi?biOptionLabel(lo):biOptionLabel(lo)+" – "+biOptionLabel(hi)+" (Ø "+biOptionLabel((lo+hi)/2)+")";
+        select.appendChild(option);
+      }
+      select.value=[...select.options].some(o=>o.value===previous)?previous:select.options[0].value;
+    }
+    function biMarkHits(capital,units,odds,pkg,guarantee) {
+      for(const option of elements.hitRate.options) {
+        const w=Number(option.value);
+        const result=capital*(units/100)*(w*odds-10)-biCost(1,units,w,pkg,guarantee).cost;
+        const sign=result>0.005?1:result< -0.005?-1:0;
+        option.textContent=w+" "+biCopy.of+" 10 · "+(sign>0?biCopy.gain:sign<0?biCopy.loss:biCopy.zero);
+        option.style.color=sign>0?"#15803d":sign<0?"#dc2626":"#64748b";
+      }
+    }
+    function biComparison(blocks,units,wins,pkg,profit,guarantee) {
+      const yes=biCost(blocks,units,wins,pkg,true),no=biCost(blocks,units,wins,pkg,false);
+      const body=document.getElementById("biComparisonBody");
+      body.replaceChildren();
+      for(const [label,key,fmt] of [[biCopy.used,"net",number],[biCopy.refund,"refunds",number],[biCopy.value,"cost",euro],[biCopy.cash,"cash",euro],[biCopy.remaining,"remaining",number],[biCopy.profit,"profit",euro]]) {
+        const row=document.createElement("tr"),a=key==="profit"?profit-yes.cost:yes[key],b=key==="profit"?profit-no.cost:no[key];
+        const first=createCell(fmt.format(a),key==="profit"?(a>=0?"green":"red"):"");
+        const second=createCell(fmt.format(b),key==="profit"?(b>=0?"green":"red"):"");
+        first.dataset.selected=String(guarantee);second.dataset.selected=String(!guarantee);
+        row.append(createCell(label),first,second);body.appendChild(row);
+      }
+      document.getElementById("biWith").dataset.selected=String(guarantee);
+      document.getElementById("biWithout").dataset.selected=String(!guarantee);
+      setText("biSavings",euro.format(no.cost-yes.cost));
+    }
+
     function simulate() {
       const startCapital = readStartCapital();
       const unitCostPerTip = Number(elements.tipUnits.value);
@@ -581,6 +624,8 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
       const totalBets = Number(elements.betCount.value);
       const selectedPackage = packages[elements.packageKey.value];
       const blocks = totalBets / 10;
+      const guarantee=document.getElementById("biGuarantee").checked;
+      biMarkHits(startCapital,unitCostPerTip,odds,selectedPackage,guarantee);
 
       let capital = startCapital;
       let payoutAccount = 0;
@@ -616,16 +661,17 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
         );
         betFragment.appendChild(betRow);
 
-        const unitsUsed = cumulativeBets * unitCostPerTip;
-        const packageCount = Math.ceil(unitsUsed / selectedPackage.units);
-        const purchasedUnits = packageCount * selectedPackage.units;
-        const remainingUnits = purchasedUnits - unitsUsed;
-        const expenses = packageCount * selectedPackage.price;
+        const ledger=biCost(block,unitCostPerTip,wins,selectedPackage,guarantee);
+        const unitsUsed=ledger.net;
+        const packageCount=ledger.count;
+        const remainingUnits=ledger.remaining;
+        const expenses=ledger.cash;
 
         const costRow = document.createElement("tr");
         costRow.append(
           createCell(number.format(cumulativeBets)),
           createCell(number.format(unitsUsed)),
+          createCell(number.format(ledger.refunds), "green"),
           createCell(number.format(packageCount)),
           createCell(number.format(remainingUnits), "green"),
           createCell(euro.format(expenses), "orange")
@@ -636,11 +682,12 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
       elements.betTableBody.replaceChildren(betFragment);
       elements.costTableBody.replaceChildren(costFragment);
 
-      const totalUnitsUsed = totalBets * unitCostPerTip;
-      const totalPackageCount = Math.ceil(totalUnitsUsed / selectedPackage.units);
-      const totalUnitsPurchased = totalPackageCount * selectedPackage.units;
-      const totalUnitsRemaining = totalUnitsPurchased - totalUnitsUsed;
-      const totalPackageExpenses = totalPackageCount * selectedPackage.price;
+      const totalLedger=biCost(blocks,unitCostPerTip,wins,selectedPackage,guarantee);
+      const totalPackageCount=totalLedger.count;
+      const totalUnitsPurchased=totalLedger.purchased;
+      const totalUnitsRemaining=totalLedger.remaining;
+      const totalPackageExpenses=totalLedger.cash;
+      biComparison(blocks,unitCostPerTip,wins,selectedPackage,totalProfit,guarantee);
       const totalWealth = capital + payoutAccount;
       const profitPercent = capitalDeposits > 0 ? (totalProfit / capitalDeposits) * 100 : 0;
 
@@ -677,7 +724,8 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
     function reset() {
       elements.startCapital.value = defaults.startCapital;
       elements.tipUnits.value = defaults.tipUnits;
-      elements.odds.value = defaults.odds;
+      biSyncOdds(defaults.odds);
+      document.getElementById("biGuarantee").checked=true;
       elements.hitRate.value = defaults.hitRate;
       elements.packageKey.value = defaults.packageKey;
       elements.betCount.value = defaults.betCount;
@@ -685,8 +733,11 @@ Beschreibung: Kundenrechner für Wettentwicklung und Paketverbrauch
     }
 
     fillBetCountOptions();
+    biSyncOdds(defaults.odds);
+    elements.tipUnits.addEventListener("input",()=>{biSyncOdds();simulate();});
+    document.getElementById("biGuarantee").addEventListener("change",simulate);
 
-    [elements.startCapital, elements.tipUnits, elements.odds, elements.hitRate, elements.packageKey, elements.betCount]
+    [elements.startCapital, elements.odds, elements.hitRate, elements.packageKey, elements.betCount]
       .forEach(control => control.addEventListener("input", simulate));
 
     document.querySelectorAll(".mode-button").forEach(button => {
