@@ -94,10 +94,7 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .avatar{width:56px;height:56px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(135deg,#2389b3,#0a4b73);border:1px solid #5cbded;font-size:24px;font-weight:900}
 .author small{font-size:11px;color:#86dff8;font-weight:900;letter-spacing:.1em;display:block;margin-bottom:5px}
 .author strong{font-size:25px;line-height:1}
-.windows{display:flex;gap:5px;padding:5px;border:1px solid #2a5c70;border-radius:12px;background:#042330;flex-wrap:wrap;max-width:100%}
-.winbtn{padding:10px 14px;border:none;border-radius:9px;color:#afd0df;background:transparent;font-size:12px;font-weight:900}
-.winbtn.selected{background:#147aa4;color:#fff;box-shadow:0 4px 15px #0004}
-.winbtn:disabled{cursor:default;opacity:.6}
+.perf-overall-label{color:#afd0df;font-size:12px;font-weight:900;letter-spacing:.04em}
 .perf-model{border-top:1px solid #28596e;margin-top:22px;padding-top:22px}
 .perf-disclosure{margin-bottom:18px}
 .perf-disclosure>summary{list-style:none;border:1px solid #25617b;border-radius:13px;background:#092d3e;padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e4f7ff;cursor:pointer;font-size:13px;font-weight:850}
@@ -196,7 +193,7 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .private-state a{color:#67d0ff}
 footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top:40px}
 @media(max-width:900px){.provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.perf-bottom{grid-template-columns:1fr}}
-@media(max-width:600px){.perf-model-figures{grid-template-columns:1fr 1fr}.perf-figure:last-child{grid-column:1/-1}.windows{gap:4px}.winbtn{padding:9px 10px}.perf-stake-value{font-size:23px}main{padding:20px 13px 55px}.hero{padding:27px 19px}.nav-tabs{gap:7px}.navtab{padding:12px 9px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:102px;font-size:12px}.navtab .tab-icon{font-size:20px}.navtab .tab-desc{font-size:10px;margin-top:3px}.provider-grid{gap:9px}.provider{min-height:162px;padding:13px 12px}.pro-name{font-size:16px}.performance{padding:16px}.perf-top{align-items:stretch}.windows{width:100%}.winbtn{flex:1}.tips-stack{grid-template-columns:1fr}.kpi{padding:13px}.kpi-value{font-size:24px}.mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mini-stat-value{font-size:19px}}
+@media(max-width:600px){.perf-model-figures{grid-template-columns:1fr 1fr}.perf-figure:last-child{grid-column:1/-1}.perf-stake-value{font-size:23px}main{padding:20px 13px 55px}.hero{padding:27px 19px}.nav-tabs{gap:7px}.navtab{padding:12px 9px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:102px;font-size:12px}.navtab .tab-icon{font-size:20px}.navtab .tab-desc{font-size:10px;margin-top:3px}.provider-grid{gap:9px}.provider{min-height:162px;padding:13px 12px}.pro-name{font-size:16px}.performance{padding:16px}.perf-top{align-items:stretch}.tips-stack{grid-template-columns:1fr}.kpi{padding:13px}.kpi-value{font-size:24px}.mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mini-stat-value{font-size:19px}}
 
 
 /* Unified compact performance cards and three clearly inactive future slots */
@@ -327,7 +324,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
     <details id="perfDisclosure" class="perf-disclosure">
       <summary class="perf-summary" id="perfDisclosureTrigger"><span>📊 <span data-bi-i18n="tipsCenter.performanceView">Tippgeber-Performance ansehen</span> <span class="perf-summary-name" id="perfDisclosureName">· Martin</span></span><span class="perf-chevron" aria-hidden="true">⌄</span></summary>
     <section class="performance" id="performance">
-      <div class="perf-top"><div class="author"><div class="avatar" id="avatar">M</div><div><small data-bi-i18n="tipsCenter.perfLabel">TIPPGEBER-PERFORMANCE · MODELLRECHNUNG</small><strong id="perfName">Martin</strong></div></div><div class="windows" id="perfWindows" role="group" data-bi-i18n-aria-label="tipsCenter.windowsAria" aria-label="Tippgruppen, neueste zuerst"></div></div>
+      <div class="perf-top"><div class="author"><div class="avatar" id="avatar">M</div><div><small data-bi-i18n="tipsCenter.perfLabel">TIPPGEBER-PERFORMANCE · MODELLRECHNUNG</small><strong id="perfName">Martin</strong></div></div><span class="perf-overall-label" data-bi-i18n="tipsCenter.overall">GESAMT</span></div>
       <div class="kpis">
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.hit">Trefferquote</span><span class="kpi-value neutral" id="hit">–</span><span class="kpi-foot" id="hitSub" data-bi-i18n="tipsCenter.hitFoot">Gewonnene / entschiedene Tipps</span></div>
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.roi">Wett-ROI</span><span class="kpi-value" id="roi">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.roiEqualStakeFoot">Gleicher Recheneinsatz je Tipp · ohne Tippkosten</span></div>
@@ -403,7 +400,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 (function(){
 "use strict";
 var ROOT="https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tips-api?action=";
-var state={area:"neu",provider:"Martin",period:"0",stake:10,archive:"Alle",results:[],performanceResults:[],tips:[],unlocked:[],recentUnlocks:new Set(),unlocksVerified:false,hasAccess:false,resultsLoaded:false,performanceLoaded:false,tipsLoaded:false,loading:false,unlockMessage:"",privateError:""};
+var state={area:"neu",provider:"Martin",stake:10,archive:"Alle",results:[],performanceResults:[],tips:[],unlocked:[],recentUnlocks:new Set(),unlocksVerified:false,hasAccess:false,resultsLoaded:false,performanceLoaded:false,tipsLoaded:false,loading:false,unlockMessage:"",privateError:""};
 var $=function(id){return document.getElementById(id)};
 function tr(key,fallback,variables){var i18n=window.BetInsightI18n;return i18n?.t("tipsCenter."+key,variables||{},fallback)||fallback}
 function currentLocale(){return window.BetInsightI18n?.getLanguage?.()||"de"}
@@ -439,9 +436,8 @@ function decided(who){
  }
  return rows;
 }
-function stats(who,period){
- var all=decided(who),offset=period==="all"?0:(Number(period)||0)*10;
- var use=period==="all"?all:all.slice(offset,offset+10);
+function stats(who){
+ var all=decided(who),use=all;
  var w=use.filter(function(r){return status(r.ergebnis_status)==="won"}).length,l=use.length-w;
  var missing=use.some(function(r){return !(numeric(r.quote)>1)});
  // Equal hypothetical stake per settled tip. BetInsight unlock-Units are not wagers.
@@ -465,7 +461,7 @@ function renderPerformanceDetails(){
  var rowsNode=$("perfDetailRows"),pagesNode=$("perfDetailPagination");rowsNode.replaceChildren();pagesNode.replaceChildren();
  var who=state.provider,loaded=(who==="Martin"||who==="Frank")?(state.performanceLoaded&&state.resultsLoaded):state.resultsLoaded;
  if(!loaded){var p=ele("tr");detailCell(p,tr("archiveLoading","Ergebnisse werden geladen …")).colSpan=6;rowsNode.appendChild(p);return}
- var selected=stats(who,state.period),records=selected.rows;
+ var selected=stats(who),records=selected.rows;
  if(!records.length){var emptyRow=ele("tr");detailCell(emptyRow,tr("noResults","Für diese Kategorie gibt es noch keine ausgewerteten Tipps.")).colSpan=6;rowsNode.appendChild(emptyRow);return}
  var totalPages=Math.ceil(records.length/10);perfDetailPage=Math.max(0,Math.min(perfDetailPage,totalPages-1));
  var start=perfDetailPage*10,subset=records.slice(start,start+10),value=state.stake;
@@ -486,7 +482,7 @@ function renderPerformanceDetails(){
   detailCell(rowNode,valid?(gain>0?"+":"")+euro(gain):"–",valid?(gain>=0?"green":"red"):"");
   rowsNode.appendChild(rowNode);
  });
- var label=ele("span","",tr("detailCount","Tipps {{start}}–{{end}} von {{total}}{{overall}}",{start:start+1,end:start+subset.length,total:records.length,overall:state.period==="all"?tr("overallAbove"," · Gesamtauswertung oben"):""}));
+ var label=ele("span","",tr("detailCount","Tipps {{start}}–{{end}} von {{total}}{{overall}}",{start:start+1,end:start+subset.length,total:records.length,overall:tr("overallAbove"," · Gesamtauswertung oben")}));
  pagesNode.appendChild(label);
  if(totalPages>1){
   var nav=ele("div","perf-page-controls");
@@ -502,7 +498,7 @@ function mini(){
  [["Martin","martinMini"],["Frank","frankMini"],["Schulung","trainingMini"],["Testphase","testMini"],["WochenSpezial","weeklyMini"]].forEach(function(item){
   var el=$(item[1]);if(!el)return;el.replaceChildren();
   var loaded=(item[0]==="Martin"||item[0]==="Frank")?(state.performanceLoaded&&state.resultsLoaded):state.resultsLoaded;
-  var s=loaded?stats(item[0],"all"):null;
+  var s=loaded?stats(item[0]):null;
   var shown=[
     {label:tr("hit","Trefferquote"),value:s&&s.hit!=null?percent(s.hit):"–",kind:"hit"},
     {label:tr("roi","Wett-ROI"),value:s&&s.roi!=null?(s.roi>0?"+":"")+percent(s.roi):"–",kind:"roi"},
@@ -552,11 +548,11 @@ function drawModel(){
  var n=Math.max(1,Math.min(100,Math.round(Number(state.stake)||10)));
  state.stake=n;$("perfStake").value=String(n);$("perfStakeValue").textContent=euro(n);
  var who=state.provider,loaded=(who==="Martin"||who==="Frank")?(state.performanceLoaded&&state.resultsLoaded):state.resultsLoaded;
- var v=loaded?stats(who,state.period):null;
+ var v=loaded?stats(who):null;
  var sum=$("perfTotalStake"),ret=$("perfTotalReturn"),net=$("perfNet"),hint=$("perfModelHint");
  if(!v||!v.rows.length){
   sum.textContent="–";ret.textContent="–";net.textContent="–";net.className="";
-  $("perfUnitBasis").textContent=tr("noGroupRated","Noch keine gewerteten Tipps in dieser Gruppe.");
+  $("perfUnitBasis").textContent=tr("noRated","Noch keine gewerteten Tipps");
   hint.textContent=loaded?tr("modelNoSettled","Für diese Kategorie liegen noch keine abgerechneten Tipps vor. Es werden keine Ergebnisse erfunden."):tr("liveLoading","Bestätigte Ergebnisse werden geladen …");
   renderPerformanceDetails();return;
  }
@@ -565,7 +561,7 @@ function drawModel(){
  ret.textContent=complete?euro(risk+profit):"–";
  net.textContent=complete?(profit>0?"+":"")+euro(profit):"–";
  net.className=!complete?"neutral":profit>=0?"green":"red";
- $("perfUnitBasis").textContent=tr("modelGroup","Ausgewählte Gruppe: {{count}} abgerechnete Tipps × {{stake}} hypothetischer Einsatz je Tipp.",{count:v.rows.length,stake:euro(n)});
+ $("perfUnitBasis").textContent=tr("overall","GESAMT")+": "+v.rows.length+" × "+euro(n);
  hint.textContent=v.missing?tr("modelNoOdds","Mindestens einem Tipp fehlt eine gültige Quote; die Modellbilanz kann nicht vollständig berechnet werden."):tr("modelDisclaimer","Modellrechnung mit gleichem Einsatz je Tipp, ohne Freischaltkosten, Gebühren und Steuern. Keine realen Kundenwetteinsätze oder Gewinngarantie.");
  renderPerformanceDetails();
 }
@@ -578,22 +574,6 @@ function performance(){
  $("avatar").textContent=who==="Testphase"?"T":who==="WochenSpezial"?"W":who==="Schulung"?"S":who[0];
  var loaded=(who==="Martin"||who==="Frank")?(state.performanceLoaded&&state.resultsLoaded):state.resultsLoaded;
  var all=loaded?decided(who):[];
- var windows=$("perfWindows");windows.replaceChildren();
- if(state.period!=="all"&&(Number(state.period)||0)*10>=all.length)state.period="0";
- if(all.length){
-  for(var i=0;i<Math.ceil(all.length/10);i++){
-   (function(idx){
-    var b=ele("button","winbtn"+(state.period===String(idx)?" selected":""),(idx*10+1)+"–"+Math.min(all.length,(idx+1)*10));
-    b.type="button";b.setAttribute("aria-pressed",state.period===String(idx)?"true":"false");
-    b.addEventListener("click",function(){state.period=String(idx);perfDetailPage=0;performance()});windows.appendChild(b);
-   })(i)
-  }
-  var total=ele("button","winbtn"+(state.period==="all"?" selected":""),tr("overall","GESAMT"));
-  total.type="button";total.setAttribute("aria-pressed",state.period==="all"?"true":"false");
-  total.addEventListener("click",function(){state.period="all";perfDetailPage=0;performance()});windows.appendChild(total);
- }else{
-  var none=ele("button","winbtn",tr("noRated","Noch keine gewerteten Tipps"));none.disabled=true;none.type="button";windows.appendChild(none);
- }
  if(!loaded||!all.length){
   $("hit").textContent="–";$("roi").textContent="–";$("roi").className="kpi-value neutral";
   $("wins").textContent="–";$("losses").textContent="–";
@@ -603,7 +583,7 @@ function performance(){
   $("trackTitle").textContent=tr("noRated","Noch keine gewerteten Tipps");$("roiExtraNote").hidden=true;$("perfHistoryNotice").hidden=true;
   renderTrend(null);drawModel();return;
  }
- var s=stats(who,state.period),len=s.rows.length;
+ var s=stats(who),len=s.rows.length;
  $("hit").textContent=s.hit===null?"–":percent(s.hit);
  $("hitSub").textContent=tr("hitSummary","{{wins}} gewonnen · {{losses}} verloren · {{total}} ausgewertet",{wins:s.w,losses:s.l,total:len});
  $("roi").textContent=s.roi===null?(s.noStake?tr("notCalculable","Nicht berechenbar"):"–"):(s.roi>0?"+":"")+percent(s.roi);
@@ -611,7 +591,7 @@ function performance(){
  $("wins").textContent=String(s.w);$("losses").textContent=String(s.l);
  $("meterFill").style.width=(s.hit||0)+"%";
  $("winLine").textContent=tr("winLabel","Gewonnen: ")+s.w;$("lossLine").textContent=tr("lossLabel","Verloren: ")+s.l;
- $("trackTitle").textContent=state.period==="all"?tr("lastResults","Die letzten 10 von {{count}} Bewertungen",{count:len}):tr("groupResults","Die {{count}} Ergebnisse dieser Tippgruppe",{count:len});
+ $("trackTitle").textContent=tr("lastResults","Die letzten 10 von {{count}} Bewertungen",{count:len});
  $("roiExtraNote").hidden=!s.missing;
  var historyNote=$("perfHistoryNotice");historyNote.textContent="";historyNote.hidden=true;
  var t=$("streak");t.replaceChildren();s.rows.slice(0,10).forEach(function(r){
@@ -1006,7 +986,7 @@ function rerender(){mini();performance();drawNew();drawMine();drawArchive()}
 function selectArea(area){state.area=area;document.querySelectorAll(".navtab").forEach(function(b){var yes=b.dataset.tab===area;b.classList.toggle("selected",yes);b.setAttribute("aria-current",yes?"page":"false")});document.querySelectorAll(".area").forEach(function(el){el.classList.toggle("active",el.id==="area-"+area)})}
 document.querySelectorAll(".navtab").forEach(function(b){b.addEventListener("click",function(){selectArea(b.dataset.tab)})});
 function activateProvider(who,action){
- state.provider=who;state.period="all";
+ state.provider=who;
  $("perfDisclosure").open=action==="performance";resetDetails();
  document.querySelectorAll(".provider[data-provider]").forEach(function(p){p.classList.toggle("selected",p.dataset.provider===who)});
  document.querySelectorAll('.provider-action[data-provider-action="performance"]').forEach(function(p){
