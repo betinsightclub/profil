@@ -70,7 +70,7 @@ async function loadExtraFixtures(){
     if(request!==extraRequest||mode!==active)return;
     fixtures=(Array.isArray(d.fixtures)?d.fixtures:[]).filter(f=>Number(f.league_id)===active.leagueId&&f.fixture_id&&f.home_team&&f.away_team&&f.home_team!==f.away_team&&f.status==='NS'&&Date.parse(f.date)>Date.now());
     render();
-    status(fixtures.length?fixtures.length+' kommende Spiele · API-Football. Originalquote manuell eintragen.':'Keine kommenden Spiele für diese Saison. Saison wechseln oder Spiel manuell ergänzen.',fixtures.length?'ok':'error');
+    status(fixtures.length?fixtures.length+' kommende Spiele · API-Football. Originalquote manuell eintragen.':'Keine Spiele geliefert. Saison und API-Tarif prüfen oder Spiel manuell ergänzen.',fixtures.length?'ok':'error');
   }catch(e){
     if(request!==extraRequest||mode!==active)return;
     list.replaceChildren(new Option('Keine Spiele geladen',''));
