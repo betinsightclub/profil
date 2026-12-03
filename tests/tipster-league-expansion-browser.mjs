@@ -1,0 +1,80 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+const root=process.cwd();
+const server=createServer(async(req,res)=>{
+  try{
+    const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+    if(!p.startsWith(root+'/'))return res.writeHead(403).end();
+    const buf=await readFile(p);
+    res.setHeader('Content-Type',extname(p)==='.js'?'application/javascript; charset=utf-8':extname(p)==='.html'?'text/html; charset=utf-8':'text/plain');
+    res.end(buf);
+  }catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true});
+const native=[['Bundesliga','soccer_germany_bundesliga'],['Polen · Ekstraklasa','soccer_poland_ekstraklasa'],['Schweden · Allsvenskan','soccer_sweden_allsvenskan'],['Norwegen · Eliteserien','soccer_norway_eliteserien'],['Argentinien · Liga Profesional Argentina','soccer_argentina_primera_division'],['England · Championship','soccer_efl_champ'],['England · League One','soccer_england_league1']];
+try{
+ for(const file of ['index.html','laliga2.html']){
+  const page=await browser.newPage();const errors=[],calls=[],publishes=[];
+  const kickoff=new Date(Date.now()+3*86400000).toISOString();
+  const event=k=>({id:'mock-'+k,sport_key:k,home_team:'Mock Home',away_team:'Mock Away',commence_time:kickoff});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+    const url=route.request().url();if(url.startsWith(origin+'/'))return route.continue();
+    let p={};try{p=route.request().postDataJSON()||{}}catch{}
+    let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Offline regression',events:[]};
+    if(p.tipp_id||/route=tip-historical-publish|betinsight-admin-tip-publish/.test(url)){publishes.push(p);return route.abort()}
+    if(p.action==='odds_events'||url.includes('betinsight_odds_event_search_admin')){
+      const k=p.sport_key||p.p_sport_key;calls.push(k);body.events=[event(k)];
+    }
+    if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
+      calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:[]};
+    }
+    return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
+  });
+  await page.addInitScript(()=>sessionStorage.setItem('betinsight_admin_session_v1',JSON.stringify({token:'offline-test-not-a-real-token',adminId:'ADM-001',name:'Offline regression',expiresMs:Date.now()+3600000})));
+  await page.goto(origin+'/admin-tipps/'+file+'?v=league-test',{waitUntil:'domcontentloaded'});
+  await page.locator('#app').waitFor({state:'visible',timeout:15000});
+  await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='__BI_EXTRA_PL-107__'));
+  assert.equal(await page.locator('#preisUnits option').count(),25);
+  for(const [label,key] of native){
+    assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,label),1,label);
+    await page.selectOption('#liga',label);
+    await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
+    assert.equal(calls.at(-1),key,label);
+  }
+  for(const v of ['__BI_INTL_FRIENDLY__','__BI_INTL_QUALIFICATION__','__BI_INTL_NATIONS__','__BI_INTL_OTHER__'])assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,v),1);
+  await page.selectOption('#liga','__BI_EXTRA_PL-107__');
+  await page.locator('#biIntlFixture option[value="99001"]').waitFor({state:'attached'});
+  await page.selectOption('#biIntlFixture','99001');
+  assert.equal(await page.locator('#homeTeam').inputValue(),'Polish Home');
+  assert.equal(await page.locator('#referenceMode').inputValue(),'own');
+  assert.equal(await page.evaluate(()=>window.__biManualEventMeta.api_event_id),'99001');
+  await page.click('#biIntlReset');
+  await page.selectOption('#liga','__BI_EXTRA_PL-manual-8__');
+  await page.locator('#biIntlManual').waitFor({state:'visible'});
+  await page.fill('#biIntlMHome','Regional Home');await page.fill('#biIntlMAway','Regional Away');
+  await page.fill('#biIntlMDate',new Date(Date.now()+3*86400000).toISOString().slice(0,10));
+  await page.fill('#biIntlMTime','20:00');await page.click('#biIntlMApply');
+  assert.equal(await page.evaluate(()=>window.__biManualEventMeta.event_source),'MANUAL');
+  assert.equal(await page.locator('#homeTeam').inputValue(),'Regional Home');
+  await page.click('#biIntlReset');
+  await page.selectOption('#liga','__BI_EXTRA_DZ-186__');
+  await page.waitForFunction(()=>document.getElementById('biIntlStatus').textContent.includes('Keine Spiele geliefert'));
+  await page.click('#biIntlManualToggle');await page.locator('#biIntlManual').waitFor({state:'visible'});
+  await page.click('#biIntlReset');
+  await page.selectOption('#bi-tipster-language','en');
+  await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='England · League One'&&o.label.includes('League One')));
+  await page.selectOption('#bi-tipster-language','de');
+  await page.selectOption('#liga','Bundesliga');
+  await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
+  assert.equal(calls.at(-1),'soccer_germany_bundesliga');
+  assert.deepEqual(publishes,[]);assert.deepEqual(errors,[]);
+  console.log(file+': native league routing, original league preservation, API fixture, manual entry, empty API response, language switching and zero publication passed');
+  await page.close();
+ }
+}finally{await browser.close();server.close()}
