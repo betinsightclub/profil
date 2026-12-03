@@ -57,6 +57,30 @@ function extraSeasonControl(on){
     const m=Number(berlinDate().slice(5,7));sel.value=String(mode.additional.calendar||m>=7?y:y-1);
   }
 }
+// Verified public schedule-only fallback. Never send session or private data to this source.
+const freeFixtureIds=Object.freeze({107:4661,109:5709});
+async function loadFreeFixtures(active,year){
+  const id=freeFixtureIds[active.leagueId];if(!id)return [];
+  try{
+    const res=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(7000)});
+    if(!res.ok)return [];
+    const data=await res.json(),rows=Array.isArray(data.events)?data.events:[];
+    const season=active.additional.calendar?String(year):year+'-'+(year+1);
+    return rows.filter(f=>String(f.idLeague)===String(id)&&String(f.strSeason)===season&&f.strStatus==='NS'&&/^\d+$/.test(String(f.idEvent))&&clean(f.strHomeTeam)&&clean(f.strAwayTeam)&&norm(f.strHomeTeam)!==norm(f.strAwayTeam)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ?$/.test(String(f.strTimestamp||'')))
+      .map(f=>({provider:'THESPORTSDB',fixture_id:'TSDB-'+f.idEvent,league_id:active.leagueId,league_name:active.label,home_team:clean(f.strHomeTeam),away_team:clean(f.strAwayTeam),status:'NS',date:String(f.strTimestamp).replace(/Z?$/,'Z')}))
+      .filter(f=>Date.parse(f.date)>Date.now()&&parts(f.date).date<=berlinDate(100));
+  }catch(e){return []}
+}
+async function tryFreeFixtures(active,year,request){
+  if(!freeFixtureIds[active.leagueId])return false;
+  status('Alternative Spielpläne werden geladen · TheSportsDB');
+  const rows=await loadFreeFixtures(active,year);
+  if(request!==extraRequest||mode!==active)return true;
+  if(!rows.length)return false;
+  fixtures=rows;render();
+  status(rows.length+' kommende Spiele · TheSportsDB. Originalquote manuell eintragen.','ok');
+  return true;
+}
 async function loadExtraFixtures(){
   const request=++extraRequest,active=mode;
   if(!active?.additional||!active.leagueId)return;
@@ -70,9 +94,13 @@ async function loadExtraFixtures(){
     const d=await api({action:'fixtures',league_id:active.leagueId,season:seasonYear,from:berlinDate(),to:berlinDate(100)});
     if(request!==extraRequest||mode!==active)return;
     fixtures=(Array.isArray(d.fixtures)?d.fixtures:[]).filter(f=>Number(f.league_id)===active.leagueId&&f.fixture_id&&f.home_team&&f.away_team&&f.home_team!==f.away_team&&f.status==='NS'&&Date.parse(f.date)>Date.now());
+    if(!fixtures.length&&await tryFreeFixtures(active,seasonYear,request))return;
+    if(request!==extraRequest||mode!==active)return;
     render();
     status(fixtures.length?fixtures.length+' kommende Spiele · API-Football. Originalquote manuell eintragen.':'Keine Spiele geliefert. Saison und API-Tarif prüfen oder Spiel manuell ergänzen.',fixtures.length?'ok':'error');
   }catch(e){
+    if(request!==extraRequest||mode!==active)return;
+    if(await tryFreeFixtures(active,seasonYear,request))return;
     if(request!==extraRequest||mode!==active)return;
     list.replaceChildren(new Option('Keine Spiele geladen',''));
     if(/free plans|access to this season|kostenlos.*tarif/i.test(e.message||'')){showManual();status('Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.','error');}
@@ -87,10 +115,11 @@ function renderExtra(){
 function useExtraFixture(f){
   if(!mode?.additional||!fixtures.includes(f)||Date.parse(f.date)<=Date.now())return;
   const p=parts(f.date);
-  const meta={additional_competition:true,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:'API-FOOTBALL-'+f.fixture_id,event_source:'API_FOOTBALL',api_event_id:String(f.fixture_id),api_commence_time:clean(f.date),sport_key:'API_FOOTBALL'};
+  const external=f.provider==='THESPORTSDB';
+  const meta={additional_competition:true,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:external?'THESPORTSDB-'+String(f.fixture_id).replace(/^TSDB-/,''):'API-FOOTBALL-'+f.fixture_id,event_source:external?'MANUAL':'API_FOOTBALL',api_event_id:external?'':String(f.fixture_id),api_commence_time:clean(f.date),sport_key:external?'MANUAL':'API_FOOTBALL'};
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);
-  status('✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
+  status(external?'✓ Spiel von TheSportsDB übernommen · Originalquote manuell erfassen.':'✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
 }
 function useExtraManual(){
   const read=id=>clean(document.getElementById(id)?.value);
