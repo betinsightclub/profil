@@ -41,7 +41,7 @@ try{
   await page.locator('#app').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='__BI_EXTRA_PL-107__'));
   assert.equal(await page.locator('#preisUnits option').count(),25);
-  await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]'));
+  await page.waitForFunction(()=>['Polen','Algerien','Bolivien','Europa'].every(k=>document.querySelector('#liga optgroup[data-bi-country="'+k+'"]')?.children.length),{},{timeout:10000});
   const display=await page.locator('#liga').evaluate(el=>Array.from(el.options).filter(o=>o.value).map(o=>({value:o.value,text:o.textContent,group:o.parentElement.dataset.biCountry})));
   assert.equal(new Set(display.map(o=>o.value)).size,display.length);
   for(const [country,flag] of [['Algerien','🇩🇿'],['Bolivien','🇧🇴'],['Polen','🇵🇱'],['Europa','🇪🇺']]){
