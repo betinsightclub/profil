@@ -41,6 +41,19 @@ try{
   await page.locator('#app').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='__BI_EXTRA_PL-107__'));
   assert.equal(await page.locator('#preisUnits option').count(),25);
+  await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]'));
+  const display=await page.locator('#liga').evaluate(el=>Array.from(el.options).filter(o=>o.value).map(o=>({value:o.value,text:o.textContent,group:o.parentElement.dataset.biCountry})));
+  assert.equal(new Set(display.map(o=>o.value)).size,display.length);
+  for(const [country,flag] of [['Algerien','🇩🇿'],['Bolivien','🇧🇴'],['Polen','🇵🇱'],['Europa','🇪🇺']]){
+    const options=display.filter(o=>o.group===country);assert.ok(options.length,country);
+    for(const o of options){assert.ok(o.text.startsWith(flag+' '),o.text);assert.doesNotMatch(o.text.slice(flag.length).trim(),/^[\p{Regional_Indicator}\p{Extended_Pictographic}]/u);}
+  }
+  await page.selectOption('#bi-tipster-language','en');
+  await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]').label==='Poland');
+  assert.match(await page.locator('#liga option[value="__BI_EXTRA_EU-880__"]').evaluate(o=>o.label),/Women’s World Cup/);
+  await page.selectOption('#bi-tipster-language','de');
+  await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]').label==='Polen');
+
   for(const [label,key] of native){
     assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,label),1,label);
     await page.selectOption('#liga',label);
