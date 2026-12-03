@@ -149,6 +149,7 @@ try{
  await page.click('#biBasketApply');await page.fill('#manualSourceName','Mock bookmaker');await page.fill('#manualQuote','1.95');
  await page.selectOption('#bi-tipster-language','en');assert.match(await page.locator('#biBasketballPanel h3').textContent(),/Basketball game/);
  await page.selectOption('#bi-tipster-language','de');assert.equal(await page.locator('#customSelectionName').inputValue(),'Über 81.5 Punkte');
+ await page.locator('#biLiveAlarmOne').waitFor({state:'visible'});await page.uncheck('#biLiveAlarmOne');
  page.on('dialog',d=>d.accept());
  await page.click('#saveBtn');
  await page.waitForFunction(()=>true); // all non-local requests are intercepted above
