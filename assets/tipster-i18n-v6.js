@@ -40,6 +40,11 @@
   const exact=s=>Object.prototype.hasOwnProperty.call(dict,s)?dict[s]:s;
   function statusText(s){
     const t=exact(s);if(t!==s)return t;
+    let extra=s.match(/^(\d+) Tipps?$/);if(extra)return extra[1]+(extra[1]==='1'?' prediction':' predictions');
+    extra=s.match(/^(\d+) von (\d+)$/);if(extra)return extra[1]+' of '+extra[2];
+    extra=s.match(/^(\d+) kommende Spiele · (API-Football|TheSportsDB)\. Originalquote manuell eintragen\.$/);if(extra)return extra[1]+' upcoming matches · '+extra[2]+'. Enter original odds manually.';
+    extra=s.match(/^(\d+) kommende Spiele geladen · API-Football$/);if(extra)return extra[1]+' upcoming matches loaded · API-Football';
+    extra=s.match(/^(\d+) Qualifikations-Wettbewerbe gefunden\.$/);if(extra)return extra[1]+' qualification competitions found.';
     const match=s.match(/^(\d+) kommende Spiele geladen\. Heimteam auswählen\.$/);
     if(match)return match[1]+' upcoming matches loaded. Select the home team.';
     let m=s.match(/^(\d+) Spiele gefunden\. Bitte das richtige bestätigen\.$/);
@@ -55,7 +60,7 @@
     let body=s.slice(prefix.length),t=exact(body);
     if(t!==body)return prefix+t;
     if(/(?: – | · |\s\/\s)/.test(body)){
-      body=body.replace(/^(Polen|Schweden|Norwegen|Algerien|Argentinien|Bolivien|Europa)(?= · )/,m=>exact(m)).replace(/\(manuell\)/g,'(manual)').replace(/\bGruppe (\d+)/g,'Group $1').replace(/5\. Spielklasse/g,'5th division').replace(/Regionalligen/g,'Regional leagues').replace(/Weitere Frauenligen/g,'Other women’s leagues').replace(/Vereinsfreundschaftsspiele/g,'Club friendlies').replace(/WM-Qualifikation Europa/g,'World Cup qualification Europe').replace(/EM-Qualifikation/g,'Euro qualification').replace(/Europäische Vereinsqualifikation \/ Sonstiges/g,'European club qualification / other');
+      body=body.replace(/^(Polen|Schweden|Norwegen|Algerien|Argentinien|Bolivien|Europa)(?= · )/,m=>exact(m)).replace(/\(manuell\)/g,'(manual)').replace(/\bGruppe (\d+)/g,'Group $1').replace(/5\. Spielklasse/g,'5th division').replace(/Regionalligen/g,'Regional leagues').replace(/Weitere Frauenligen/g,'Other women’s leagues').replace(/Vereinsfreundschaftsspiele/g,'Club friendlies').replace(/WM-Qualifikation Europa/g,'World Cup qualification Europe').replace(/EM-Qualifikation/g,'Euro qualification').replace(/Frauen (?=World Cup|Euro)/g,'Women’s ').replace(/UEFA Champions League Qualifikation/g,'UEFA Champions League qualification').replace(/Europäische Vereinsqualifikation \/ Sonstiges/g,'European club qualification / other');
       body=body.replace(/(?<= – )(Deutschland|Spanien|Italien|Frankreich|Niederlande|Brasilien|Schweiz|Österreich|Belgien|Türkei|Griechenland|Schottland|Dänemark|Norwegen|Schweden|Polen|Kroatien|Argentinien|Mexiko|Südkorea|Australien)(?=\s*\(|$)/g,m=>exact(m));
       body=body.replace(/\((1|2|3)\. Liga\)/g,(_,n)=>'('+(n==='1'?'1st':n==='2'?'2nd':'3rd')+' division)');
       body=body.replace(/Freundschaftsspiel · Nationalmannschaften/g,'Friendly · National teams').replace(/Qualifikation · Nationalmannschaften/g,'Qualification · National teams').replace(/Länderspiel \/ Sonstiges/g,'International match / other');
@@ -73,6 +78,9 @@
     } return s;
   }
   Object.assign(dict,{"Polen":"Poland","Schweden":"Sweden","Norwegen":"Norway","Algerien":"Algeria","Argentinien":"Argentina","Bolivien":"Bolivia","Europa":"Europe","Weitere Wettbewerbe · API-Football / manuell":"Additional competitions · API-Football / manual","Weitere Fußballwettbewerbe":"Additional football competitions","Saison (Startjahr)":"Season (starting year)","Aktuelle Spiele werden geladen · API-Football":"Loading current matches · API-Football","Keine Spiele geliefert. Saison und API-Tarif prüfen oder Spiel manuell ergänzen.":"No matches returned. Check season and API plan or add a match manually.","✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.":"✓ Match selected · verify the original bookmaker odds and enter them manually.","✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.":"✓ Manual match selected · enter original odds manually.","Bitte unterschiedliche Mannschaften, Wettbewerb und einen zukünftigen Anpfiff eingeben.":"Enter distinct teams, competition and a future kickoff.","Spielübernahme nicht verfügbar.":"Match selection unavailable.","Keine Spiele geladen":"No matches loaded","Mannschaft suchen":"Search team","Spiel auswählen":"Select match","Spiele werden geladen …":"Loading matches …","Kein passendes Spiel gefunden":"No matching match found","Heimteam / Land *":"Home team / country *","Auswärtsteam / Land *":"Away team / country *","Andere Liga / Wettbewerb":"Other league / competition","Spiel nicht dabei? Hier oben manuell eintragen":"Match missing? Enter manually here","✓ Spiel übernehmen":"✓ Select match","Spiele werden direkt hier oben geladen.":"Matches are loaded here."});
+  Object.assign(dict,{"🌍 Nationalmannschaften":"🌍 National teams","UEFA Nations League · API-Football":"UEFA Nations League · API-Football","Bitte Spiel auswählen":"Select match","Wird geladen …":"Loading …","Qualifikations-Wettbewerb":"Qualification competition","Qualifikationen werden geladen …":"Loading qualification competitions …","Qualifikations-Wettbewerbe werden geladen …":"Loading qualification competitions …","Bitte Qualifikation auswählen":"Select qualification competition","Spiel hier oben manuell ergänzen.":"Enter the match manually above.","Spiel oben auswählen":"Select the match above","Keine Spiele geladen":"No matches loaded","Kein passendes Spiel gefunden":"No matching match found","Heimteam":"Home team","Auswärtsteam":"Away team","z. B. Frankreich":"e.g. France","z. B. Italien oder Frankreich":"e.g. Italy or France","Admin-Sitzung fehlt.":"Admin session missing.","Für diesen Wettbewerb sind derzeit nur Einzeltipps mit manueller Quote möglich.":"This competition currently supports single predictions with manually entered odds only.","Aktuell kein Spiel in der API. Manuelle Eingabe ist hier oben möglich.":"No match currently available via API. Enter a match manually above.","Aktuelle Spiele werden aus API-Football geladen …":"Loading current matches from API-Football …","Keine Qualifikation in der API gefunden. Manuelle Eingabe ist möglich.":"No qualification competition found in the API. Manual entry is available.","Bitte alle Pflichtfelder ausfüllen.":"Complete all required fields.","Heim- und Auswärtsteam dürfen nicht identisch sein.":"Home and away teams must be different.","Spiel konnte nicht übernommen werden.":"Could not select the match.","✓ Manuelles Länderspiel übernommen.":"✓ Manual international match selected.","Tennis API v19":"Tennis API v19","Spiel, Markt und Referenzquote werden eindeutig erfasst. Mit „Tipp veröffentlichen“ wird der Tipp direkt in BetInsight veröffentlicht.":"Match, market and reference odds are recorded. Publish prediction sends it directly to BetInsight."});
+  Object.assign(dict,{'Aktualisierung jede Minute':'Updates every minute','Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.':'The current season is blocked on the free API-Football plan. Please enter the match manually.'});
+  Object.assign(dict,{'Alternative Spielpläne werden geladen · TheSportsDB':'Loading alternative fixtures · TheSportsDB','✓ Spiel von TheSportsDB übernommen · Originalquote manuell erfassen.':'✓ Match selected from TheSportsDB · enter original odds manually.'});
   let lang='de';try{const stored=localStorage.getItem(key);if(langs.includes(stored))lang=stored;}catch(_){}
   const originalLabels=new WeakMap(),originalText=new WeakMap(),originalAttrs=new WeakMap();
   // HTML option.label is visual only; neither option.value nor textContent is modified.
@@ -107,7 +115,7 @@
     if(current!==next)el.setAttribute(attr,next);e.applied=next;
   }
   // Keep original DOM text in labels/headings used by legacy scripts. CSS only changes the rendered label.
-  const visualSelector='#biIntlStatus, #biIntlTopPanel > div:first-child > div > div, label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
+  const visualSelector='#btc-position, #btc-total, .btc-updated, #biIntlStatus, #biIntlTopPanel > div:first-child > div > div, label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
   function visualLabels(){
     for(const el of document.querySelectorAll(visualSelector)){
       if(el.closest('#customerPreview')||el.closest('[data-bi-props]')||el.closest('#bi-tipster-language-wrap')||el.childElementCount||el.matches('option,optgroup,input,textarea,[contenteditable]')||dashboardSelectors.some(s=>el.matches(s))||el.id==='persistentBack')continue;
@@ -139,7 +147,7 @@
   // Preserve numeric values, strong elements and every submitted field.
   const mixedNodes=new WeakMap();
   function mixedSummaryText(){
-    const selectors=['#quoteClassBox','#referencePicked','.hint'];
+    const selectors=['#quoteClassBox','#referencePicked','.hint','.test-banner'];
     for(const el of document.querySelectorAll(selectors.join(','))){
       if(el.closest('[data-bi-props]'))continue;
       for(const node of el.childNodes){
@@ -153,7 +161,7 @@
         }else if(el.id==='referencePicked'){
           en=raw.replace(/Tippgeber-Referenz gewählt:/g,'Reference odds selected:').replace(/Direktlink vorhanden/g,'Direct link available');
         }else{
-          en=raw.replace('Die Tippgeber-Quote bestimmt nur die bestehende Quotenklasse. Premium sieht später die 2 persönlich gewählten Anbieter ohne Direktlink; Premium Plus die 5 persönlich gewählten Anbieter mit Spiel-Link.','The tipster’s odds determine only the existing odds range. Premium members see their 2 selected providers without direct links; Premium Plus members see their 5 selected providers with event links.');
+          en=raw.replace(/Spiel, Markt und Referenzquote werden eindeutig erfasst\. Mit [„"]Tipp veröffentlichen[“"] wird der Tipp direkt in BetInsight veröffentlicht\./g,'Match, market and reference odds are recorded. Publish prediction sends it directly to BetInsight.').replace('Die Tippgeber-Quote bestimmt nur die bestehende Quotenklasse. Premium sieht später die 2 persönlich gewählten Anbieter ohne Direktlink; Premium Plus die 5 persönlich gewählten Anbieter mit Spiel-Link.','The tipster’s odds determine only the existing odds range. Premium members see their 2 selected providers without direct links; Premium Plus members see their 5 selected providers with event links.');
         }
         const next=lang==='en'?en:raw;
         if(current!==next)node.nodeValue=next;

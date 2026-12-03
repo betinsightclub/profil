@@ -34,6 +34,12 @@ try{
     if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
       calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:[]};
     }
+    if(url.includes('www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=5709')){
+      assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);
+      const d=new Date(kickoff),y=d.getUTCFullYear()-(d.getUTCMonth()<6?1:0);
+      const base={idLeague:'5709',strSeason:y+'-'+(y+1),strStatus:'NS',strTimestamp:kickoff.slice(0,19),strHomeTeam:'Free Home',strAwayTeam:'Free Away'};
+      body={events:[{...base,idEvent:'77701'},{...base,idEvent:'77702',idLeague:'4661'},{...base,idEvent:'77703',strStatus:'PST'}]};
+    }
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
   });
   await page.addInitScript(()=>sessionStorage.setItem('betinsight_admin_session_v1',JSON.stringify({token:'offline-test-not-a-real-token',adminId:'ADM-001',name:'Offline regression',expiresMs:Date.now()+3600000})));
@@ -41,6 +47,19 @@ try{
   await page.locator('#app').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='__BI_EXTRA_PL-107__'));
   assert.equal(await page.locator('#preisUnits option').count(),25);
+  await page.waitForFunction(()=>['Polen','Algerien','Bolivien','Europa'].every(k=>document.querySelector('#liga optgroup[data-bi-country="'+k+'"]')?.children.length),{},{timeout:10000});
+  const display=await page.locator('#liga').evaluate(el=>Array.from(el.options).filter(o=>o.value).map(o=>({value:o.value,text:o.textContent,group:o.parentElement.dataset.biCountry})));
+  assert.equal(new Set(display.map(o=>o.value)).size,display.length);
+  for(const [country,flag] of [['Algerien','🇩🇿'],['Bolivien','🇧🇴'],['Polen','🇵🇱'],['Europa','🇪🇺']]){
+    const options=display.filter(o=>o.group===country);assert.ok(options.length,country);
+    for(const o of options){assert.ok(o.text.startsWith(flag+' '),o.text);assert.doesNotMatch(o.text.slice(flag.length).trim(),/^[\p{Regional_Indicator}\p{Extended_Pictographic}]/u);}
+  }
+  await page.selectOption('#bi-tipster-language','en');
+  await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]').label==='Poland');
+  assert.match(await page.locator('#liga option[value="__BI_EXTRA_EU-880__"]').evaluate(o=>o.label),/Women’s World Cup/);
+  await page.selectOption('#bi-tipster-language','de');
+  await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]').label==='Polen');
+
   for(const [label,key] of native){
     assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,label),1,label);
     await page.selectOption('#liga',label);
@@ -64,6 +83,15 @@ try{
   assert.equal(await page.locator('#homeTeam').inputValue(),'Polish Home');
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   assert.equal(await page.evaluate(()=>window.__biManualEventMeta.api_event_id),'99001');
+  await page.click('#biIntlReset');
+  await page.selectOption('#liga','__BI_EXTRA_PL-109__');
+  await page.locator('#biIntlFixture option[value="TSDB-77701"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#biIntlFixture option').count(),2);
+  await page.selectOption('#biIntlFixture','TSDB-77701');
+  assert.equal(await page.locator('#homeTeam').inputValue(),'Free Home');
+  assert.equal(await page.locator('#referenceMode').inputValue(),'own');
+  const meta=await page.evaluate(()=>window.__biManualEventMeta);
+  assert.equal(meta.manual_event_id,'THESPORTSDB-77701');assert.equal(meta.api_event_id,'');assert.equal(meta.event_source,'MANUAL');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_PL-manual-8__');
   await page.locator('#biIntlManual').waitFor({state:'visible'});

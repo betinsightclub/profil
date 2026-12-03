@@ -69,11 +69,43 @@
     [/china|chinese super league/i,'🇨🇳'],
     [/australien|australia|a league/i,'🇦🇺']
   ];
+  const countryFlags={'Deutschland':'🇩🇪','England':'🇬🇧','Spanien':'🇪🇸','Italien':'🇮🇹','Frankreich':'🇫🇷','Portugal':'🇵🇹','Niederlande':'🇳🇱','Brasilien':'🇧🇷','Österreich':'🇦🇹','Schweiz':'🇨🇭','USA':'🇺🇸','Polen':'🇵🇱','Schweden':'🇸🇪','Norwegen':'🇳🇴','Algerien':'🇩🇿','Argentinien':'🇦🇷','Bolivien':'🇧🇴','Europa':'🇪🇺','International':'🌍','Türkei':'🇹🇷','Belgien':'🇧🇪','Griechenland':'🇬🇷'};
+  const stripIcons=v=>clean(v).replace(/^(?:[\p{Regional_Indicator}\p{Extended_Pictographic}\uFE0F\u200D\u{E0020}-\u{E007F}]\s*)+/u,'').trim();
+  function explicitCountry(v){
+    const m=stripIcons(v).match(/^([^·]+)\s*·/);
+    const name=m&&m[1].trim();
+    return Object.hasOwn(countryFlags,name)?name:null;
+  }
+  function optionCountry(opt){
+    const row=window.BetInsightAdditionalCompetitions?.find(r=>opt.value==='__BI_EXTRA_'+r.key+'__');
+    if(row)return row.country;
+    if(/^__BI_INTL_/.test(opt.value))return 'International';
+    const raw=stripIcons(opt.value),label=stripIcons(opt.textContent);
+    const direct=explicitCountry(raw)||explicitCountry(label);if(direct)return direct;
+    if(/^(?:UEFA )?(?:Champions|Europa|Conference|Nations) League$/i.test(raw))return 'Europa';
+    const hit=identify(raw)||identify(label);if(hit)return hit.country;
+    const f=flag(raw);return Object.keys(countryFlags).find(k=>countryFlags[k]===f)||'International';
+  }
+  function groupTipsterLeagues(select){
+    if(select.id!=='liga'&&select.dataset.c!=='liga')return;
+    const options=[...select.options].filter(o=>o.value);
+    if(!options.length)return;
+    const groups=new Map();
+    for(const o of options){const country=optionCountry(o);if(!groups.has(country))groups.set(country,[]);groups.get(country).push(o);}
+    const order=[...groups.keys()].sort((a,b)=>a==='International'?-1:b==='International'?1:a==='Europa'?-1:b==='Europa'?1:a.localeCompare(b,'de'));
+    const current=[...select.children].filter(n=>n.tagName==='OPTGROUP');
+    if(current.length===order.length&&order.every((k,i)=>current[i].dataset.biCountry===k&&groups.get(k).every((o,j)=>current[i].children[j]===o)&&current[i].children.length===groups.get(k).length)&&[...select.children].filter(n=>n.tagName==='OPTION').every(o=>!o.value))return;
+    const value=select.value;
+    for(const k of order){const g=document.createElement('optgroup');g.dataset.biCountry=k;g.label=k;for(const o of groups.get(k))g.appendChild(o);select.appendChild(g);}
+    for(const g of current)g.remove();
+    select.value=value;
+  }
   function flag(value) {
-    const hit=identify(value); if(hit)return hit.flag;
-    const raw=clean(value);
+    const raw=stripIcons(value);
+    const country=explicitCountry(raw);if(country)return countryFlags[country];
+    const hit=identify(raw); if(hit)return hit.flag;
     // UEFA Europa League must not be mistaken for Australia's "A League".
-    if (/^(?:uefa\s+)?europa\s+league$/i.test(raw)) return '🇪🇺';
+    if (/^(?:uefa\s+)?(?:champions|europa|conference|nations)\s+league/i.test(raw)) return '🇪🇺';
     const f=flags.find(([re])=>re.test(raw));return f?f[1]:(/uefa|fifa|weltmeisterschaft|world cup|champions league|europa league|nations league/i.test(raw)?'🌍':'🌐');
   }
   function splitKnownLeagues(raw) {
@@ -82,8 +114,9 @@
     return [...new Map(parts.map(p=>[identify(p).key,p])).values()];
   }
   function display(value) {
-    const raw=clean(value);
+    const raw=stripIcons(value);
     if(!raw)return '';
+    const country=explicitCountry(raw);if(country)return countryFlags[country]+' '+raw;
     const multi=splitKnownLeagues(raw);
     if(multi)return multi.map(display).join(' · ');
     const hit=identify(raw);
@@ -114,7 +147,7 @@
     const chosen=select.selectedOptions[0]||null;
     const keyOf=opt=>{
       const original=opt.dataset.biOriginalLeague||clean(opt.value)||clean(opt.textContent);
-      const hit=identify(original)||identify(opt.textContent);
+      const hit=explicitCountry(original)||/^__BI_/.test(original)?null:identify(original)||identify(opt.textContent);
       return hit?hit.key:'text:'+norm(clean(opt.textContent).replace(/^[^a-zA-Z0-9]+/,''))+'|value:'+norm(opt.value);
     };
     // Keep a selected API value intact. Without an existing user selection,
@@ -129,15 +162,16 @@
     for(const opt of options){
       const original=opt.dataset.biOriginalLeague||clean(opt.value)||clean(opt.textContent);
       if(!opt.dataset.biOriginalLeague) opt.dataset.biOriginalLeague=original;
-      const hit=identify(original)||identify(opt.textContent);
+      const hit=explicitCountry(original)||/^__BI_/.test(original)?null:identify(original)||identify(opt.textContent);
       const raw=clean(opt.textContent);
       if(!raw || !clean(opt.value))continue;
       const key=keyOf(opt);
       if(keep.get(key)!==opt){opt.remove();changed=true;continue;}
-      const label=hit?display(hit.name+(hit.key==='es2'?'':' '+hit.country+' '+hit.tier)):display(raw);
+      const label=hit?display(hit.name+(hit.key==='es2'?'':' '+hit.country+' '+hit.tier)):(/^__BI_INTL_/.test(opt.value)?'🌍 '+stripIcons(raw):display(raw));
       if(opt.textContent!==label){opt.textContent=label;changed=true;}
     }
     if(changed && select.selectedIndex<0) select.selectedIndex=0;
+    groupTipsterLeagues(select);
   }
   function applyDropdowns(root) {
     (root||document).querySelectorAll('select').forEach(formatSelect);
