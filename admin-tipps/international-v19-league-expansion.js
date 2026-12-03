@@ -85,7 +85,7 @@ function renderExtra(){
 function useExtraFixture(f){
   if(!mode?.additional||!fixtures.includes(f)||Date.parse(f.date)<=Date.now())return;
   const p=parts(f.date);
-  const meta={spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:'API-FOOTBALL-'+f.fixture_id,event_source:'API_FOOTBALL',api_event_id:String(f.fixture_id),api_commence_time:clean(f.date),sport_key:'API_FOOTBALL'};
+  const meta={additional_competition:true,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:'API-FOOTBALL-'+f.fixture_id,event_source:'API_FOOTBALL',api_event_id:String(f.fixture_id),api_commence_time:clean(f.date),sport_key:'API_FOOTBALL'};
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);
   status('✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
@@ -97,7 +97,7 @@ function useExtraManual(){
   if(!home||!away||!date||!time||!comp||norm(home)===norm(away)||date+'T'+time<=p.date+'T'+p.time){status('Bitte unterschiedliche Mannschaften, Wettbewerb und einen zukünftigen Anpfiff eingeben.','error');return}
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;
-  window.__biUseManualEvent({spielart:mode.manualType,wettbewerb:comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:'BI-MANUAL-'+Date.now(),event_source:'MANUAL',sport_key:'MANUAL'});
+  window.__biUseManualEvent({additional_competition:true,spielart:mode.manualType,wettbewerb:comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:'BI-MANUAL-'+Date.now(),event_source:'MANUAL',sport_key:'MANUAL'});
   panel.style.display='';specialUi(true);status('✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.','ok');
 }
 
