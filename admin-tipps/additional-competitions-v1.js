@@ -558,4 +558,4 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "country": "Europa",
     "calendar": true
   }
-].map(Object.freeze));
+].concat([{key:'PL-women-manual-1',id:null,name:'I Liga Frauen',code:'PL',flag:'🇵🇱',country:'Polen',calendar:false},{key:'INT-women-manual',id:null,name:'Weitere Frauenwettbewerbe',code:'INT',flag:'🌍',country:'International',calendar:true}]).map(row=>Object.freeze({...row,gender:['PL-1033','PL-manual-10','PL-women-manual-1','SE-549','SE-737','SE-736','NO-725','NO-915','EU-880','EU-1083','INT-women-manual'].includes(row.key)?'women':'men'})));

@@ -7,6 +7,42 @@ const SESSION_KEY='betinsight_admin_session_v1';
 const VERSION='Tennis API v19';
 const $=id=>document.getElementById(id);
 let sportMode='Fussball';
+window.__biFootballGender='men';
+const femaleLeaguePattern=/(?:\bwomen\b|\bwomens\b|women[’']s|frauen|female|feminina|femenina|feminine|féminine|damallsvenskan|elitettan|toppserien|nwsl|\bwsl\b|\bliga f\b)/i;
+function leagueGender(opt){
+  if(opt.dataset.biManualLeague==='1')return window.__biManualEventMeta?.football_gender||'men';
+  if(opt.dataset.biFootballGender)return opt.dataset.biFootballGender;
+  return femaleLeaguePattern.test(opt.value+' '+opt.textContent)?'women':'men';
+}
+function syncFootballGender(){
+  const women=window.__biFootballGender==='women';
+  for(const select of document.querySelectorAll('#liga,select[data-c="liga"]')){
+    for(const opt of select.options){
+      if(!opt.value)continue;
+      // Women use only the explicit catalog entries with verified IDs or the manual fallback.
+      const hide=select.id==='liga'&&women
+        ? leagueGender(opt)!=='women'||(!opt.dataset.biFootballGender&&opt.dataset.biManualLeague!=='1')
+        : leagueGender(opt)==='women';
+      if(hide){
+        if(!opt.dataset.biGenderHidden){opt.dataset.biGenderHidden='1';opt.dataset.biGenderWasDisabled=opt.disabled?'1':'0';}
+        if(!opt.hidden)opt.hidden=true;
+        if(!opt.disabled)opt.disabled=true;
+        if(opt.selected){select.value='';}
+      }else if(opt.dataset.biGenderHidden){
+        opt.hidden=false;opt.disabled=opt.dataset.biGenderWasDisabled==='1';delete opt.dataset.biGenderHidden;delete opt.dataset.biGenderWasDisabled;
+      }
+    }
+    for(const g of select.querySelectorAll('optgroup')){
+      const hide=g.children.length>0&&[...g.children].every(o=>o.hidden);
+      if(g.hidden!==hide)g.hidden=hide;
+    }
+  }
+}
+function resetFootballGenderSelection(){
+  if(typeof window.__biClearManualEvent==='function')window.__biClearManualEvent();
+  const liga=$('liga');if(liga){liga.value='';liga.dispatchEvent(new Event('change',{bubbles:true}));}
+}
+
 let tournamentsLoaded=false;
 const eventsById=new Map();
 const oddsCache=new Map();
@@ -660,7 +696,10 @@ function clearTennis(){
   try{if(typeof window.__biClearManualEvent==='function')window.__biClearManualEvent()}catch(e){}
 }
 function setMode(mode){
-  const next=mode==='Basketball'&&window.BetInsightBasketball?'Basketball':mode==='Tennis'?'Tennis':'Fussball';
+  const next=mode==='Basketball'&&window.BetInsightBasketball?'Basketball':mode==='Tennis'?'Tennis':mode==='FussballFrauen'?'FussballFrauen':'Fussball';
+  const wasWomen=sportMode==='FussballFrauen';
+  const willWomen=next==='FussballFrauen';
+  if(wasWomen!==willWomen){window.__biFootballGender=willWomen?'women':'men';document.documentElement.dataset.biFootballGender=window.__biFootballGender;resetFootballGenderSelection();}
   if(sportMode==='Basketball'&&next==='Basketball')return;
   if(sportMode==='Basketball')window.BetInsightBasketball.leave();
   sportMode=next;
@@ -688,7 +727,8 @@ function setMode(mode){
     const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
     prepareCoreReference(false);
     clearTennis();setFootballControlsDisabled(false);showFootballSection(true);
-    $('biSportNote').textContent='⚽ Fußball: bisheriger Ablauf bleibt unverändert.';
+    $('biSportNote').textContent=willWomen?'⚽ Frauenfußball: Wettbewerb und Spiel auswählen. Originalquote bei Bedarf manuell erfassen.':'⚽ Herrenfußball: bisheriger Ablauf bleibt unverändert.';
+    syncFootballGender();
   }
 }
 function mount(){
@@ -699,12 +739,13 @@ function mount(){
   wrap.style.cssText='margin:0 0 18px;padding:16px;border:1px solid rgba(0,218,255,.40);border-radius:16px;background:linear-gradient(180deg,rgba(10,55,78,.96),rgba(6,29,42,.96));box-shadow:0 12px 28px rgba(0,0,0,.18)';
   wrap.innerHTML=
     '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px"><strong style="font-size:18px">Sportart</strong><span style="font-size:12px;color:#9ff3cf">'+VERSION+'</span></div>'+
-    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">'+
-      '<button type="button" data-bi-sport-btn="Fussball" aria-pressed="true" style="padding:13px;border-radius:12px;border:1px solid rgba(0,218,255,.95);background:rgba(0,168,245,.22);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball</button>'+
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
+      '<button type="button" data-bi-sport-btn="Fussball" aria-pressed="true" style="padding:13px;border-radius:12px;border:1px solid rgba(0,218,255,.95);background:rgba(0,168,245,.22);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Herren</button>'+
+      '<button type="button" data-bi-sport-btn="FussballFrauen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Frauen</button>'+
       '<button type="button" data-bi-sport-btn="Tennis" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🎾 Tennis</button>'+
       (window.BetInsightBasketball?'<button type="button" data-bi-sport-btn="Basketball" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏀 Basketball</button>':'')+
     '</div>'+
-    '<div id="biSportNote" style="margin-top:9px;color:#b9d8e8;font-size:13px">⚽ Fußball: bisheriger Ablauf bleibt unverändert.</div>'+
+    '<div id="biSportNote" style="margin-top:9px;color:#b9d8e8;font-size:13px">⚽ Herrenfußball: bisheriger Ablauf bleibt unverändert.</div>'+
     '<div id="biTennisPanel" hidden style="margin-top:15px;padding-top:15px;border-top:1px solid rgba(255,255,255,.12)">'+
       '<div style="font-weight:900;margin-bottom:10px">Tennis-Match automatisch auswählen</div>'+
       '<select id="biTennisTournamentSelect" disabled style="width:100%;padding:12px;border-radius:10px;background:#061d2a;color:#fff;border:1px solid rgba(0,218,255,.35)"><option>Turniere werden geladen …</option></select>'+
@@ -722,6 +763,9 @@ function mount(){
       '</div><button id="biTennisApplyManual" type="button" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#a66b13;color:#fff;font-weight:900;cursor:pointer">✓ Manuelles Match übernehmen</button></div>'+
     '</div><div id="biBasketballPanel" hidden></div>';
   anchor.insertAdjacentElement('beforebegin',wrap);
+  const genderStyle=document.createElement('style');genderStyle.textContent='html[data-bi-football-gender="women"] #biManualGameWrap,html[data-bi-football-gender="women"] #lookupBtn{display:none!important}';document.head.appendChild(genderStyle);
+  syncFootballGender();
+  new MutationObserver(syncFootballGender).observe(document.body,{childList:true,subtree:true});
   if(window.BetInsightBasketball)window.BetInsightBasketball.mount($('biBasketballPanel'));
   wrap.querySelectorAll('[data-bi-sport-btn]').forEach(btn=>btn.addEventListener('click',()=>setMode(btn.dataset.biSportBtn)));
   $('biTennisTournamentSelect').addEventListener('change',loadEvents);
