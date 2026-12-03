@@ -32,7 +32,7 @@ try{
       const k=p.sport_key||p.p_sport_key;calls.push(k);body.events=[event(k)];
     }
     if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
-      calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:[]};
+      calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:p.league_id===1033?[{fixture_id:99103,league_id:1033,league_name:'Ekstraliga Women',home_team:'Women Home',away_team:'Women Away',date:kickoff,status:'NS'},{fixture_id:99106,league_id:106,league_name:'Ekstraklasa',home_team:'Wrong Men Home',away_team:'Wrong Men Away',date:kickoff,status:'NS'}]:[]};
     }
     if(url.includes('www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=5709')){
       assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);
@@ -70,6 +70,43 @@ try{
   await page.selectOption('#bi-tipster-language','de');
   await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]').label==='Polen');
 
+  // Gender isolation, provider league-ID mismatch, locale and clean mode switching.
+  const womens=page.locator('#liga option[value="__BI_EXTRA_PL-1033__"]');
+  const mens=page.locator('#liga option[value="Bundesliga"]');
+  assert.equal(await womens.evaluate(o=>o.hidden&&o.disabled),true);
+  assert.equal(await mens.evaluate(o=>!o.hidden&&!o.disabled),true);
+  await page.locator('[data-bi-sport-btn="FussballFrauen"]').click();
+  await page.waitForFunction(()=>document.querySelector('#liga option[value="__BI_EXTRA_PL-1033__"]')?.disabled===false);
+  assert.equal(await mens.evaluate(o=>o.hidden&&o.disabled),true);
+  assert.equal(await page.locator('#biManualGameWrap').isVisible(),false);
+  await page.selectOption('#bi-tipster-language','en');
+  await page.waitForFunction(()=>document.querySelector('[data-bi-sport-btn="FussballFrauen"]').getAttribute('data-bi-ui-copy')?.includes("Women's football"));
+  await page.selectOption('#bi-tipster-language','de');
+  await page.selectOption('#liga','__BI_EXTRA_PL-1033__');
+  await page.locator('#biIntlFixture option[value="99103"]').waitFor({state:'attached'});
+  assert.equal(calls.at(-1),'fixture:1033');
+  assert.equal(await page.locator('#biIntlFixture option[value="99106"]').count(),0);
+  await page.selectOption('#biIntlFixture','99103');
+  assert.equal(await page.locator('#homeTeam').inputValue(),'Women Home');
+  const womensMeta=await page.evaluate(()=>window.__biManualEventMeta);
+  assert.equal(womensMeta.football_gender,'women');assert.equal(womensMeta.api_event_id,'99103');
+  assert.match(womensMeta.wettbewerb,/Frauenfußball$/);
+  await page.evaluate(async()=>{try{await fetch('https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-gateway?route=tip-historical-publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipp_id:'MOCK-WOMEN',sportart:'Fussball',status:'veröffentlicht'})})}catch(_){}});
+  assert.equal(publishes.length,1);const w=publishes.pop();assert.match(w.liga,/Frauenfußball$/);assert.equal(w.api_event_id,'99103');assert.equal(w.sportart,'Fussball');
+  await page.click('#biIntlReset');
+  await page.selectOption('#liga','__BI_EXTRA_PL-women-manual-1__');
+  await page.locator('#biIntlManual').waitFor({state:'visible'});
+  await page.fill('#biIntlMHome','Women Manual Home');await page.fill('#biIntlMAway','Women Manual Away');
+  await page.fill('#biIntlMDate',kickoff.slice(0,10));await page.fill('#biIntlMTime','20:00');
+  await page.click('#biIntlMApply');
+  const manualWomen=await page.evaluate(()=>window.__biManualEventMeta);
+  assert.equal(manualWomen.football_gender,'women');assert.match(manualWomen.wettbewerb,/Frauenfußball$/);
+  await page.locator('[data-bi-sport-btn="Fussball"]').click();
+  assert.equal(await page.evaluate(()=>window.__biManualEventMeta),null);
+  assert.equal(await page.locator('#liga').inputValue(),'');
+  assert.equal(await page.locator('#saveBtn').isEnabled(),false);
+  assert.equal(await womens.evaluate(o=>o.hidden&&o.disabled),true);
+  assert.equal(await mens.evaluate(o=>!o.hidden&&!o.disabled),true);
   for(const [label,key] of native){
     assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,label),1,label);
     await page.selectOption('#liga',label);
