@@ -25,7 +25,7 @@ try{
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/'))return route.continue();
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
-  let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]};
+  let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',role:'MASTER',master:'JA',name:'Local integration test',events:[]};
   if(route.request().url().includes('betinsight-basketball-admin')){
     if(p.action==='leagues')body={ok:true,leagues:[{sport_key:basketEvent.sport_key,title:'EuroLeague'}]};
     if(p.action==='events')body={ok:true,events:[basketEvent]};
@@ -149,6 +149,7 @@ try{
  await page.click('#biBasketApply');await page.fill('#manualSourceName','Mock bookmaker');await page.fill('#manualQuote','1.95');
  await page.selectOption('#bi-tipster-language','en');assert.match(await page.locator('#biBasketballPanel h3').textContent(),/Basketball game/);
  await page.selectOption('#bi-tipster-language','de');assert.equal(await page.locator('#customSelectionName').inputValue(),'Über 81.5 Punkte');
+ await page.locator('#biLiveAlarmOne').waitFor({state:'visible'});await page.uncheck('#biLiveAlarmOne');
  page.on('dialog',d=>d.accept());
  await page.click('#saveBtn');
  await page.waitForFunction(()=>true); // all non-local requests are intercepted above

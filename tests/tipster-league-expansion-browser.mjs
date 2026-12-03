@@ -26,7 +26,7 @@ try{
   await page.route('**/*',async route=>{
     const url=route.request().url();if(url.startsWith(origin+'/'))return route.continue();
     let p={};try{p=route.request().postDataJSON()||{}}catch{}
-    let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Offline regression',events:[]};
+    let body={ok:true,session_valid:'JA',adminId:'ADM-002',admin_id:'ADM-002',role:'ADMIN',master:'NEIN',name:'Offline regression',events:[]};
     if(p.tipp_id||/route=tip-historical-publish|betinsight-admin-tip-publish/.test(url)){publishes.push(p);return route.abort()}
     if(p.action==='odds_events'||url.includes('betinsight_odds_event_search_admin')){
       const k=p.sport_key||p.p_sport_key;calls.push(k);body.events=[event(k)];
@@ -47,6 +47,16 @@ try{
   await page.locator('#app').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='__BI_EXTRA_PL-107__'));
   assert.equal(await page.locator('#preisUnits option').count(),25);
+  // A fake cached master identity must not override the actual server role.
+  await page.locator('#biCommunityAlertNotice').waitFor({state:'visible'});
+  assert.equal(await page.locator('#biLiveAlarmOne').count(),0);
+  assert.equal(await page.locator('#liveAlarmToggle').isVisible(),false);
+  assert.equal(await page.locator('#liveAlarmToggle').isEnabled(),false);
+  assert.equal(await page.evaluate(()=>window.__biCanManageLiveAlarm()),false);
+  await page.selectOption('#bi-tipster-language','en');
+  await page.waitForFunction(()=>document.querySelector('#biCommunityAlertNotice h3').getAttribute('data-bi-ui-copy')?.includes('Automatically active'));
+  await page.selectOption('#bi-tipster-language','de');
+
   await page.waitForFunction(()=>['Polen','Algerien','Bolivien','Europa'].every(k=>document.querySelector('#liga optgroup[data-bi-country="'+k+'"]')?.children.length),{},{timeout:10000});
   const display=await page.locator('#liga').evaluate(el=>Array.from(el.options).filter(o=>o.value).map(o=>({value:o.value,text:o.textContent,group:o.parentElement.dataset.biCountry})));
   assert.equal(new Set(display.map(o=>o.value)).size,display.length);
@@ -112,7 +122,13 @@ try{
   await page.selectOption('#liga','Bundesliga');
   await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
   assert.equal(calls.at(-1),'soccer_germany_bundesliga');
-  assert.deepEqual(publishes,[]);assert.deepEqual(errors,[]);
+  // No actual network: the route mock aborts the two publication attempts.
+  for(const url of ['https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tip-publish','https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-gateway?route=tip-historical-publish']){
+    await page.evaluate(async url=>{try{await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipp_id:'MOCK-ALARM',status:'veröffentlicht',live_alarm_1:'NEIN',live_alarm:'JA',live_spielstand:'1:0'})})}catch(_){}},url);
+  }
+  assert.equal(publishes.length,2);
+  for(const p of publishes){assert.equal(p.live_alarm_1,'JA');assert.equal(p.live_alarm,'NEIN');assert.equal(p.live_spielstand,'');assert.equal(p.live_alert_id,'LOG-MOCK-ALARM');}
+  assert.deepEqual(errors,[]);
   console.log(file+': native league routing, original league preservation, API fixture, manual entry, empty API response, language switching and zero publication passed');
   await page.close();
  }

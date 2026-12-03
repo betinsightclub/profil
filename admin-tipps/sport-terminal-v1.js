@@ -544,8 +544,6 @@ function useMeta(meta,statusText){
   window.__biUseManualEvent(meta);
   addTennisMarkets();bindMarketHandler();mountTennisOddsPanel();bindManualReferenceFields();
   const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=false;
-  const alarm=$('biLiveAlarmOne');
-  if(alarm){alarm.checked=true;alarm.disabled=true;alarm.title='Tennis-Tipps gehen automatisch an Live-Alarm 1.'}
   setTimeout(populateTennisSelection,0);
   setStatus(statusText,'ok');
 }
@@ -659,7 +657,6 @@ function applyManual(){
 }
 function clearTennis(){
   window.__biTennisMeta=null;eventsById.clear();removeTennisMarkets();
-  const alarm=$('biLiveAlarmOne');if(alarm){alarm.disabled=false;alarm.title=''}
   try{if(typeof window.__biClearManualEvent==='function')window.__biClearManualEvent()}catch(e){}
 }
 function setMode(mode){
@@ -751,7 +748,7 @@ window.fetch=async function(input,init){
       obj.api_sport_key=meta.api_sport_key||'tennis_manual';obj.api_event_id=meta.api_event_id||'';
       obj.api_event_home=meta.player_one;obj.api_event_away=meta.player_two;obj.api_commence_time=meta.api_commence_time||'';
       obj.api_match_status=meta.api_match_status||'MANUAL_TENNIS';obj.odds_api_status=meta.odds_api_status||'MANUAL';
-      obj.event_source=meta.event_source||'MANUAL_TENNIS';obj.manual_event_id=meta.manual_event_id||'';obj.spielart='Tennis';obj.live_alarm_1='JA';
+      obj.event_source=meta.event_source||'MANUAL_TENNIS';obj.manual_event_id=meta.manual_event_id||'';obj.spielart='Tennis';
       const m=marketField(),s=selectionField();
       if(m?.value){
         obj.markt=currentTennisMarketLabel();
