@@ -75,7 +75,8 @@ async function loadExtraFixtures(){
   }catch(e){
     if(request!==extraRequest||mode!==active)return;
     list.replaceChildren(new Option('Keine Spiele geladen',''));
-    status((e.message||'API nicht verfügbar')+' · Manuelle Eingabe möglich.','error');
+    if(/free plans|access to this season|kostenlos.*tarif/i.test(e.message||'')){showManual();status('Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.','error');}
+    else status((e.message||'API nicht verfügbar')+' · Manuelle Eingabe möglich.','error');
   }
 }
 function renderExtra(){
