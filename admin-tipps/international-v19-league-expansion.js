@@ -18,7 +18,8 @@ for(const row of additions){
   SPECIAL[key]={kind:row.id?'api':'manual',leagueId:row.id,label:row.country+' · '+row.name,manualType:row.code==='INT'?'Vereins-Freundschaftsspiel':row.code==='EU'?'Qualifikation':'Ligaspiel',manualCompetition:row.country+' · '+row.name,additional:row,key};
 }
 function extraOptions(l){
-  if(!additions.length||l.querySelector('optgroup[data-bi-extra="1"]'))return;
+  if(!additions.length||l.dataset.biExtraMounted==='1')return;
+  l.dataset.biExtraMounted='1';
   const g=document.createElement('optgroup');g.label='Weitere Wettbewerbe · API-Football / manuell';g.dataset.biExtra='1';
   const existing=[...l.options].map(o=>norm(o.value+' '+o.textContent));
   const uniqueNative=new Set(['championship','league one','ekstraklasa','allsvenskan','superettan','eliteserien','liga profesional argentina']);
