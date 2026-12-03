@@ -47,6 +47,16 @@ try{
     await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
     assert.equal(calls.at(-1),key,label);
   }
+  // Existing combo flow must resolve new native provider keys.
+  await page.selectOption('#homeTeam','Mock Home');await page.selectOption('#awayTeam','Mock Away');await page.click('#lookupBtn');
+  await page.getByRole('button',{name:'Dieses Spiel verwenden',exact:true}).click();
+  await page.selectOption('#markt','Kombi-Wette');
+  const leg=page.locator('#comboLegs [data-combo-leg]').nth(1);
+  await leg.locator('[data-c="liga"]').selectOption('Polen · Ekstraklasa');
+  await leg.locator('[data-c="home"] option[value="Mock Home"]').waitFor({state:'attached'});
+  await leg.locator('[data-c="home"]').selectOption('Mock Home');await leg.locator('[data-c="away"]').selectOption('Mock Away');
+  assert.equal(calls.at(-1),'soccer_poland_ekstraklasa');
+  await page.selectOption('#markt','1X2');
   for(const v of ['__BI_INTL_FRIENDLY__','__BI_INTL_QUALIFICATION__','__BI_INTL_NATIONS__','__BI_INTL_OTHER__'])assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,v),1);
   await page.selectOption('#liga','__BI_EXTRA_PL-107__');
   await page.locator('#biIntlFixture option[value="99001"]').waitFor({state:'attached'});
@@ -61,6 +71,7 @@ try{
   await page.fill('#biIntlMDate',new Date(Date.now()+3*86400000).toISOString().slice(0,10));
   await page.fill('#biIntlMTime','20:00');await page.click('#biIntlMApply');
   assert.equal(await page.evaluate(()=>window.__biManualEventMeta.event_source),'MANUAL');
+  await page.selectOption('#markt','Kombi-Wette');assert.equal(await page.locator('#saveBtn').isEnabled(),false);await page.selectOption('#markt','1X2');
   assert.equal(await page.locator('#homeTeam').inputValue(),'Regional Home');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_DZ-186__');
