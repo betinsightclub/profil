@@ -25,7 +25,7 @@ try{
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/'))return route.continue();
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
-  let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',name:'Local integration test',events:[]};
+  let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',role:'MASTER',master:'JA',name:'Local integration test',events:[]};
   if(route.request().url().includes('betinsight-basketball-admin')){
     if(p.action==='leagues')body={ok:true,leagues:[{sport_key:basketEvent.sport_key,title:'EuroLeague'}]};
     if(p.action==='events')body={ok:true,events:[basketEvent]};
