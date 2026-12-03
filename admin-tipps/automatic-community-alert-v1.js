@@ -7,7 +7,7 @@
     const master=canManage();
     section.style.display=master?'':'none';
     const toggle=document.getElementById('liveAlarmToggle');
-    if(toggle)toggle.disabled=!master;
+    if(toggle)toggle.disabled=!master||document.body.classList.contains('bi-basketball-active');
     let notice=document.getElementById('biCommunityAlertNotice');
     if(!notice){
       notice=document.createElement('div');notice.id='biCommunityAlertNotice';
@@ -21,7 +21,7 @@
       wrap=document.createElement('div');wrap.id='biLiveAlarmOneWrap';
       wrap.style.cssText='margin:0 0 16px;padding:12px 14px;border:1px solid rgba(0,218,255,.4);border-radius:12px;background:#062a3b';
       wrap.innerHTML='<label style="display:flex;align-items:center;gap:10px;margin:0;color:#fff;font-weight:800"><input id="biLiveAlarmOne" type="checkbox" checked value="JA" style="width:20px;height:20px;accent-color:#00d48a"><span>Telegram-Community-Benachrichtigung</span></label><small style="display:block;margin-top:6px;color:#c7e9f7">Standardmäßig aktiviert · nur Superadmin kann diese Einstellung ändern.</small>';
-      section.prepend(wrap);
+      section.before(wrap);
     }else if(!master&&wrap)wrap.remove();
   }
   function enforce(obj){
