@@ -55,6 +55,7 @@
     let body=s.slice(prefix.length),t=exact(body);
     if(t!==body)return prefix+t;
     if(/(?: – | · |\s\/\s)/.test(body)){
+      body=body.replace(/^(Polen|Schweden|Norwegen|Algerien|Argentinien|Bolivien|Europa)(?= · )/,m=>exact(m)).replace(/\(manuell\)/g,'(manual)').replace(/\bGruppe (\d+)/g,'Group $1').replace(/5\. Spielklasse/g,'5th division').replace(/Regionalligen/g,'Regional leagues').replace(/Weitere Frauenligen/g,'Other women’s leagues').replace(/Vereinsfreundschaftsspiele/g,'Club friendlies').replace(/WM-Qualifikation Europa/g,'World Cup qualification Europe').replace(/EM-Qualifikation/g,'Euro qualification').replace(/Europäische Vereinsqualifikation \/ Sonstiges/g,'European club qualification / other');
       body=body.replace(/(?<= – )(Deutschland|Spanien|Italien|Frankreich|Niederlande|Brasilien|Schweiz|Österreich|Belgien|Türkei|Griechenland|Schottland|Dänemark|Norwegen|Schweden|Polen|Kroatien|Argentinien|Mexiko|Südkorea|Australien)(?=\s*\(|$)/g,m=>exact(m));
       body=body.replace(/\((1|2|3)\. Liga\)/g,(_,n)=>'('+(n==='1'?'1st':n==='2'?'2nd':'3rd')+' division)');
       body=body.replace(/Freundschaftsspiel · Nationalmannschaften/g,'Friendly · National teams').replace(/Qualifikation · Nationalmannschaften/g,'Qualification · National teams').replace(/Länderspiel \/ Sonstiges/g,'International match / other');
@@ -71,6 +72,7 @@
       return s.replace(/1\. Halbzeit/g,'First Half').replace(/\bUnentschieden\b/g,'Draw').replace(/Heimteam/g,'Home Team').replace(/Auswärtsteam/g,'Away Team').replace(/ gewinnt$/,' wins').replace(/ oder /g,' or ').replace(/Über/g,'Over').replace(/Unter/g,'Under').replace(/ Tore$/,' Goals');
     } return s;
   }
+  Object.assign(dict,{"Polen":"Poland","Schweden":"Sweden","Norwegen":"Norway","Algerien":"Algeria","Argentinien":"Argentina","Bolivien":"Bolivia","Europa":"Europe","Weitere Wettbewerbe · API-Football / manuell":"Additional competitions · API-Football / manual","Weitere Fußballwettbewerbe":"Additional football competitions","Saison (Startjahr)":"Season (starting year)","Aktuelle Spiele werden geladen · API-Football":"Loading current matches · API-Football","Keine Spiele geliefert. Saison und API-Tarif prüfen oder Spiel manuell ergänzen.":"No matches returned. Check season and API plan or add a match manually.","✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.":"✓ Match selected · verify the original bookmaker odds and enter them manually.","✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.":"✓ Manual match selected · enter original odds manually.","Bitte unterschiedliche Mannschaften, Wettbewerb und einen zukünftigen Anpfiff eingeben.":"Enter distinct teams, competition and a future kickoff.","Spielübernahme nicht verfügbar.":"Match selection unavailable.","Keine Spiele geladen":"No matches loaded","Mannschaft suchen":"Search team","Spiel auswählen":"Select match","Spiele werden geladen …":"Loading matches …","Kein passendes Spiel gefunden":"No matching match found","Heimteam / Land *":"Home team / country *","Auswärtsteam / Land *":"Away team / country *","Andere Liga / Wettbewerb":"Other league / competition","Spiel nicht dabei? Hier oben manuell eintragen":"Match missing? Enter manually here","✓ Spiel übernehmen":"✓ Select match","Spiele werden direkt hier oben geladen.":"Matches are loaded here."});
   let lang='de';try{const stored=localStorage.getItem(key);if(langs.includes(stored))lang=stored;}catch(_){}
   const originalLabels=new WeakMap(),originalText=new WeakMap(),originalAttrs=new WeakMap();
   // HTML option.label is visual only; neither option.value nor textContent is modified.
@@ -105,7 +107,7 @@
     if(current!==next)el.setAttribute(attr,next);e.applied=next;
   }
   // Keep original DOM text in labels/headings used by legacy scripts. CSS only changes the rendered label.
-  const visualSelector='label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
+  const visualSelector='#biIntlStatus, #biIntlTopPanel > div:first-child > div > div, label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
   function visualLabels(){
     for(const el of document.querySelectorAll(visualSelector)){
       if(el.closest('#customerPreview')||el.closest('[data-bi-props]')||el.closest('#bi-tipster-language-wrap')||el.childElementCount||el.matches('option,optgroup,input,textarea,[contenteditable]')||dashboardSelectors.some(s=>el.matches(s))||el.id==='persistentBack')continue;
