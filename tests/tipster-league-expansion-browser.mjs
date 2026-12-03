@@ -34,6 +34,12 @@ try{
     if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
       calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:[]};
     }
+    if(url.includes('www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=5709')){
+      assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);
+      const d=new Date(kickoff),y=d.getUTCFullYear()-(d.getUTCMonth()<6?1:0);
+      const base={idLeague:'5709',strSeason:y+'-'+(y+1),strStatus:'NS',strTimestamp:kickoff.slice(0,19),strHomeTeam:'Free Home',strAwayTeam:'Free Away'};
+      body={events:[{...base,idEvent:'77701'},{...base,idEvent:'77702',idLeague:'4661'},{...base,idEvent:'77703',strStatus:'PST'}]};
+    }
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
   });
   await page.addInitScript(()=>sessionStorage.setItem('betinsight_admin_session_v1',JSON.stringify({token:'offline-test-not-a-real-token',adminId:'ADM-001',name:'Offline regression',expiresMs:Date.now()+3600000})));
@@ -77,6 +83,15 @@ try{
   assert.equal(await page.locator('#homeTeam').inputValue(),'Polish Home');
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   assert.equal(await page.evaluate(()=>window.__biManualEventMeta.api_event_id),'99001');
+  await page.click('#biIntlReset');
+  await page.selectOption('#liga','__BI_EXTRA_PL-109__');
+  await page.locator('#biIntlFixture option[value="TSDB-77701"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#biIntlFixture option').count(),2);
+  await page.selectOption('#biIntlFixture','TSDB-77701');
+  assert.equal(await page.locator('#homeTeam').inputValue(),'Free Home');
+  assert.equal(await page.locator('#referenceMode').inputValue(),'own');
+  const meta=await page.evaluate(()=>window.__biManualEventMeta);
+  assert.equal(meta.manual_event_id,'THESPORTSDB-77701');assert.equal(meta.api_event_id,'');assert.equal(meta.event_source,'MANUAL');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_PL-manual-8__');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
