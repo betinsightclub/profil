@@ -104,6 +104,43 @@
       html=html.replace(/const\s+leagueMap\s*=\s*\{/,m=>m+"'UEFA Nations League':'soccer_uefa_nations_league',");
     }
 
+    // Add verified native Odds API competitions without replacing existing values or mappings.
+    const biNativeCompetitions=[
+      ['Polen · Ekstraklasa','soccer_poland_ekstraklasa',/^(?:polen |poland )?ekstraklasa(?: polen| poland)?$/i],
+      ['Schweden · Allsvenskan','soccer_sweden_allsvenskan',/^(?:schweden |sweden )?allsvenskan$/i],
+      ['Schweden · Superettan','soccer_sweden_superettan',/^(?:schweden |sweden )?superettan$/i],
+      ['Norwegen · Eliteserien','soccer_norway_eliteserien',/^(?:norwegen |norway )?eliteserien$/i],
+      ['Argentinien · Liga Profesional Argentina','soccer_argentina_primera_division',/^(?:argentinien )?(?:liga profesional argentina|argentine primera division|argentinien primera division)$/i],
+      ['England · Championship','soccer_efl_champ',/^(?:england |efl |english )?championship$/i],
+      ['England · League One','soccer_england_league1',/^(?:england |efl |english )?league (?:one|1)$/i],
+      ['Europa · WM-Qualifikation Europa','soccer_fifa_world_cup_qualifiers_europe',/^wm qualifikation europa$/i],
+      ['Europa · EM-Qualifikation','soccer_uefa_euro_qualification',/^em qualifikation$/i],
+      ['Europa · UEFA Champions League Qualifikation','soccer_uefa_champs_league_qualification',/^uefa champions league qualifikation$/i]
+    ];
+    const biNativeMap={};
+    const biNormalLeague=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,' ').trim();
+    const biBaseLeagueMap=html.match(/const\s+leagueMap\s*=\s*\{([^}]+)\}/)?.[1]||'';
+    if(biBaseLeagueMap){
+      html=html.replace(/(<select\b[^>]*\bid=(["'])liga\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>{
+        const entries=[...options.matchAll(/<option\b[^>]*value=(["'])(.*?)\1[^>]*>([\s\S]*?)<\/option>/gi)];
+        for(const [label,key,alias] of biNativeCompetitions){
+          const mappedValues=[...biBaseLeagueMap.matchAll(/(["'])(.*?)\1\s*:\s*(["'])(.*?)\3/g)].filter(m=>m[4]===key).map(m=>m[2]);
+          const present=entries.some(m=>mappedValues.includes(m[2])||alias.test(biNormalLeague(m[2]))||alias.test(biNormalLeague(m[3])));
+          if(present)continue;
+          if(biBaseLeagueMap.includes("'"+label+"'")||biBaseLeagueMap.includes('"'+label+'"'))continue;
+          biNativeMap[label]=key;
+          options+='<option value="'+label+'">'+label+'</option>';
+        }
+        return open+options+close;
+      });
+      const aliases=Object.entries(biNativeMap).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)+',').join('');
+      if(aliases){
+        html=html.replace(/const\s+leagueMap\s*=\s*\{/,m=>m+aliases);
+        const exact=JSON.stringify(biNativeMap);
+        html=html.replace(/function\s+resolveSportKey\s*\(\s*\)\s*\{/,m=>m+'const biNewSportKey='+exact+'[String(document.getElementById("liga")?.value||"")];if(biNewSportKey)return biNewSportKey;');
+      }
+    }
+
     // Security bridge: the compressed Tipp-Terminal still contains legacy direct Make webhook URLs.
     // Since the Make scenarios are now gateway-protected, rewrite those URLs to the Supabase gateway
     // before the terminal is rendered. This preserves the existing session/token logic unchanged.
@@ -503,7 +540,7 @@
       for(const [from,to] of specialCornerPatches)html=html.replace(from,()=>to);
       html=html.replace(/(<select\b[^>]*\bid=(["'])markt\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>open+options+'<option value="Ecken einer Mannschaft" hidden>Ecken einer Mannschaft</option>'+close);
     }else{console.warn('BetInsight special odds: original terminal signature changed; manual mode only');}
-    const nationalTeamEnhancement='<script src="/admin-tipps/international-v18.js?v=20260929-v18"><\/script>';
+    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261203-1"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261203-1"><\/script>';
     const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261201-basket3"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261201-basket2"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
     // Canonical competition rows with national flags – display values only.
