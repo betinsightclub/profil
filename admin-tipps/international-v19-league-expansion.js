@@ -117,6 +117,7 @@ async function loadWomenFixtures(active,request){
   document.getElementById('biIntlManual').style.display='none';
   document.getElementById('biIntlSearch').value='';
   list.replaceChildren(new Option('Spiele werden geladen …',''));
+  syncWomenConfirm();
   status('Spielplan wird geladen …');
   try{
     const r=await fetch(WOMEN_API,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',body:JSON.stringify({source_key:key,season:seasonYear,session_hash:await sessionHash()})});
@@ -130,16 +131,29 @@ async function loadWomenFixtures(active,request){
   }catch(e){
     if(request!==extraRequest||mode!==active)return;
     list.replaceChildren(new Option('Keine Spiele geladen',''));
+    syncWomenConfirm();
     if(e.message==='PLAN_RESTRICTED'){showManual();status('Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.','error')}
     else if(e.message==='REFRESH_IN_PROGRESS')status('Spielplan wird zentral aktualisiert. Bitte Liga erneut auswählen oder Spiel manuell erfassen.','error');
     else if(e.message==='SESSION_REQUIRED')status('Admin-Sitzung fehlt. Bitte erneut anmelden.','error');
     else status('Spielplandienst nicht verfügbar. Manuelle Eingabe möglich.','error');
   }
 }
+function syncWomenConfirm(){
+  const b=document.getElementById('biIntlFixtureApply'),s=document.getElementById('biIntlFixture');
+  if(!b||!s)return;
+  b.hidden=mode?.additional?.gender!=='women';
+  b.disabled=!fixtures.some(f=>String(f.fixture_id)===s.value&&Date.parse(f.date)>Date.now());
+}
+function finishWomenSelection(){
+  if(mode?.additional?.gender!=='women')return;
+  for(const id of ['biIntlFixtureWrap','biIntlManual','biExtraSeasonWrap']){const el=document.getElementById(id);if(el)el.style.display='none';}
+  const b=document.getElementById('biIntlFixtureApply');if(b)b.disabled=true;
+}
 function renderExtra(){
   const s=document.getElementById('biIntlFixture'),q=norm(document.getElementById('biIntlSearch').value);
   const rows=fixtures.filter(f=>!q||norm(f.home_team+' '+f.away_team+' '+f.league_name).includes(q));
   s.replaceChildren(new Option(rows.length?'Bitte Spiel auswählen':'Kein passendes Spiel gefunden',''),...rows.map(f=>new Option(display(f.date)+' · '+f.home_team+' – '+f.away_team,String(f.fixture_id))));
+  syncWomenConfirm();
 }
 function useExtraFixture(f){
   if(!mode?.additional||!fixtures.includes(f)||Date.parse(f.date)<=Date.now())return;
@@ -148,18 +162,18 @@ function useExtraFixture(f){
   const external=f.provider==='THESPORTSDB'||openliga;
   const meta={additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:openliga?String(f.fixture_id):external?'THESPORTSDB-'+String(f.fixture_id).replace(/^TSDB-/,''):'API-FOOTBALL-'+f.fixture_id,event_source:external?'MANUAL':'API_FOOTBALL',api_event_id:external?'':String(f.fixture_id),api_commence_time:clean(f.date),sport_key:external?'MANUAL':'API_FOOTBALL'};
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
-  ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);
+  ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);finishWomenSelection();
   status(openliga?'✓ Spiel von OpenLigaDB übernommen (ODbL 1.0) · Originalquote manuell erfassen.':external?'✓ Spiel von TheSportsDB übernommen · Originalquote manuell erfassen.':'✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
 }
 function useExtraManual(){
   const read=id=>clean(document.getElementById(id)?.value);
-  const home=read('biIntlMHome'),away=read('biIntlMAway'),date=read('biIntlMDate'),time=read('biIntlMTime'),comp=read('biIntlMComp');
+  const home=read('biIntlMHome'),away=read('biIntlMAway'),date=read('biIntlMDate'),time=read('biIntlMTime'),comp=document.getElementById('biIntlMComp').dataset.biCanonicalCompetition||read('biIntlMComp');
   const p=parts(new Date().toISOString());
   if(!home||!away||!date||!time||!comp||norm(home)===norm(away)||date+'T'+time<=p.date+'T'+p.time){status('Bitte unterschiedliche Mannschaften, Wettbewerb und einen zukünftigen Anpfiff eingeben.','error');return}
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;
   window.__biUseManualEvent({additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.additional.gender==='women'&&!/Frauenfußball$/i.test(comp)?comp+' · Frauenfußball':comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:'BI-MANUAL-'+Date.now(),event_source:'MANUAL',sport_key:'MANUAL'});
-  panel.style.display='';specialUi(true);status('✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.','ok');
+  panel.style.display='';specialUi(true);finishWomenSelection();status('✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.','ok');
 }
 
 const codes=('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GI GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NU NZ OM PA PE PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW').split(' ');
@@ -193,20 +207,21 @@ function mount(){
  countriesList();panel=document.createElement('div');panel.id='biIntlTopPanel';panel.style.cssText='display:none;grid-column:1/-1;margin:2px 0 8px;padding:16px;border:1px solid rgba(0,218,255,.38);border-radius:15px;background:rgba(4,31,44,.72)';
  panel.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div><strong style="font-size:16px">🌍 Nationalmannschaften</strong><div style="font-size:12px;color:#9fc7d8;margin-top:4px">Spiele werden direkt hier oben geladen.</div></div><button id="biIntlReset" type="button" style="border:1px solid rgba(0,218,255,.35);background:transparent;color:#d8eef8;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer">Andere Liga / Wettbewerb</button></div>'+
  '<div id="biIntlCompWrap" style="display:none;margin-bottom:12px"><label style="display:block;margin-bottom:6px;font-weight:800">Qualifikations-Wettbewerb</label><select id="biIntlComp"><option>Wird geladen …</option></select></div>'+
- '<div id="biIntlFixtureWrap" style="display:none"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div><label style="display:block;margin-bottom:6px;font-weight:800">Mannschaft suchen</label><input id="biIntlSearch" placeholder="z. B. Italien oder Frankreich"></div><div><label style="display:block;margin-bottom:6px;font-weight:800">Spiel auswählen</label><select id="biIntlFixture"><option>Spiele werden geladen …</option></select></div></div><button id="biIntlManualToggle" type="button" style="margin-top:10px;border:0;background:transparent;color:#8fdcff;text-decoration:underline;cursor:pointer;padding:4px 0">Spiel nicht dabei? Hier oben manuell eintragen</button></div>'+
+ '<div id="biIntlFixtureWrap" style="display:none"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div><label style="display:block;margin-bottom:6px;font-weight:800">Mannschaft suchen</label><input id="biIntlSearch" placeholder="z. B. Italien oder Frankreich"></div><div><label style="display:block;margin-bottom:6px;font-weight:800">Spiel auswählen</label><select id="biIntlFixture"><option>Spiele werden geladen …</option></select></div></div><button id="biIntlFixtureApply" type="button" hidden disabled style="margin-top:12px;padding:12px 20px;border:0;border-radius:999px;background:#16a8f5;color:#fff;font-weight:900;cursor:pointer">Dieses Spiel verwenden</button><button id="biIntlManualToggle" type="button" style="margin-top:10px;border:0;background:transparent;color:#8fdcff;text-decoration:underline;cursor:pointer;padding:4px 0">Spiel nicht dabei? Hier oben manuell eintragen</button></div>'+
  '<div id="biIntlManual" style="display:none"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div><label style="display:block;margin-bottom:6px;font-weight:800">Wettbewerb / Bezeichnung *</label><input id="biIntlMComp"></div><div><label style="display:block;margin-bottom:6px;font-weight:800">Heimteam / Land *</label><input id="biIntlMHome" list="biIntlCountries" placeholder="z. B. Deutschland"></div><div><label style="display:block;margin-bottom:6px;font-weight:800">Auswärtsteam / Land *</label><input id="biIntlMAway" list="biIntlCountries" placeholder="z. B. Frankreich"></div><div><label style="display:block;margin-bottom:6px;font-weight:800">Spieldatum *</label><input id="biIntlMDate" type="date"></div><div><label style="display:block;margin-bottom:6px;font-weight:800">Anpfiff (Deutschland) *</label><input id="biIntlMTime" type="time"></div><div style="display:flex;align-items:end"><button id="biIntlMApply" type="button" style="width:100%;padding:12px 16px;border:0;border-radius:999px;background:#16a8f5;color:#fff;font-weight:900;cursor:pointer">✓ Spiel übernehmen</button></div></div></div>'+
  '<div id="biIntlStatus" style="min-height:18px;margin-top:10px;font-size:13px;color:#ffcf75"></div>';
  const credit=document.createElement('a');credit.id='biWomenSourceCredit';credit.href='https://www.openligadb.de/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='OpenLigaDB · ODbL 1.0';credit.style.cssText='color:#8ed8ff;font-size:12px;display:inline-block;margin-top:8px';credit.hidden=true;credit.style.removeProperty('display');panel.append(credit);
  grid.insertBefore(panel,cell);
  document.getElementById('biIntlSearch').addEventListener('input',render);
- document.getElementById('biIntlFixture').addEventListener('change',()=>{const f=fixtures.find(x=>String(x.fixture_id)===clean(document.getElementById('biIntlFixture').value));if(f)useFixture(f)});
+ document.getElementById('biIntlFixture').addEventListener('change',()=>{if(mode?.additional?.gender==='women'){syncWomenConfirm();return}const f=fixtures.find(x=>String(x.fixture_id)===clean(document.getElementById('biIntlFixture').value));if(f)useFixture(f)});
+ document.getElementById('biIntlFixtureApply').addEventListener('click',()=>{if(mode?.additional?.gender!=='women')return;const f=fixtures.find(x=>String(x.fixture_id)===clean(document.getElementById('biIntlFixture').value));if(f)useFixture(f)});
  document.getElementById('biIntlComp').addEventListener('change',async()=>{const s=document.getElementById('biIntlComp'),id=Number(s.value||0);if(id)await loadFixtures(id,clean(s.options[s.selectedIndex].textContent))});
  document.getElementById('biIntlManualToggle').addEventListener('click',showManual);
  document.getElementById('biIntlMApply').addEventListener('click',useManual);
  document.getElementById('biIntlReset').addEventListener('click',()=>{if(typeof window.__biClearManualEvent==='function')window.__biClearManualEvent();fixtures=[];++extraRequest;mode=null;panel.style.display='none';specialUi(false);const l=document.getElementById('liga');if(l){l.disabled=false;l.value='';l.focus()}});
 }
 function render(){if(mode?.additional)return renderExtra();const s=document.getElementById('biIntlFixture'),q=norm(document.getElementById('biIntlSearch').value),rows=fixtures.filter(f=>!q||[f.home_team,f.away_team,german(f.home_team),german(f.away_team),f.league_name].map(norm).join(' ').includes(q));s.innerHTML='<option value="">Bitte Spiel auswählen</option>'+rows.map(f=>'<option value="'+f.fixture_id+'">'+(display(f.date)+' · '+german(f.home_team)+' – '+german(f.away_team)).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(!rows.length)s.innerHTML='<option value="">Kein passendes Spiel gefunden</option>'}
-function showManual(){if(mode?.additional){++extraRequest;fixtures=[];document.getElementById('biExtraSeasonWrap').style.display='none';}document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlCompWrap').style.display='none';document.getElementById('biIntlManual').style.display='';const c=document.getElementById('biIntlMComp');if(c&&!c.value)c.value=mode?.manualCompetition||'Länderspiel';status('Spiel hier oben manuell ergänzen.')}
+function showManual(){if(mode?.additional){++extraRequest;fixtures=[];document.getElementById('biExtraSeasonWrap').style.display='none';}document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlCompWrap').style.display='none';document.getElementById('biIntlManual').style.display='';const c=document.getElementById('biIntlMComp');if(c&&!c.value&&mode?.additional?.gender!=='women')c.value=mode?.manualCompetition||'Länderspiel';status('Spiel hier oben manuell ergänzen.')}
 async function loadFixtures(id,name){const active=mode,request=extraRequest;document.getElementById('biIntlFixtureWrap').style.display='';document.getElementById('biIntlManual').style.display='none';document.getElementById('biIntlSearch').value='';document.getElementById('biIntlFixture').innerHTML='<option>Spiele werden geladen …</option>';status('Aktuelle Spiele werden aus API-Football geladen …');try{const d=await api({action:'fixtures',league_id:id,season:season(),from:berlinDate(),to:berlinDate(100)});if(mode!==active||request!==extraRequest)return;fixtures=Array.isArray(d.fixtures)?d.fixtures:[];render();if(fixtures.length)status(fixtures.length+' kommende Spiele geladen · API-Football','ok');else{status('Aktuell kein Spiel in der API. Manuelle Eingabe ist hier oben möglich.','error');showManual();document.getElementById('biIntlMComp').value=name||mode?.manualCompetition||''}}catch(e){if(mode!==active||request!==extraRequest)return;status((e.message||'API konnte nicht geladen werden')+' · Manuelle Eingabe ist möglich.','error');showManual()}}
 async function loadQual(){const active=mode,request=extraRequest;document.getElementById('biIntlCompWrap').style.display='';document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlManual').style.display='none';const s=document.getElementById('biIntlComp');s.innerHTML='<option>Qualifikationen werden geladen …</option>';status('Qualifikations-Wettbewerbe werden geladen …');try{const d=await api({action:'leagues_search',search:'Qualification',season:season()}),ls=(Array.isArray(d.leagues)?d.leagues:[]).filter(x=>/qualif/i.test(clean(x.name))&&!/\b(women|womens|frauen|female|feminine|femenina)\b/i.test(clean(x.name)));if(mode!==active||request!==extraRequest)return;s.innerHTML='<option value="">Bitte Qualifikation auswählen</option>'+ls.map(x=>'<option value="'+x.league_id+'">'+(clean(x.name)+(x.country?' · '+clean(x.country):'')).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(ls.length)status(ls.length+' Qualifikations-Wettbewerbe gefunden.','ok');else{status('Keine Qualifikation in der API gefunden. Manuelle Eingabe ist möglich.','error');showManual()}}catch(e){if(mode!==active||request!==extraRequest)return;status((e.message||'Qualifikationen konnten nicht geladen werden')+' · Manuelle Eingabe ist möglich.','error');showManual()}}
 function useFixture(f){if(mode?.additional)return useExtraFixture(f);const p=parts(f.date),meta={spielart:mode?.manualType||'Länderspiel',wettbewerb:clean(f.league_name)||mode?.label||'Länderspiel',home_team:german(f.home_team),away_team:german(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:'API-FOOTBALL-'+f.fixture_id,event_source:'API_FOOTBALL',api_event_id:String(f.fixture_id),api_commence_time:clean(f.date),sport_key:'API_FOOTBALL'};if(typeof window.__biUseManualEvent!=='function'){status('Spiel konnte nicht übernommen werden.','error');return}window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);const c=document.getElementById('confirmedEvent');if(c)c.innerHTML='✓ API-Spiel bestätigt: <strong>'+german(f.home_team)+' – '+german(f.away_team)+'</strong><br>'+clean(f.league_name)+' · '+display(f.date);status('✓ '+german(f.home_team)+' – '+german(f.away_team)+' übernommen · API-Football','ok')}
@@ -214,7 +229,14 @@ function useManual(){if(mode?.additional)return useExtraManual();const comp=clea
 async function activate(v){mount();++extraRequest;mode=SPECIAL[v];if(!mode||!panel)return;if(mode.additional&&mode.additional.gender!==(window.__biFootballGender||'men')){mode=null;fixtures=[];panel.style.display='none';specialUi(false);const l=document.getElementById('liga');if(l)l.value='';return;}
  if(mode.additional&&typeof window.__biClearManualEvent==='function'){window.__biClearManualEvent();const l=document.getElementById('liga');if(l)l.value=v;}
  if(mode.additional||document.getElementById('biExtraSeasonWrap')){extraHeading(!!mode.additional);extraSeasonControl(!!mode.additional&&(!!mode.leagueId||mode.additional.provider==='openligadb'));}
- clearTop();specialUi(true);panel.style.display='';document.getElementById('biIntlCompWrap').style.display='none';document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlManual').style.display='none';document.getElementById('biIntlMComp').value=mode.manualCompetition||'';const source=document.getElementById('biWomenSourceCredit');if(source)source.hidden=mode.additional?.provider!=='openligadb';status('');if(mode.kind==='manual')return showManual();if(mode.additional)return loadExtraFixtures();if(mode.kind==='qualification')return loadQual();return loadFixtures(mode.leagueId,mode.label)}
+ clearTop();specialUi(true);panel.style.display='';document.getElementById('biIntlCompWrap').style.display='none';document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlManual').style.display='none';const comp=document.getElementById('biIntlMComp'),isWomen=mode.additional?.gender==='women',isGeneric=isWomen&&['PL-manual-10','INT-women-manual'].includes(mode.additional.key);
+ delete comp.dataset.biCanonicalCompetition;comp.readOnly=false;comp.value=mode.manualCompetition||'';
+ if(isWomen&&!isGeneric){comp.dataset.biCanonicalCompetition=mode.manualCompetition;comp.readOnly=true;}
+ else if(isGeneric){comp.value='';}
+ for(const id of ['biIntlMHome','biIntlMAway','biIntlMDate','biIntlMTime']){if(isWomen)document.getElementById(id).value='';}
+ const apply=document.getElementById('biIntlMApply');apply.textContent=isWomen?'Dieses Spiel verwenden':'✓ Spiel übernehmen';
+ if(isWomen&&isGeneric)comp.placeholder='Wettbewerb eingeben';else comp.removeAttribute('placeholder');
+ syncWomenConfirm();const source=document.getElementById('biWomenSourceCredit');if(source)source.hidden=mode.additional?.provider!=='openligadb';status('');if(mode.kind==='manual')return showManual();if(mode.additional)return loadExtraFixtures();if(mode.kind==='qualification')return loadQual();return loadFixtures(mode.leagueId,mode.label)}
 function bind(){mount();const l=document.getElementById('liga');if(!l)return;extraOptions(l);if(!l.dataset.biIntlV18){l.dataset.biIntlV18='1';l.addEventListener('change',e=>{const v=clean(l.value);if(!SPECIAL[v]){if(mode){++extraRequest;mode=null;fixtures=[];}if(panel)panel.style.display='none';specialUi(false);return}e.stopImmediatePropagation();activate(v)},true)}if(SPECIAL[clean(l.value)])specialUi(true)}
 const boot=()=>{bind();new MutationObserver(bind).observe(document.body,{childList:true,subtree:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
