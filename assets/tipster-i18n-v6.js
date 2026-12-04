@@ -39,9 +39,16 @@
   Object.assign(dict,{"Bestehende Quotenklasse:":"Existing odds range:","Kombi-Gesamtquote:":"Accumulator total odds:","Kombi:":"Accumulator:","🏀 Basketball · API-Spiele und Originalquoten":"🏀 Basketball · API games and original odds","Sportarten · API":"Sports · API","Tippgeber-Referenz gewählt:":"Reference odds selected:"});
   Object.assign(dict,{"⚽ Fußball Herren":"⚽ Men's football","⚽ Fußball Frauen":"⚽ Women's football","⚽ Herrenfußball: bisheriger Ablauf bleibt unverändert.":"⚽ Men's football: the existing workflow remains unchanged.","⚽ Frauenfußball: Wettbewerb und Spiel auswählen. Originalquote bei Bedarf manuell erfassen.":"⚽ Women's football: select competition and match. Enter original odds manually when needed.","I Liga Frauen":"I Liga Women","Weitere Frauenwettbewerbe":"Other women's competitions","Frauenfußball":"Women's football"});
   Object.assign(dict,{'API-Auswahl wieder aktiv. Bitte Liga auswählen.':'API selection active again. Please select a league.','Frauenwettbewerbe':'Women’s competitions','Spielplan wird geladen …':'Loading fixtures …','Spielplan geladen · OpenLigaDB (ODbL 1.0). Originalquote manuell erfassen.':'Fixtures loaded · OpenLigaDB (ODbL 1.0). Enter original odds manually.','Spielplan geladen · API-Football. Originalquote manuell erfassen.':'Fixtures loaded · API-Football. Enter original odds manually.','Keine bevorstehenden Spiele in der ausgewählten Quelle. Manuelle Eingabe möglich.':'No upcoming matches in the selected source. Manual entry available.','Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.':'Current season unavailable on the free API-Football plan. Enter the match manually.','Spielplan wird zentral aktualisiert. Bitte Liga erneut auswählen oder Spiel manuell erfassen.':'Fixtures are being refreshed centrally. Select the league again or enter the match manually.','Admin-Sitzung fehlt. Bitte erneut anmelden.':'Admin session missing. Please sign in again.','Spielplandienst nicht verfügbar. Manuelle Eingabe möglich.':'Fixture service unavailable. Manual entry available.','✓ Spiel von OpenLigaDB übernommen (ODbL 1.0) · Originalquote manuell erfassen.':'✓ Match selected from OpenLigaDB (ODbL 1.0) · enter original odds manually.','Frauen-Bundesliga':'Women’s Bundesliga','DFB-Pokal Frauen':'Women’s DFB Cup'});
+  Object.assign(dict,{
+    '🎓 SCHULUNGSTIPP – WORKSHOP MITTWOCH, 20 UHR':'🎓 TRAINING PICK – WEDNESDAY WORKSHOP, 8 PM',
+    'Nur für diesen Tipp aktivieren. Preis bitte auf 1 Unit setzen. Begegnung/Quote/Auswahl bleiben bis zur normalen Freischaltung verborgen; keine offizielle Trefferwertung.':'Enable for this prediction only. Set the price to 1 Unit. Match, odds and selection remain hidden until normal unlock; excluded from official performance statistics.',
+    'Sportarten · API':'Sports · API','Markt auswählen.':'Select a market.','Wettbewerb eingeben':'Enter competition',
+    'Ligaspiel':'League match','Pokalspiel':'Cup match','✓ Eigenes Spiel bestätigt:':'✓ Manual match confirmed:','✓ API-Spiel bestätigt:':'✓ API match confirmed:'
+  });
   const exact=s=>Object.prototype.hasOwnProperty.call(dict,s)?dict[s]:s;
   function statusText(s){
     const t=exact(s);if(t!==s)return t;
+    if(s.endsWith('.')&&exact(s.slice(0,-1))!==s.slice(0,-1))return exact(s.slice(0,-1)).replace(/[.!?]$/,'')+'.';
     let extra=s.match(/^(\d+) Tipps?$/);if(extra)return extra[1]+(extra[1]==='1'?' prediction':' predictions');
     extra=s.match(/^(\d+) von (\d+)$/);if(extra)return extra[1]+' of '+extra[2];
     extra=s.match(/^(\d+) kommende Spiele · (API-Football|TheSportsDB)\. Originalquote manuell eintragen\.$/);if(extra)return extra[1]+' upcoming matches · '+extra[2]+'. Enter original odds manually.';
@@ -62,7 +69,7 @@
     let body=s.slice(prefix.length),t=exact(body);
     if(t!==body)return prefix+t;
     if(/(?: – | · |\s\/\s)/.test(body)){
-      body=body.replace(/^(Polen|Schweden|Norwegen|Algerien|Argentinien|Bolivien|Europa)(?= · )/,m=>exact(m)).replace(/\(manuell\)/g,'(manual)').replace(/\bGruppe (\d+)/g,'Group $1').replace(/5\. Spielklasse/g,'5th division').replace(/Regionalligen/g,'Regional leagues').replace(/Weitere Frauenligen/g,'Other women’s leagues').replace(/I Liga Frauen/g,'I Liga Women').replace(/Weitere Frauenwettbewerbe/g,'Other women’s competitions').replace(/Frauen-Bundesliga/g,'Women’s Bundesliga').replace(/DFB-Pokal Frauen/g,'Women’s DFB Cup').replace(/Frauenfußball/g,'Women’s football').replace(/Vereinsfreundschaftsspiele/g,'Club friendlies').replace(/WM-Qualifikation Europa/g,'World Cup qualification Europe').replace(/EM-Qualifikation/g,'Euro qualification').replace(/Frauen (?=World Cup|Euro)/g,'Women’s ').replace(/UEFA Champions League Qualifikation/g,'UEFA Champions League qualification').replace(/Europäische Vereinsqualifikation \/ Sonstiges/g,'European club qualification / other');
+      body=body.replace(/^(Deutschland|Polen|Schweden|Norwegen|Algerien|Argentinien|Bolivien|Europa)(?= · )/,m=>exact(m)).replace(/\(manuell\)/g,'(manual)').replace(/\bGruppe (\d+)/g,'Group $1').replace(/5\. Spielklasse/g,'5th division').replace(/Regionalligen/g,'Regional leagues').replace(/Weitere Frauenligen/g,'Other women’s leagues').replace(/I Liga Frauen/g,'I Liga Women').replace(/Weitere Frauenwettbewerbe/g,'Other women’s competitions').replace(/Frauen-Bundesliga/g,'Women’s Bundesliga').replace(/DFB-Pokal Frauen/g,'Women’s DFB Cup').replace(/Frauenfußball/g,'Women’s football').replace(/Vereinsfreundschaftsspiele/g,'Club friendlies').replace(/WM-Qualifikation Europa/g,'World Cup qualification Europe').replace(/EM-Qualifikation/g,'Euro qualification').replace(/Frauen (?=World Cup|Euro)/g,'Women’s ').replace(/UEFA Champions League Qualifikation/g,'UEFA Champions League qualification').replace(/Europäische Vereinsqualifikation \/ Sonstiges/g,'European club qualification / other');
       body=body.replace(/(?<= – )(Deutschland|Spanien|Italien|Frankreich|Niederlande|Brasilien|Schweiz|Österreich|Belgien|Türkei|Griechenland|Schottland|Dänemark|Norwegen|Schweden|Polen|Kroatien|Argentinien|Mexiko|Südkorea|Australien)(?=\s*\(|$)/g,m=>exact(m));
       body=body.replace(/\((1|2|3)\. Liga\)/g,(_,n)=>'('+(n==='1'?'1st':n==='2'?'2nd':'3rd')+' division)');
       body=body.replace(/Freundschaftsspiel · Nationalmannschaften/g,'Friendly · National teams').replace(/Qualifikation · Nationalmannschaften/g,'Qualification · National teams').replace(/Länderspiel \/ Sonstiges/g,'International match / other');
@@ -118,9 +125,12 @@
     if(current!==next)el.setAttribute(attr,next);e.applied=next;
   }
   // Keep original DOM text in labels/headings used by legacy scripts. CSS only changes the rendered label.
-  const visualSelector='#biLiveAlarmOneWrap label span, #btc-position, #btc-total, .btc-updated, #biIntlStatus, #biIntlTopPanel > div:first-child > div > div, label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
+  const visualSelector='#biSchulungTipPanel label span, #biSchulungTipPanel > div,  #biSportApiLabel, #app [id$="Status"], #app [id$="Hint"], #app [id$="Error"], #app [id$="Msg"], #saveBtn ~ div, #saveBtn ~ p, #biLiveAlarmOneWrap label span, #btc-position, #btc-total, .btc-updated, #biIntlStatus, #biIntlTopPanel > div:first-child > div > div, label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
   function visualLabels(){
-    for(const el of document.querySelectorAll(visualSelector)){
+    const candidates=new Set(document.querySelectorAll(visualSelector+', [data-bi-ui-copy]'));
+    // Some validation messages in the legacy terminal have no status class.
+    for(const el of document.querySelectorAll('#app div,#app p,#app span')){if(!el.childElementCount&&['Markt auswählen.','API-Auswahl wieder aktiv. Bitte Liga auswählen.','Sportarten · API'].includes(el.textContent.trim()))candidates.add(el);}
+    for(const el of candidates){
       if(el.closest('#customerPreview')||el.closest('[data-bi-props]')||el.closest('#bi-tipster-language-wrap')||el.childElementCount||el.matches('option,optgroup,input,textarea,[contenteditable]')||dashboardSelectors.some(s=>el.matches(s))||el.id==='persistentBack')continue;
       const raw=el.textContent.trim(),translated=statusText(raw);
       if(lang==='en'&&raw!==translated){
@@ -151,7 +161,7 @@
   // Preserve numeric values, strong elements and every submitted field.
   const mixedNodes=new WeakMap();
   function mixedSummaryText(){
-    const selectors=['#quoteClassBox','#referencePicked','.hint','.test-banner'];
+    const selectors=['#quoteClassBox','#referencePicked','.hint','.test-banner','#confirmedEvent'];
     for(const el of document.querySelectorAll(selectors.join(','))){
       if(el.closest('[data-bi-props]'))continue;
       for(const node of el.childNodes){
@@ -162,6 +172,9 @@
         let en=raw;
         if(el.id==='quoteClassBox'){
           en=raw.replace(/unter 1,60/g,'below 1.60').replace(/über 3,00/g,'above 3.00').replace(/(\d),(\d{2})(?!\d)/g,'$1.$2').replace(/Tippgeber-Referenz/g,'Tipster reference odds').replace(/Quotenklasse/g,'odds range').replace(/Einzelquoten vervollständigen\./g,'Complete individual odds.');
+        }else if(el.id==='confirmedEvent'){
+          en=raw.replace('✓ Eigenes Spiel bestätigt:','✓ Manual match confirmed:').replace('✓ API-Spiel bestätigt:','✓ API match confirmed:');
+          if(en===raw)en=leagueText(raw).replace(/ · Ligaspiel · /g,' · League match · ').replace(/ · Pokalspiel · /g,' · Cup match · ').replace(/ · Qualifikation · /g,' · Qualification · ').replace(/ Uhr$/,'');
         }else if(el.id==='referencePicked'){
           en=raw.replace(/Tippgeber-Referenz gewählt:/g,'Reference odds selected:').replace(/Direktlink vorhanden/g,'Direct link available');
         }else{
@@ -251,6 +264,7 @@
   }
   function apply(){
     updateSignedIn();updateSportDisplay();
+    const comp=document.getElementById('biIntlMComp');if(comp?.dataset.biCanonicalCompetition){const canonical=comp.dataset.biCanonicalCompetition;const value=lang==='en'?leagueText(canonical):canonical;if(comp.value!==value)comp.value=value;}
     updateOptions();
     visualLabels();
     mixedSummaryText();
