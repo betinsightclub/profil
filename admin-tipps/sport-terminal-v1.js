@@ -738,7 +738,7 @@ function mount(){
   const wrap=document.createElement('section');wrap.id='biSportModeWrap';
   wrap.style.cssText='margin:0 0 18px;padding:16px;border:1px solid rgba(0,218,255,.40);border-radius:16px;background:linear-gradient(180deg,rgba(10,55,78,.96),rgba(6,29,42,.96));box-shadow:0 12px 28px rgba(0,0,0,.18)';
   wrap.innerHTML=
-    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px"><strong style="font-size:18px">Sportart</strong><span style="font-size:12px;color:#9ff3cf">'+VERSION+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px"><strong style="font-size:18px">Sportart</strong><span style="font-size:12px;color:#9ff3cf">Sportarten · API</span></div>'+
     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+
       '<button type="button" data-bi-sport-btn="Fussball" aria-pressed="true" style="padding:13px;border-radius:12px;border:1px solid rgba(0,218,255,.95);background:rgba(0,168,245,.22);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Herren</button>'+
       '<button type="button" data-bi-sport-btn="FussballFrauen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Frauen</button>'+
