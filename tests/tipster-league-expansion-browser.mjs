@@ -100,7 +100,8 @@ try{
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_SE-549__');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelector('#biIntlStatus').textContent.includes('Current season unavailable'));
+  await page.waitForFunction(()=>{const el=document.querySelector('#biIntlStatus');return el?.getAttribute('data-bi-ui-copy')==="The current season is blocked on the free API-Football plan. Please enter the match manually."&&getComputedStyle(el,'::before').content.includes('free API-Football plan')});
+  assert.match(await page.locator('#biIntlStatus').textContent(),/kostenlosen API-Football-Tarif gesperrt/);
   await page.click('#biIntlReset');
   await page.selectOption('#bi-tipster-language','de');
   await page.selectOption('#liga','__BI_EXTRA_PL-1033__');
