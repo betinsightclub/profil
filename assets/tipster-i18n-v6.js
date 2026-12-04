@@ -127,7 +127,7 @@
   // Keep original DOM text in labels/headings used by legacy scripts. CSS only changes the rendered label.
   const visualSelector='#biSchulungTipPanel label span, #biSchulungTipPanel > div,  #biSportApiLabel, #app [id$="Status"], #app [id$="Hint"], #app [id$="Error"], #app [id$="Msg"], #saveBtn ~ div, #saveBtn ~ p, #biLiveAlarmOneWrap label span, #btc-position, #btc-total, .btc-updated, #biIntlStatus, #biIntlTopPanel > div:first-child > div > div, label, h1, h2, h3, h4, button, a.btn, th, .hint, .muted, .status, .kpi-label, .kpi-note, .tab-button, .info-box, .summary, .technical, .preview, strong, small, #biSportNote, #biManualGameError, .combo-leg-title, .combo-count, .combo-total, .combo-api-wait, .combo-api-ok, .test-banner, .customer-row, .reference-picked';
   function visualLabels(){
-    const candidates=new Set(document.querySelectorAll(visualSelector));
+    const candidates=new Set(document.querySelectorAll(visualSelector+', [data-bi-ui-copy]'));
     // Some validation messages in the legacy terminal have no status class.
     for(const el of document.querySelectorAll('#app div,#app p,#app span')){if(!el.childElementCount&&['Markt auswählen.','API-Auswahl wieder aktiv. Bitte Liga auswählen.','Sportarten · API'].includes(el.textContent.trim()))candidates.add(el);}
     for(const el of candidates){
