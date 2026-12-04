@@ -317,40 +317,40 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
       <div class="perf-top"><div class="author"><div class="avatar" id="avatar">M</div><div><small data-bi-i18n="tipsCenter.perfLabel">TIPPGEBER-PERFORMANCE · MODELLRECHNUNG</small><strong id="perfName">Martin</strong></div></div></div>
       <div class="kpis">
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.hit">Trefferquote</span><span class="kpi-value neutral" id="hit">–</span><span class="kpi-foot" id="hitSub" data-bi-i18n="tipsCenter.hitFoot">Gewonnene / entschiedene Tipps</span></div>
-        <div class="kpi kpi-roi"><span class="kpi-label" data-bi-i18n="tipsCenter.roi">Wett-ROI</span><button type="button" id="roiHelpTrigger" class="roi-help-trigger" data-bi-i18n-aria-label="tipsCenter.roiHelp" aria-label="Wie wird der ROI berechnet?" aria-haspopup="dialog" aria-controls="roiExplain" data-bi-i18n-title="tipsCenter.roiHelp" title="Wie wird der ROI berechnet?">?</button><span class="kpi-value" id="roi">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.roiEqualStakeFoot">Gleicher Recheneinsatz je Tipp · ohne Tippkosten</span></div>
+        <div class="kpi kpi-roi"><span class="kpi-label" data-bi-i18n="tipsCenter.roi">Wett-ROI</span><button type="button" id="roiHelpTrigger" class="roi-help-trigger" data-bi-i18n-aria-label="tipsCenter.roiHelp" aria-label="Wie wird der ROI berechnet?" aria-haspopup="dialog" aria-controls="roiExplain" data-bi-i18n-title="tipsCenter.roiHelp" title="Wie wird der ROI berechnet?">?</button><span class="kpi-value" id="roi">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.roiEqualStakeFoot">Nach Unit-Anzahl gewichtet · ohne Tippkosten</span></div>
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.won">Gewonnen</span><span class="kpi-value green" id="wins">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.wonFoot">Bestätigte Gewinne</span></div>
         <div class="kpi"><span class="kpi-label" data-bi-i18n="tipsCenter.lost">Verloren</span><span class="kpi-value red" id="losses">–</span><span class="kpi-foot" data-bi-i18n="tipsCenter.lostFoot">Bestätigte Verluste</span></div>
       </div>
       <p id="perfHistoryNotice" class="perf-history-warning" role="status" hidden></p>
       <div class="perf-trend">
-        <div class="perf-trend-head"><strong data-bi-i18n="tipsCenter.trendTitle">Entwicklung der Wettbilanz</strong><small data-bi-i18n="tipsCenter.trendSubtitle">Rechnerisch · 1 Einsatz-Einheit je Tipp</small></div>
+        <div class="perf-trend-head"><strong data-bi-i18n="tipsCenter.trendTitle">Entwicklung der Wettbilanz</strong><small data-bi-i18n="tipsCenter.trendSubtitle">Rechnerisch · nach empfohlenen Units gewichtet</small></div>
         <svg id="perfTrendSvg" viewBox="0 0 800 190" role="img" data-bi-i18n-aria-label="tipsCenter.trendAria" aria-label="Wettbilanz nach jedem abgerechneten Tipp"></svg>
         <div class="perf-trend-foot"><span id="perfTrendCount">–</span><span id="perfTrendNet">–</span></div>
       </div>
       <div class="perf-model">
         <div class="perf-stake-head">
-          <div><strong data-bi-i18n="tipsCenter.modelStakeTitle">Hypothetischer Wetteinsatz je Tipp</strong><small data-bi-i18n="tipsCenter.modelStakeSubtitle">Einheitlicher Einsatz für jeden abgerechneten Tipp</small></div>
+          <div><strong data-bi-i18n="tipsCenter.modelStakeTitle">Hypothetischer Wert je Unit</strong><small data-bi-i18n="tipsCenter.modelStakeSubtitle">Einsatz = empfohlene Units × Euro je Unit</small></div>
           <output id="perfStakeValue" class="perf-stake-value" for="perfStake">10,00 €</output>
         </div>
-        <input type="range" class="perf-range" id="perfStake" min="1" max="100" step="1" value="10" data-bi-i18n-aria-label="tipsCenter.modelStakeAria" aria-label="Wetteinsatz je Tipp in Euro, 1 bis 100">
-        <div class="perf-range-labels"><span data-bi-i18n="tipsCenter.modelStakeLow">1 € je Tipp</span><span data-bi-i18n="tipsCenter.modelStakeHigh">100 € je Tipp</span></div><p class="perf-model-hint" id="perfUnitBasis" data-bi-i18n="tipsCenter.modelLoading">Rechnerischer Einsatz wird geladen …</p>
+        <input type="range" class="perf-range" id="perfStake" min="1" max="100" step="1" value="10" data-bi-i18n-aria-label="tipsCenter.modelStakeAria" aria-label="Euro-Wert je Unit, 1 bis 100">
+        <div class="perf-range-labels"><span data-bi-i18n="tipsCenter.modelStakeLow">1 € je Unit</span><span data-bi-i18n="tipsCenter.modelStakeHigh">100 € je Unit</span></div><p class="perf-model-hint" id="perfUnitBasis" data-bi-i18n="tipsCenter.modelLoading">Rechnerischer Einsatz wird geladen …</p>
         <div class="perf-model-figures" aria-live="polite">
           <div class="perf-figure"><small data-bi-i18n="tipsCenter.totalStake">Gesamteinsätze</small><strong id="perfTotalStake">–</strong></div>
           <div class="perf-figure"><small data-bi-i18n="tipsCenter.totalReturn">Gesamtauszahlungen</small><strong id="perfTotalReturn">–</strong></div>
           <div class="perf-figure"><small data-bi-i18n="tipsCenter.net">Rechnerischer Gewinn / Verlust</small><strong id="perfNet">–</strong></div>
         </div>
-        <p id="perfModelHint" class="perf-model-hint" data-bi-i18n="tipsCenter.modelDefaultHint">Modellrechnung mit gleichem Einsatz je Tipp, ohne Freischaltkosten und Gebühren. Vergangene Ergebnisse sind keine Gewinngarantie.</p>
+        <p id="perfModelHint" class="perf-model-hint" data-bi-i18n="tipsCenter.modelDefaultHint">Gesamtergebnis der gewählten Tippgruppe: pro Tipp geforderte Units × Euro je Unit, dann nach Originalquote abgerechnet und summiert. Ohne Freischaltkosten, Gebühren und Steuern. Kein realer Kundenkontostand; keine Gewinngarantie.</p>
       </div>
       <details id="perfDetails" class="perf-details">
         <summary class="perf-detail-summary" id="perfDetailsTrigger"><span id="perfDetailsTitle" data-bi-i18n="tipsCenter.detailsOpen">☷ Berechnung im Detail ansehen</span><span class="perf-chevron" aria-hidden="true">⌄</span></summary>
         <div class="perf-detail-content">
-          <p class="perf-detail-text" data-bi-i18n="tipsCenter.modelDetailIntro">Jeder abgerechnete Tipp mit Quote und Ergebnis. Die angezeigten Freischalt-Units dienen nur zur Information; alle Wetteinsätze sind im Modell gleich hoch.</p>
+          <p class="perf-detail-text" data-bi-i18n="tipsCenter.modelDetailIntro">Jeder abgerechnete Tipp mit Quote und Ergebnis. Empfohlene Units × Euro je Unit ergeben den Einsatz.</p>
           <div class="perf-detail-scroll"><table class="perf-detail-table" data-bi-i18n-aria-label="tipsCenter.detailTableAria" aria-label="Tippberechnung je Spiel">
-            <thead><tr><th scope="col" data-bi-i18n="tipsCenter.tableGame">Spiel / Tipp</th><th scope="col" data-bi-i18n="tipsCenter.tableOdds">Quote</th><th scope="col" data-bi-i18n="tipsCenter.modelUnlockUnits">Freischalt-Units</th><th scope="col" data-bi-i18n="tipsCenter.tableResult">Bewertung</th><th scope="col" data-bi-i18n="tipsCenter.tableStake">Einsatz</th><th scope="col" data-bi-i18n="tipsCenter.tableNet">Netto</th></tr></thead>
+            <thead><tr><th scope="col" data-bi-i18n="tipsCenter.tableGame">Spiel / Tipp</th><th scope="col" data-bi-i18n="tipsCenter.tableOdds">Quote</th><th scope="col" data-bi-i18n="tipsCenter.modelUnlockUnits">Empfohlene Units</th><th scope="col" data-bi-i18n="tipsCenter.tableResult">Bewertung</th><th scope="col" data-bi-i18n="tipsCenter.tableStake">Einsatz</th><th scope="col" data-bi-i18n="tipsCenter.tableNet">Netto</th></tr></thead>
             <tbody id="perfDetailRows"></tbody>
           </table></div>
           <div id="perfDetailPagination" class="perf-detail-pagination"></div>
-          <p class="perf-detail-text" data-bi-i18n="tipsCenter.modelDetailFoot">Bei „Gesamt“ maximal zehn Tipps pro Seite. Auch Tipps mit 0 Freischalt-Units werden im Modell mit gleich hohem Wetteinsatz berücksichtigt.</p>
+          <p class="perf-detail-text" data-bi-i18n="tipsCenter.modelDetailFoot">Maximal zehn Tipps pro Seite. Historische Tipps mit 0 Units zählen mit 0 €; fehlende Gewichte werden nicht geschätzt.</p>
         </div>
       </details>
     </section>
@@ -376,10 +376,10 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 <dialog id="roiExplain" class="roi-dialog" aria-labelledby="roiDialogTitle">
   <button type="button" class="roi-dialog-close" id="roiHelpClose" data-bi-i18n-aria-label="tipsCenter.closeExplain" aria-label="Erklärung schließen">×</button>
   <h2 id="roiDialogTitle" data-bi-i18n="tipsCenter.roiHelp">Wie wird der ROI berechnet?</h2>
-  <p >Jeder abgerechnete Tipp erhält denselben hypothetischen Einsatz, unabhängig vom Freischaltpreis in BetInsight-Units. Bei Quote Q entspricht ein Nettogewinn (Q − 1) × Einsatz. Ein Verlust entspricht dem vollen Einsatz.</p>
-  <p >Wett-ROI = (gesamter rechnerischer Nettogewinn oder -verlust ÷ Summe der Modell-Einsätze) × 100. Die gespeicherten Referenzquoten können von tatsächlichen Buchmacherquoten abweichen. Freischaltkosten, Gebühren und Steuern sind nicht enthalten.</p>
-  <p >Beispiel: 10 Tipps zu je 10 € Einsatz. Ein Gewinn bei Quote 11,00 und neun Verluste ergeben 110 € Gesamtauszahlung bei 100 € Gesamteinsatz – also +10 € und +10 % ROI. Der Einsatzregler ändert die Eurobeträge, aber nicht den ROI.</p><p data-bi-i18n="tipsCenter.roiDisclaimer">Die Werte zeigen vergangene Ergebnisse und stellen weder eine Wetteinsatzempfehlung noch eine Gewinngarantie dar.</p>
-  <p class="roi-extra-note" id="roiExtraNote" hidden>Mindestens einem abgerechneten Tipp fehlt eine gültige Quote. Die Modellbilanz kann nicht vollständig berechnet werden.</p>
+  <p data-bi-i18n="tipsCenter.roiIntro">Einsatz = empfohlene Units × Euro je Unit. Ein Gewinn bei Quote Q ergibt (Q − 1) × Einsatz; ein Verlust kostet den gesamten Einsatz.</p>
+  <p data-bi-i18n="tipsCenter.roiMethod">Wett-ROI = rechnerischer Nettogewinn oder -verlust aller ausgewählten Tipps ÷ gesamte hypothetische Einsätze × 100. Die verwendeten Quoten sind gespeicherte Referenzwerte. Freischaltkosten, Gebühren und Steuern sind nicht berücksichtigt.</p>
+  <p data-bi-i18n="tipsCenter.roiExample">Bei 10 € je Unit ergeben 4 Units 40 € Einsatz; 6 Units bei Quote 2,10 und Gewinn ergeben 66 € Nettogewinn. Der Regler ändert die Eurobeträge, nicht den ROI.</p><p data-bi-i18n="tipsCenter.roiDisclaimer">Die Werte zeigen vergangene Ergebnisse und stellen weder eine Wetteinsatzempfehlung noch eine Gewinngarantie dar.</p>
+  <p class="roi-extra-note" id="roiExtraNote" data-bi-i18n="tipsCenter.roiExtra" hidden>Mindestens einem Tipp fehlen gültige Quote oder Unit-Angabe; die Gruppensumme kann nicht vollständig berechnet werden.</p>
 </dialog>
 <script>
 (function(){
@@ -421,19 +421,18 @@ function decided(who){
  }
  return rows;
 }
+function performanceWeight(r){return r.preis_units!=null&&str(r.preis_units)!==""&&Number.isFinite(numeric(r.preis_units))&&numeric(r.preis_units)>=0?numeric(r.preis_units):null}
+function performanceProfit(r){var u=performanceWeight(r),q=numeric(r.quote);return u===null||!(q>1)?null:u*(status(r.ergebnis_status)==="won"?q-1:-1)}
 function stats(who){
  var all=decided(who),use=all;
  var w=use.filter(function(r){return status(r.ergebnis_status)==="won"}).length,l=use.length-w;
- var missing=use.some(function(r){return !(numeric(r.quote)>1)});
- // Equal hypothetical stake per settled tip. BetInsight unlock-Units are not wagers.
- var profit=use.reduce(function(acc,r){
-  var q=numeric(r.quote);
-  if(!(q>1))return acc;
-  return acc+(status(r.ergebnis_status)==="won"?(q-1):-1);
- },0);
+ var missing=use.some(function(r){return performanceProfit(r)===null});
+ var unitSum=use.reduce(function(acc,r){var u=performanceWeight(r);return acc+(u===null?0:u)},0);
+ var zeroUnits=use.filter(function(r){return performanceWeight(r)===0}).length;
+ var profit=use.reduce(function(acc,r){var p=performanceProfit(r);return acc+(p===null?0:p)},0);
  return {rows:use,w:w,l:l,total:all.length,hit:use.length?w/use.length*100:null,
-  roi:use.length&&!missing?profit/use.length*100:null,
-  profit:profit,unitSum:use.length,zeroUnits:0,missing:missing,noStake:use.length===0};
+  roi:use.length&&!missing&&unitSum>0?profit/unitSum*100:null,
+  profit:profit,unitSum:unitSum,zeroUnits:zeroUnits,missing:missing,noStake:unitSum<=0};
 }
 var perfDetailPage=0;
 function resetDetails(){
@@ -454,14 +453,14 @@ function renderPerformanceDetails(){
  subset.forEach(function(r,i){
   var full=detailMap.get(str(r.tipp_id))||r;
   var rowNode=ele("tr"),q=numeric(r.quote),units=numeric(r.preis_units);
-  var valid=q>1;
-  var won=status(r.ergebnis_status)==="won",stake=valid?value:null;
-  var gain=valid?stake*(won?q-1:-1):null;
+  var p=performanceProfit(r),valid=p!==null;
+  var won=status(r.ergebnis_status)==="won",stake=valid?performanceWeight(r)*value:null;
+  var gain=valid?p*value:null;
   var label=str(full.spiel)||str(r.spiel)||"Tipp "+str(r.tipp_id);
   var tip=str(full.tipp);if(tip&&tip.length<90)label+=" · "+tip;
   detailCell(rowNode,(start+i+1)+". "+label);
   detailCell(rowNode,q>1?new Intl.NumberFormat(currentLocale(),{minimumFractionDigits:2,maximumFractionDigits:2}).format(q):"–");
-  detailCell(rowNode,r.preis_units!=null&&str(r.preis_units)!==""&&Number.isFinite(units)?new Intl.NumberFormat(currentLocale(),{maximumFractionDigits:2}).format(units):"–");
+  detailCell(rowNode,performanceWeight(r)!==null?new Intl.NumberFormat(currentLocale(),{maximumFractionDigits:2}).format(units):"–");
   detailCell(rowNode,won?tr("won","Gewonnen"):tr("lost","Verloren"),won?"green":"red");
   detailCell(rowNode,valid?euro(stake):"–");
   detailCell(rowNode,valid?(gain>0?"+":"")+euro(gain):"–",valid?(gain>=0?"green":"red"):"");
@@ -505,12 +504,12 @@ function euro(n){return new Intl.NumberFormat(currentLocale(),{style:"currency",
 function renderTrend(s){
  var svg=$("perfTrendSvg");if(!svg)return;svg.replaceChildren();
  var count=$("perfTrendCount"),net=$("perfTrendNet");
- if(!s||!s.rows.length||s.missing){
-  count.textContent=s&&s.missing?tr("trendMissing","Quote fehlt – Verlauf nicht berechenbar"):tr("trendEmpty","Noch keine abgerechneten Tipps");
+ if(!s||!s.rows.length||s.missing||s.noStake){
+  count.textContent=s&&s.missing?tr("missingModel","Quote oder Units fehlen"):s&&s.rows.length&&s.noStake?tr("historyZero","Ohne positives Einsatzgewicht ist kein Wett-ROI berechenbar."):tr("trendEmpty","Noch keine abgerechneten Tipps");
   net.textContent="–";svg.setAttribute("aria-label",count.textContent);return;
  }
  var items=s.rows.slice().reverse(),cumulative=0,values=[0];
- items.forEach(function(r){var q=numeric(r.quote);cumulative+=(status(r.ergebnis_status)==="won"?q-1:-1);values.push(cumulative)});
+ items.forEach(function(r){cumulative+=performanceProfit(r);values.push(cumulative)});
  var lo=Math.min(0,...values),hi=Math.max(0,...values),span=Math.max(1,hi-lo);lo-=span*.16;hi+=span*.16;
  var left=24,right=777,top=15,bottom=170;
  var x=function(i){return left+(right-left)*i/Math.max(1,values.length-1)};
@@ -541,13 +540,13 @@ function drawModel(){
   hint.textContent=loaded?tr("modelNoSettled","Für diese Kategorie liegen noch keine abgerechneten Tipps vor. Es werden keine Ergebnisse erfunden."):tr("liveLoading","Bestätigte Ergebnisse werden geladen …");
   renderPerformanceDetails();return;
  }
- var risk=v.rows.length*n,profit=v.profit*n,complete=!v.missing;
+ var risk=v.unitSum*n,profit=v.profit*n,complete=!v.missing&&!v.noStake;
  sum.textContent=complete?euro(risk):"–";
  ret.textContent=complete?euro(risk+profit):"–";
  net.textContent=complete?(profit>0?"+":"")+euro(profit):"–";
  net.className=!complete?"neutral":profit>=0?"green":"red";
- $("perfUnitBasis").textContent=tr("overall","GESAMT")+": "+v.rows.length+" × "+euro(n);
- hint.textContent=v.missing?tr("modelNoOdds","Mindestens einem Tipp fehlt eine gültige Quote; die Modellbilanz kann nicht vollständig berechnet werden."):tr("modelDisclaimer","Modellrechnung mit gleichem Einsatz je Tipp, ohne Freischaltkosten, Gebühren und Steuern. Keine realen Kundenwetteinsätze oder Gewinngarantie.");
+ $("perfUnitBasis").textContent=v.missing?"–":tr("overall","GESAMT")+": "+new Intl.NumberFormat(currentLocale(),{maximumFractionDigits:2}).format(v.unitSum)+" U × "+euro(n);
+ hint.textContent=v.missing?tr("missingModel","Mindestens einem Tipp fehlen gültige Quote oder Unit-Angabe."):v.noStake?tr("zeroModel","Ohne positives Einsatzgewicht ist kein Wett-ROI berechenbar."):tr("modelHint","Einsatzempfehlung in Units × Euro je Unit; ohne Freischaltkosten, Gebühren und Steuern. Keine Gewinngarantie.");
  renderPerformanceDetails();
 }
 function performance(){
@@ -573,7 +572,12 @@ function performance(){
  $("roi").className="kpi-value "+(s.roi===null?"neutral":s.roi>=0?"green":"red");
  $("wins").textContent=String(s.w);$("losses").textContent=String(s.l);
  $("roiExtraNote").hidden=!s.missing;
- var historyNote=$("perfHistoryNotice");historyNote.textContent="";historyNote.hidden=true;
+ var historyNote=$("perfHistoryNotice");
+ if(s.missing){historyNote.textContent=tr("missingModel","Mindestens einem Tipp fehlen gültige Quote oder Unit-Angabe.");}
+ else if(s.noStake){historyNote.textContent=tr("historyZero","Ohne positives Einsatzgewicht ist kein Wett-ROI berechenbar.");}
+ else if(s.zeroUnits){historyNote.textContent=tr("historyZeroSome","{{zero}} von {{total}} Tipps mit 0 Units zählen mit 0 €; Trefferquote enthält alle Tipps.",{zero:s.zeroUnits,total:len,positive:len-s.zeroUnits});}
+ else historyNote.textContent="";
+ historyNote.hidden=!historyNote.textContent;
  renderTrend(s);drawModel();
 }
 function resultCard(r,personal){var s=status(r.ergebnis_status),c=ele("article","tip"),top=ele("div","meta"),tag=ele("span","pill"+(s?" "+s:""),s==="won"?tr("wonTag","✓ GEWONNEN"):s==="lost"?tr("lostTag","✕ VERLOREN"):s==="void"?tr("voidTag","↔ ANNULLIERT"):personal?tr("unlockedTag","🔓 FREIGESCHALTET"):tr("pendingTag","AUSWERTUNG OFFEN"));top.appendChild(tag);top.appendChild(ele("span","",shortDate(r.bestaetigt_am||r.datum||r.spiel_datum)));c.appendChild(top);
