@@ -8,6 +8,7 @@ const SPECIAL={
   '__BI_INTL_NATIONS__':{kind:'api',leagueId:5,label:'UEFA Nations League',manualType:'Länderspiel',manualCompetition:'UEFA Nations League'},
   '__BI_INTL_OTHER__':{kind:'manual',label:'Länderspiel / Sonstiges',manualType:'Länderspiel',manualCompetition:'Länderspiel'}
 };
+const WOMEN_API='https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-women-fixtures';
 const clean=v=>String(v||'').trim();
 const norm=v=>clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let fixtures=[],mode=null,panel=null;
@@ -15,7 +16,7 @@ let extraRequest=0;
 const additions=Array.isArray(window.BetInsightAdditionalCompetitions)?window.BetInsightAdditionalCompetitions:[];
 for(const row of additions){
   const key='__BI_EXTRA_'+row.key+'__';
-  SPECIAL[key]={kind:row.id?'api':'manual',leagueId:row.id,label:row.country+' · '+row.name,manualType:row.code==='INT'?'Vereins-Freundschaftsspiel':row.code==='EU'?'Qualifikation':'Ligaspiel',manualCompetition:row.country+' · '+row.name+(row.gender==='women'?' · Frauenfußball':''),additional:row,key};
+  SPECIAL[key]={kind:(row.id||row.provider==='openligadb')?'api':'manual',leagueId:row.id,label:row.country+' · '+row.name,manualType:row.code==='INT'?'Vereins-Freundschaftsspiel':row.code==='EU'?'Qualifikation':'Ligaspiel',manualCompetition:row.country+' · '+row.name+(row.gender==='women'?' · Frauenfußball':''),additional:row,key};
 }
 function extraOptions(l){
   if(!additions.length||l.dataset.biExtraMounted==='1')return;
@@ -28,12 +29,12 @@ function extraOptions(l){
     // Keep any native odds option; do not replace it with a fixture-only route.
     const native=existing.some(v=>!v.includes('__bi_')&&(v.includes(country)&&v.includes(n)||uniqueNative.has(n)&&v.includes(n)&&!v.includes("women")));
     if(native&&row.gender!=='women')continue;
-    const opt=document.createElement('option');opt.value='__BI_EXTRA_'+row.key+'__';opt.dataset.biFootballGender=row.gender;opt.textContent=row.flag+' '+row.country+' · '+row.name+(row.id?'':' (manuell)');g.appendChild(opt);
+    const opt=document.createElement('option');opt.value='__BI_EXTRA_'+row.key+'__';opt.dataset.biFootballGender=row.gender;opt.textContent=row.flag+' '+row.country+' · '+row.name+(row.id||row.provider==='openligadb'?'':' (manuell)');g.appendChild(opt);
   }
   if(g.children.length)l.appendChild(g);
 }
 function extraHeading(on){
-  const h=panel?.querySelector('strong');if(h)h.textContent=on?'Weitere Fußballwettbewerbe':'🌍 Nationalmannschaften';
+  const h=panel?.querySelector('strong');if(h)h.textContent=on?(mode?.additional?.gender==='women'?'Frauenwettbewerbe':'Weitere Fußballwettbewerbe'):'🌍 Nationalmannschaften';
   for(const id of ['biIntlMHome','biIntlMAway']){
     const el=document.getElementById(id);if(!el)continue;
     if(on){el.removeAttribute('list');el.placeholder=id.endsWith('Home')?'Heimteam':'Auswärtsteam';}
@@ -48,7 +49,7 @@ function extraSeasonControl(on){
     const label=document.createElement('label');label.textContent='Saison (Startjahr)';label.htmlFor='biExtraSeason';
     const select=document.createElement('select');select.id='biExtraSeason';
     wrap.append(label,select);panel.insertBefore(wrap,document.getElementById('biIntlFixtureWrap'));
-    select.addEventListener('change',()=>{if(mode?.additional&&mode.leagueId)loadExtraFixtures()});
+    select.addEventListener('change',()=>{if(mode?.additional&&(mode.leagueId||mode.additional.provider==='openligadb'))loadExtraFixtures()});
   }
   wrap.style.display=on?'':'none';
   if(on){
@@ -83,7 +84,8 @@ async function tryFreeFixtures(active,year,request){
 }
 async function loadExtraFixtures(){
   const request=++extraRequest,active=mode;
-  if(!active?.additional||!active.leagueId)return;
+  if(!active?.additional||(!active.leagueId&&active.additional.provider!=='openligadb'))return;
+  if(active.additional.gender==='women')return loadWomenFixtures(active,request);
   const seasonYear=Number(document.getElementById('biExtraSeason').value);
   const list=document.getElementById('biIntlFixture');
   fixtures=[];document.getElementById('biIntlFixtureWrap').style.display='';
@@ -107,6 +109,33 @@ async function loadExtraFixtures(){
     else status((e.message||'API nicht verfügbar')+' · Manuelle Eingabe möglich.','error');
   }
 }
+async function loadWomenFixtures(active,request){
+  const key=active.additional.sourceKey||'af-'+active.leagueId;
+  const seasonYear=Number(document.getElementById('biExtraSeason').value);
+  const list=document.getElementById('biIntlFixture');
+  fixtures=[];document.getElementById('biIntlFixtureWrap').style.display='';
+  document.getElementById('biIntlManual').style.display='none';
+  document.getElementById('biIntlSearch').value='';
+  list.replaceChildren(new Option('Spiele werden geladen …',''));
+  status('Spielplan wird geladen …');
+  try{
+    const r=await fetch(WOMEN_API,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',body:JSON.stringify({source_key:key,season:seasonYear,session_hash:await sessionHash()})});
+    const d=await r.json();
+    if(request!==extraRequest||mode!==active)return;
+    if(!r.ok||!d.ok)throw new Error(d.error||'SOURCE_UNAVAILABLE');
+    if(d.source_key!==key)throw new Error('INVALID_SOURCE_RESPONSE');
+    fixtures=(Array.isArray(d.fixtures)?d.fixtures:[]).filter(f=>f.source_key===key&&f.fixture_id&&f.home_team&&f.away_team&&f.home_team!==f.away_team&&f.status==='NS'&&Date.parse(f.date)>Date.now()&&(active.additional.provider==='openligadb'?f.provider==='OPENLIGADB'&&/^OLDB-\d+$/.test(String(f.fixture_id)):f.provider==='API_FOOTBALL'&&Number(f.league_id)===active.leagueId));
+    render();
+    status(fixtures.length?(active.additional.provider==='openligadb'?'Spielplan geladen · OpenLigaDB (ODbL 1.0). Originalquote manuell erfassen.':'Spielplan geladen · API-Football. Originalquote manuell erfassen.'):'Keine bevorstehenden Spiele in der ausgewählten Quelle. Manuelle Eingabe möglich.',fixtures.length?'ok':'');
+  }catch(e){
+    if(request!==extraRequest||mode!==active)return;
+    list.replaceChildren(new Option('Keine Spiele geladen',''));
+    if(e.message==='PLAN_RESTRICTED'){showManual();status('Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.','error')}
+    else if(e.message==='REFRESH_IN_PROGRESS')status('Spielplan wird zentral aktualisiert. Bitte Liga erneut auswählen oder Spiel manuell erfassen.','error');
+    else if(e.message==='SESSION_REQUIRED')status('Admin-Sitzung fehlt. Bitte erneut anmelden.','error');
+    else status('Spielplandienst nicht verfügbar. Manuelle Eingabe möglich.','error');
+  }
+}
 function renderExtra(){
   const s=document.getElementById('biIntlFixture'),q=norm(document.getElementById('biIntlSearch').value);
   const rows=fixtures.filter(f=>!q||norm(f.home_team+' '+f.away_team+' '+f.league_name).includes(q));
@@ -115,11 +144,12 @@ function renderExtra(){
 function useExtraFixture(f){
   if(!mode?.additional||!fixtures.includes(f)||Date.parse(f.date)<=Date.now())return;
   const p=parts(f.date);
-  const external=f.provider==='THESPORTSDB';
-  const meta={additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:external?'THESPORTSDB-'+String(f.fixture_id).replace(/^TSDB-/,''):'API-FOOTBALL-'+f.fixture_id,event_source:external?'MANUAL':'API_FOOTBALL',api_event_id:external?'':String(f.fixture_id),api_commence_time:clean(f.date),sport_key:external?'MANUAL':'API_FOOTBALL'};
+  const openliga=f.provider==='OPENLIGADB';
+  const external=f.provider==='THESPORTSDB'||openliga;
+  const meta={additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:openliga?String(f.fixture_id):external?'THESPORTSDB-'+String(f.fixture_id).replace(/^TSDB-/,''):'API-FOOTBALL-'+f.fixture_id,event_source:external?'MANUAL':'API_FOOTBALL',api_event_id:external?'':String(f.fixture_id),api_commence_time:clean(f.date),sport_key:external?'MANUAL':'API_FOOTBALL'};
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);
-  status(external?'✓ Spiel von TheSportsDB übernommen · Originalquote manuell erfassen.':'✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
+  status(openliga?'✓ Spiel von OpenLigaDB übernommen (ODbL 1.0) · Originalquote manuell erfassen.':external?'✓ Spiel von TheSportsDB übernommen · Originalquote manuell erfassen.':'✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
 }
 function useExtraManual(){
   const read=id=>clean(document.getElementById(id)?.value);
@@ -182,8 +212,8 @@ function useFixture(f){if(mode?.additional)return useExtraFixture(f);const p=par
 function useManual(){if(mode?.additional)return useExtraManual();const comp=clean(document.getElementById('biIntlMComp').value),home=clean(document.getElementById('biIntlMHome').value),away=clean(document.getElementById('biIntlMAway').value),date=clean(document.getElementById('biIntlMDate').value),time=clean(document.getElementById('biIntlMTime').value);if(!comp||!home||!away||!date||!time){status('Bitte alle Pflichtfelder ausfüllen.','error');return}if(norm(home)===norm(away)){status('Heim- und Auswärtsteam dürfen nicht identisch sein.','error');return}const meta={spielart:mode?.manualType||'Länderspiel',wettbewerb:comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:'BI-MANUAL-'+Date.now(),event_source:'MANUAL',sport_key:'MANUAL'};if(typeof window.__biUseManualEvent!=='function'){status('Spiel konnte nicht übernommen werden.','error');return}window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);status('✓ Manuelles Länderspiel übernommen.','ok')}
 async function activate(v){mount();++extraRequest;mode=SPECIAL[v];if(!mode||!panel)return;if(mode.additional&&mode.additional.gender!==(window.__biFootballGender||'men')){mode=null;fixtures=[];panel.style.display='none';specialUi(false);const l=document.getElementById('liga');if(l)l.value='';return;}
  if(mode.additional&&typeof window.__biClearManualEvent==='function'){window.__biClearManualEvent();const l=document.getElementById('liga');if(l)l.value=v;}
- if(mode.additional||document.getElementById('biExtraSeasonWrap')){extraHeading(!!mode.additional);extraSeasonControl(!!mode.additional&&!!mode.leagueId);}
- clearTop();specialUi(true);panel.style.display='';document.getElementById('biIntlCompWrap').style.display='none';document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlManual').style.display='none';document.getElementById('biIntlMComp').value=mode.manualCompetition||'';status('');if(mode.kind==='manual')return showManual();if(mode.additional)return loadExtraFixtures();if(mode.kind==='qualification')return loadQual();return loadFixtures(mode.leagueId,mode.label)}
+ if(mode.additional||document.getElementById('biExtraSeasonWrap')){extraHeading(!!mode.additional);extraSeasonControl(!!mode.additional&&(!!mode.leagueId||mode.additional.provider==='openligadb'));}
+ clearTop();specialUi(true);panel.style.display='';document.getElementById('biIntlCompWrap').style.display='none';document.getElementById('biIntlFixtureWrap').style.display='none';document.getElementById('biIntlManual').style.display='none';document.getElementById('biIntlMComp').value=mode.manualCompetition||'';const source=document.getElementById('biWomenSourceCredit');if(source)source.hidden=mode.additional?.provider!=='openligadb';status('');if(mode.kind==='manual')return showManual();if(mode.additional)return loadExtraFixtures();if(mode.kind==='qualification')return loadQual();return loadFixtures(mode.leagueId,mode.label)}
 function bind(){mount();const l=document.getElementById('liga');if(!l)return;extraOptions(l);if(!l.dataset.biIntlV18){l.dataset.biIntlV18='1';l.addEventListener('change',e=>{const v=clean(l.value);if(!SPECIAL[v]){if(mode){++extraRequest;mode=null;fixtures=[];}if(panel)panel.style.display='none';specialUi(false);return}e.stopImmediatePropagation();activate(v)},true)}if(SPECIAL[clean(l.value)])specialUi(true)}
 const boot=()=>{bind();new MutationObserver(bind).observe(document.body,{childList:true,subtree:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
