@@ -101,6 +101,7 @@ try{
   assert.equal(await page.locator('#biIntlFixtureApply').isEnabled(),true);
   await page.waitForFunction(()=>document.querySelector('#biIntlFixtureApply').getAttribute('data-bi-ui-copy')==='Use this match');
   await page.click('#biIntlFixtureApply');
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#app div,#app span,#app p')).some(e=>!e.childElementCount&&e.textContent.trim()==='Markt auswählen.'&&e.getAttribute('data-bi-ui-copy')==='Select a market.'));
   const ol=await page.evaluate(()=>window.__biManualEventMeta);
   assert.equal(ol.manual_event_id,'OLDB-90001');assert.equal(ol.api_event_id,'');assert.equal(ol.event_source,'MANUAL');assert.equal(ol.football_gender,'women');
   await page.click('#biIntlReset');
