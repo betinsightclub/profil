@@ -31,6 +31,14 @@ try{
     if(p.action==='odds_events'||url.includes('betinsight_odds_event_search_admin')){
       const k=p.sport_key||p.p_sport_key;calls.push(k);body.events=[event(k)];
     }
+    if(url.includes('betinsight-women-fixtures')){
+      calls.push(p.source_key==='af-1033'?'fixture:1033':'women:'+p.source_key);
+      const row={source_key:p.source_key,provider:'API_FOOTBALL',fixture_id:'99103',league_id:1033,league_name:'Ekstraliga Women',home_team:'Women Home',away_team:'Women Away',date:kickoff,status:'NS'};
+      if(p.source_key==='af-1033')body={ok:true,source_key:p.source_key,fixtures:[row,{...row,fixture_id:'99106',league_id:106,home_team:'Wrong Men Home',away_team:'Wrong Men Away'}]};
+      else if(p.source_key==='ol-ffb1')body={ok:true,source_key:p.source_key,fixtures:[{...row,provider:'OPENLIGADB',fixture_id:'OLDB-90001',league_id:undefined,home_team:'German Women Home',away_team:'German Women Away'},{...row,source_key:'ol-WCL',provider:'OPENLIGADB',fixture_id:'OLDB-90002'}]};
+      else if(p.source_key==='af-549')body={ok:false,error:'PLAN_RESTRICTED'};
+      else body={ok:true,source_key:p.source_key,fixtures:[]};
+    }
     if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
       calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:p.league_id===1033?[{fixture_id:99103,league_id:1033,league_name:'Ekstraliga Women',home_team:'Women Home',away_team:'Women Away',date:kickoff,status:'NS'},{fixture_id:99106,league_id:106,league_name:'Ekstraklasa',home_team:'Wrong Men Home',away_team:'Wrong Men Away',date:kickoff,status:'NS'}]:[]};
     }
@@ -81,6 +89,19 @@ try{
   assert.equal(await page.locator('#biManualGameWrap').isVisible(),false);
   await page.selectOption('#bi-tipster-language','en');
   await page.waitForFunction(()=>document.querySelector('[data-bi-sport-btn="FussballFrauen"]').getAttribute('data-bi-ui-copy')?.includes("Women's football"));
+  assert.equal(await page.locator('#bi-sport-display').textContent(),"Women's football");
+  await page.selectOption('#liga','__BI_EXTRA_DE-women-ffb1__');
+  await page.locator('#biIntlFixture option[value="OLDB-90001"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#biIntlFixture option[value="OLDB-90002"]').count(),0);
+  assert.equal(await page.locator('#biWomenSourceCredit').isVisible(),true);
+  await page.selectOption('#biIntlFixture','OLDB-90001');
+  const ol=await page.evaluate(()=>window.__biManualEventMeta);
+  assert.equal(ol.manual_event_id,'OLDB-90001');assert.equal(ol.api_event_id,'');assert.equal(ol.event_source,'MANUAL');assert.equal(ol.football_gender,'women');
+  await page.click('#biIntlReset');
+  await page.selectOption('#liga','__BI_EXTRA_SE-549__');
+  await page.locator('#biIntlManual').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#biIntlStatus').textContent.includes('Current season unavailable'));
+  await page.click('#biIntlReset');
   await page.selectOption('#bi-tipster-language','de');
   await page.selectOption('#liga','__BI_EXTRA_PL-1033__');
   await page.locator('#biIntlFixture option[value="99103"]').waitFor({state:'attached'});
