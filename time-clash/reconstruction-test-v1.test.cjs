@@ -24,4 +24,15 @@ const full=[{id:'gk',name:'Goalkeeper',pos:'TW'},...Array.from({length:11},(_,i)
 assert.equal(test.build('Full existing team',full,{testMode:true}).syntheticCount,0);
 assert.equal(test.build('Duplicated ids',[{id:'abc',name:'A',pos:'TW'},{id:'abc',name:'A',pos:'TW'},{id:'def',name:'B',pos:'MIT'}],{testMode:true}).historicalCount,2);
 assert.equal(test.build('Reject synthetic as historical',[{id:'tc-reconstruction-old',name:'Not real',reconstructed:true}],{testMode:true}).historicalCount,0);
+const keeperless=Array.from({length:17},(_,i)=>({id:'outfield-'+i,name:'Outfield '+i,pos:i%3===0?'ABW':i%3===1?'MIT':'ST'}));
+const keeperlessResult=test.build('Keeperless historical squad',keeperless,{testMode:true});
+assert.equal(keeperlessResult.players.length,11);
+assert.equal(keeperlessResult.players.filter(p=>p.prole==='Torwart').length,1);
+assert.equal(keeperlessResult.syntheticCount,1);
+assert.equal(keeperlessResult.historicalCount,10);
+const multiGoalkeepers=[{id:'gk-a',name:'Keeper A',pos:'TW'},{id:'gk-b',name:'Keeper B',pos:'TW'},...keeperless];
+const multiResult=test.build('Multiple historical keepers',multiGoalkeepers,{testMode:true});
+assert.equal(multiResult.players.length,11);
+assert.equal(multiResult.players.filter(p=>p.prole==='Torwart').length,1);
+assert.equal(multiResult.syntheticCount,0);
 console.log('PASS: 11 target-team-shaped cases, complete squad, duplicate IDs, opt-in, historical immutability and synthetic exclusion');
