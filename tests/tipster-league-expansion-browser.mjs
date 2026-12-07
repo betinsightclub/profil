@@ -174,6 +174,9 @@ try{
   assert.equal(await page.locator('#biIntlFixture option').count(),3);
   assert.match(await page.locator('#biIntlStatus').textContent(),/möglicherweise unvollständig/);
   await page.selectOption('#biIntlFixture','PROP-77701');
+  await page.locator('#biIntlManual').waitFor({state:'visible'});
+  assert.equal(await page.locator('#biIntlMTime').inputValue(),'');
+  await page.fill('#biIntlMTime','20:00');await page.click('#biIntlMApply');
   assert.equal(await page.locator('#homeTeam').inputValue(),'Greek Home');
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   const meta=await page.evaluate(()=>window.__biManualEventMeta);
