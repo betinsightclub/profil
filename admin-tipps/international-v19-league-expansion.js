@@ -69,7 +69,7 @@ function extraSeasonControl(on){
   }
 }
 // Verified public schedule-only fallback. Never send session or private data to this source.
-const freeFixtureIds=Object.freeze({107:4661,109:5709,89:4641,283:4691,494:4640});
+const freeFixtureIds=Object.freeze({107:4661,109:5709,89:4641,283:4691,494:4640,197:4336});
 async function loadFreeFixtures(active,year){
   const id=freeFixtureIds[active.leagueId];if(!id)return [];
   try{
@@ -162,6 +162,28 @@ function renderExtra(){
   s.replaceChildren(new Option(rows.length?'Bitte Spiel auswählen':'Kein passendes Spiel gefunden',''),...rows.map(f=>new Option(display(f.date)+' · '+f.home_team+' – '+f.away_team,String(f.fixture_id))));
   s.disabled=!rows.length;syncWomenConfirm();
 }
+function nextMarketStep(provider){
+  const confirmed=document.getElementById('confirmedEvent'),field=document.getElementById('marketFieldset');
+  if(!confirmed||!field)return;
+  if(provider==='THESPORTSDB'||provider==='OPENLIGADB'){
+    const name=provider==='THESPORTSDB'?'TheSportsDB':'OpenLigaDB';
+    const option=document.querySelector('#liga option[data-bi-manual-league="1"]');
+    if(option)option.textContent=mode.label+' ('+name+')';
+    if(confirmed.firstChild?.nodeType===3)confirmed.firstChild.textContent='✓ Spielplan bestätigt ('+name+'): ';
+  }
+  const next=document.createElement('button');
+  next.id='biIntlNextMarket';next.type='button';
+  const english=localStorage.getItem('bi.tipster.ui.language.v1')==='en';
+  next.textContent=english?'Continue to market and odds →':'Weiter zu Markt und Quote →';
+  next.style.cssText='display:block;margin-top:12px;padding:12px 20px;border:0;border-radius:999px;background:#16a8f5;color:#fff;font-weight:900;cursor:pointer';
+  next.addEventListener('click',()=>{
+    if(field.disabled){status(localStorage.getItem('bi.tipster.ui.language.v1')==='en'?'Market entry is locked. Please reselect the match.':'Markteingabe gesperrt. Bitte Spiel erneut auswählen.','error');return;}
+    field.scrollIntoView({block:'start',behavior:'smooth'});
+    const market=document.getElementById('markt');if(market&&!market.disabled)market.focus({preventScroll:true});
+  });
+  document.getElementById('biIntlNextMarket')?.remove();
+  confirmed.append(next);
+}
 function useExtraFixture(f){
   if(!mode?.additional||!fixtures.includes(f)||Date.parse(f.date)<=Date.now())return;
   const p=parts(f.date);
@@ -169,7 +191,7 @@ function useExtraFixture(f){
   const external=f.provider==='THESPORTSDB'||openliga;
   const meta={additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.manualCompetition,home_team:clean(f.home_team),away_team:clean(f.away_team),spiel_datum:p.date,anpfiff:p.time,manual_event_id:openliga?String(f.fixture_id):external?'THESPORTSDB-'+String(f.fixture_id).replace(/^TSDB-/,''):'API-FOOTBALL-'+f.fixture_id,event_source:external?'MANUAL':'API_FOOTBALL',api_event_id:external?'':String(f.fixture_id),api_commence_time:clean(f.date),sport_key:external?'MANUAL':'API_FOOTBALL'};
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
-  ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);finishWomenSelection();
+  ++extraRequest;window.__biUseManualEvent(meta);panel.style.display='';specialUi(true);finishWomenSelection();nextMarketStep(f.provider||'API_FOOTBALL');
   status(openliga?'✓ Spiel von OpenLigaDB übernommen (ODbL 1.0) · Originalquote manuell erfassen.':external?'✓ Spiel von TheSportsDB übernommen · Originalquote manuell erfassen.':'✓ Spiel übernommen · Originalquote beim Buchmacher prüfen und manuell erfassen.','ok');
 }
 function useExtraManual(){
@@ -180,7 +202,7 @@ function useExtraManual(){
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;
   window.__biUseManualEvent({additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.additional.gender==='women'&&!/Frauenfußball$/i.test(comp)?comp+' · Frauenfußball':comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:'BI-MANUAL-'+Date.now(),event_source:'MANUAL',sport_key:'MANUAL'});
-  panel.style.display='';specialUi(true);finishWomenSelection();status('✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.','ok');
+  panel.style.display='';specialUi(true);finishWomenSelection();nextMarketStep('MANUAL');status('✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.','ok');
 }
 
 const codes=('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GI GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NU NZ OM PA PE PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW').split(' ');
