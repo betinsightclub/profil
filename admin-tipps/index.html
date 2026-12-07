@@ -419,11 +419,11 @@
       for(const [from,to] of specialCornerPatches)html=html.replace(from,()=>to);
       html=html.replace(/(<select\b[^>]*\bid=(["'])markt\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>open+options+'<option value="Ecken einer Mannschaft" hidden>Ecken einer Mannschaft</option>'+close);
     }else{console.warn('BetInsight special odds: original terminal signature changed; manual mode only');}
-    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261207-catalogue3"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-catalogue3"><\/script>';
-    const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261207-coverage-2"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261207-coverage-2"><\/script>';
+    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261207-unified-fixtures1"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-unified-fixtures1"><\/script>';
+    const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261207-coverage-2"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261207-unified-fixtures1"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
     // Canonical competition rows with national flags – display values only.
-    const leagueEnhancement='<script src="/assets/league-guide-v1.js?v=20261207-catalogue3"><\/script><script>if(window.BetInsightLeagueGuide)window.BetInsightLeagueGuide.activateDropdowns();<\/script>';
+    const leagueEnhancement='<script src="/assets/league-guide-v1.js?v=20261207-unified-fixtures1"><\/script><script>if(window.BetInsightLeagueGuide)window.BetInsightLeagueGuide.activateDropdowns();<\/script>';
     const schulungsEnhancement='<script src="/admin-tipps/schulung-v1.js?v=20261020-1"><\/script>';
     const frankUnitEnhancement='<script src="/admin-tipps/frank-one-unit-v1.js?v=20261201-quarter1"><\/script>';
     html=html.replace('</body>',oddsAdminBridge+enhancement+liveAlarmOneEnhancement+manualGameEnhancement+nationalTeamEnhancement+tennisEnhancement+tickerEnhancement+leagueEnhancement+schulungsEnhancement+frankUnitEnhancement+'<script src="/assets/tipster-i18n-v6.js?v=20261207-lineker3"><\/script><script src="/admin-tipps/special-odds-match-v1.js"><\/script><script src="/admin-tipps/special-markets-v2.js"><\/script>'+'</body>');
