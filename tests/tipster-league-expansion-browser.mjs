@@ -160,6 +160,9 @@ try{
   assert.equal(calls.at(-1),'soccer_poland_ekstraklasa');
   await page.selectOption('#markt','1X2');
   for(const v of ['__BI_INTL_FRIENDLY__','__BI_INTL_QUALIFICATION__','__BI_INTL_NATIONS__','__BI_INTL_OTHER__'])assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,v),1);
+  await page.selectOption('#liga','__BI_INTL_NATIONS__');
+  await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
+  assert.equal(calls.at(-1),'soccer_uefa_nations_league');
   await page.selectOption('#liga','__BI_EXTRA_PL-107__');
   await page.locator('#biIntlFixture option[value="99001"]').waitFor({state:'attached'});
   await page.selectOption('#biIntlFixture','99001');
