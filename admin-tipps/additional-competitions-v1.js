@@ -1,6 +1,33 @@
 /* Additional competitions only. API-Football IDs verified 2026-12-03; null = manual entry, never a guessed ID. */
 window.BetInsightAdditionalCompetitions = Object.freeze([
   {
+    "key": "NL-89",
+    "id": 89,
+    "name": "Eerste Divisie",
+    "code": "NL",
+    "flag": "🇳🇱",
+    "country": "Niederlande",
+    "calendar": false
+  },
+  {
+    "key": "RO-283",
+    "id": 283,
+    "name": "Liga I (SuperLiga)",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false
+  },
+  {
+    "key": "GR-494",
+    "id": 494,
+    "name": "Super League 2",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false
+  },
+  {
     "key": "PL-106",
     "id": 106,
     "name": "Ekstraklasa",
