@@ -78,7 +78,7 @@
       const nationalPlain=
         '<option value="__BI_INTL_FRIENDLY__">🌍 Freundschaftsspiel · Nationalmannschaften</option>'+
         '<option value="__BI_INTL_QUALIFICATION__">🌍 Qualifikation · Nationalmannschaften</option>'+
-        '<option value="__BI_INTL_NATIONS__">🌍 UEFA Nations League · API-Football</option>'+
+        '<option value="__BI_INTL_NATIONS__">🌍 UEFA Nations League · The Odds API</option>'+
         '<option value="__BI_INTL_OTHER__">🌍 Länderspiel / Sonstiges</option>';
       opts=opts
         .replace(/<optgroup\b[^>]*data-bi-international-api=(["'])1\1[^>]*>[\s\S]*?<\/optgroup>/gi,'')
@@ -99,6 +99,8 @@
 
     // BETINSIGHT-INTERNATIONAL-API-v2
     // Current provider catalogue exposes UEFA Nations League as a live national-team competition.
+    html=html.replace(/const\s+leagueMap\s*=\s*\{/,m=>m+"'__BI_INTL_NATIONS__':'soccer_uefa_nations_league',");
+    html=html.replace(/function\s+resolveSportKey\s*\(\s*\)\s*\{/,m=>m+"if(String(document.getElementById('liga')?.value)==='__BI_INTL_NATIONS__')return 'soccer_uefa_nations_league';");
     // Friendly matches and generic qualification are routed to the manual country picker below.
     if(!html.includes("'UEFA Nations League':'soccer_uefa_nations_league'")){
       html=html.replace(/const\s+leagueMap\s*=\s*\{/,m=>m+"'UEFA Nations League':'soccer_uefa_nations_league',");
@@ -315,7 +317,7 @@
     const rows=[
       ['__BI_INTL_FRIENDLY__','🌍 Freundschaftsspiel · Nationalmannschaften'],
       ['__BI_INTL_QUALIFICATION__','🌍 Qualifikation · Nationalmannschaften'],
-      ['__BI_INTL_NATIONS__','🌍 UEFA Nations League · API-Football'],
+      ['__BI_INTL_NATIONS__','🌍 UEFA Nations League · The Odds API'],
       ['__BI_INTL_OTHER__','🌍 Länderspiel / Sonstiges']
     ];
     let placeholder=[...liga.options].find(o=>clean(o.value)==='' && /Bitte auswählen/i.test(clean(o.textContent)))||liga.options[0]||null;
@@ -418,7 +420,7 @@
       for(const [from,to] of specialCornerPatches)html=html.replace(from,()=>to);
       html=html.replace(/(<select\b[^>]*\bid=(["'])markt\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>open+options+'<option value="Ecken einer Mannschaft" hidden>Ecken einer Mannschaft</option>'+close);
     }else{console.warn('BetInsight special odds: original terminal signature changed; manual mode only');}
-    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261204-women-confirm2"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-coverage-2"><\/script>';
+    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261204-women-confirm2"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-coverage-3"><\/script>';
     const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261207-coverage-2"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261207-coverage-2"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
     // Canonical competition rows with national flags – display values only.
