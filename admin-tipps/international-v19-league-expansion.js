@@ -352,6 +352,34 @@ async function activate(v){mount();++extraRequest;mode=SPECIAL[v];if(mode)mode.s
  const apply=document.getElementById('biIntlMApply');apply.textContent=isWomen?'Dieses Spiel verwenden':'✓ Spiel übernehmen';
  if(isWomen&&isGeneric)comp.placeholder='Wettbewerb eingeben';else comp.removeAttribute('placeholder');
  syncWomenConfirm();const source=document.getElementById('biWomenSourceCredit');if(source)source.hidden=mode.additional?.provider!=='openligadb';status('');if(mode.kind==='manual'){beginTrace();fixtureNotice('manual',mode.label);return;}if(mode.additional)return loadExtraFixtures();if(mode.kind==='qualification')return loadQual();return loadFixtures(mode.leagueId,mode.label)}
-function bind(){mount();bindUnifiedControls();const l=document.getElementById('liga');if(!l)return;extraOptions(l);if(!l.dataset.biIntlV18){l.dataset.biIntlV18='1';l.addEventListener('change',e=>{const v=clean(l.value);if(!SPECIAL[v]){closeNotice();if(mode){++extraRequest;mode=null;fixtures=[];unifiedSelecting=false;}if(panel)panel.style.display='none';specialUi(false);return}e.stopImmediatePropagation();activate(v)},true)}if(SPECIAL[clean(l.value)])specialUi(true)}
+function openLeaguePicker(select){
+ if(select.disabled)return;
+ let d=document.getElementById('biLeaguePicker');
+ if(!d){
+  d=document.createElement('dialog');d.id='biLeaguePicker';d.style.cssText='width:min(94vw,620px);max-height:85vh;box-sizing:border-box;padding:20px;background:#0b3043;border:1px solid #427488;border-radius:14px;color:#e7f6fc;box-shadow:0 20px 60px #0008';document.body.append(d);
+  const css=document.createElement('style');css.textContent='#biLeaguePicker::backdrop{background:#00121d99} #biLeaguePicker button{font:inherit;cursor:pointer;border:1px solid #34576a;border-radius:7px;background:#0d3347;color:#eefaff;padding:8px 12px} #biLeaguePicker button[data-league-value]{text-align:left;width:100%;margin:2px 0} #biLeaguePicker button[aria-current=true]{border-color:#16a8f5;background:#14516c} #biLeaguePicker button:focus-visible{outline:2px solid #70dcff}';document.head.append(css);
+ }
+ if(d.open)return;d.replaceChildren();
+ const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px';
+ const h=document.createElement('h2');h.id='biLeaguePickerTitle';h.textContent=tr('Liga / Wettbewerb auswählen','Choose league / competition');h.style.cssText='font-size:18px;margin:0';
+ const close=document.createElement('button');close.type='button';close.textContent=tr('Schließen','Close');close.onclick=()=>d.close();header.append(h,close);d.setAttribute('aria-labelledby',h.id);
+ const search=document.createElement('input');search.id='biLeaguePickerSearch';search.type='search';search.placeholder=tr('Land oder Liga suchen …','Search country or league …');search.setAttribute('aria-label',search.placeholder);search.style.cssText='width:100%;box-sizing:border-box;margin-bottom:12px';
+ const list=document.createElement('div');list.id='biLeaguePickerList';list.style.cssText='max-height:58vh;overflow:auto;padding:0 4px 4px';
+ const build=()=>{const query=norm(search.value);list.replaceChildren();let group=null,section=null,count=0;
+  for(const o of select.options){if(!o.value||o.hidden||o.disabled||o.parentElement.hidden||o.dataset.biManualLeague==='1')continue;const name=o.label||o.textContent;const parent=o.parentElement;const country=parent.tagName==='OPTGROUP'?parent.label:'';
+   if(query&&!norm(country+' '+name+' '+(parent.dataset.biCountry||'')).includes(query))continue;
+   if(country!==group||!section){group=country;section=document.createElement('div');section.style.marginBottom='12px';if(country){const title=document.createElement('strong');title.textContent=country;title.style.cssText='display:block;color:#b6d5df;font-size:13px;margin:6px 0';section.append(title);}list.append(section);}
+   const b=document.createElement('button');b.type='button';b.dataset.leagueValue=o.value;b.textContent=name;b.setAttribute('aria-current',String(o.value===select.value));b.onclick=()=>{d.close();select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));};section.append(b);count++;
+  }
+  if(!count){const p=document.createElement('p');p.textContent=tr('Keine passende Liga gefunden.','No matching league found.');list.append(p);}
+ };
+ search.addEventListener('input',build);d.append(header,search,list);build();d.showModal();search.focus();
+}
+function bindLeaguePicker(l){if(l.dataset.biLeaguePicker==='1')return;l.dataset.biLeaguePicker='1';l.setAttribute('aria-haspopup','dialog');
+ const open=e=>{if(l.disabled)return;e.preventDefault();e.stopImmediatePropagation();openLeaguePicker(l);};
+ l.addEventListener('pointerdown',open,true);l.addEventListener('mousedown',open,true);l.addEventListener('click',open,true);
+ l.addEventListener('keydown',e=>{if(['Enter',' ','ArrowDown','ArrowUp','Home','End'].includes(e.key))open(e);},true);
+}
+function bind(){mount();bindUnifiedControls();const l=document.getElementById('liga');if(!l)return;extraOptions(l);bindLeaguePicker(l);if(!l.dataset.biIntlV18){l.dataset.biIntlV18='1';l.addEventListener('change',e=>{const v=clean(l.value);if(!SPECIAL[v]){closeNotice();if(mode){++extraRequest;mode=null;fixtures=[];unifiedSelecting=false;}if(panel)panel.style.display='none';specialUi(false);return}e.stopImmediatePropagation();activate(v)},true)}if(SPECIAL[clean(l.value)])specialUi(true)}
 const boot=()=>{bind();new MutationObserver(bind).observe(document.body,{childList:true,subtree:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
