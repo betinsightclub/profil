@@ -117,7 +117,7 @@ async function loadExtraFixtures(){
     if(await tryFreeFixtures(active,seasonYear,request))return;
     if(request!==extraRequest||mode!==active)return;
     list.replaceChildren(new Option('Keine Spiele geladen',''));
-    list.disabled=true;fixtureNotice(failureKind(e),active.label);
+    list.disabled=true;const kind=failureKind(e);if(kind==='plan'){showManual();fixtureNotice(kind,active.label);status('Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.','error');}else fixtureNotice(kind,active.label);
   }
 }
 async function loadWomenFixtures(active,request){
@@ -143,7 +143,7 @@ async function loadWomenFixtures(active,request){
     if(request!==extraRequest||mode!==active)return;
     list.replaceChildren(new Option('Keine Spiele geladen',''));
     syncWomenConfirm();
-    list.disabled=true;fixtureNotice(failureKind(e),active.label);
+    list.disabled=true;const kind=failureKind(e);if(kind==='plan'){showManual();fixtureNotice(kind,active.label);status('Aktuelle Saison im kostenlosen API-Football-Tarif gesperrt. Bitte Spiel manuell erfassen.','error');}else fixtureNotice(kind,active.label);
   }
 }
 function syncWomenConfirm(){
