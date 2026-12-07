@@ -60,7 +60,7 @@ function open(s){
  document.body.append(menu);s.setAttribute('aria-expanded','true');s.setAttribute('aria-controls',menu.id);
  menu.addEventListener('mousedown',e=>e.preventDefault());
  menu.addEventListener('click',e=>{const b=e.target.closest('[data-option-index]');if(b)choose(Number(b.dataset.optionIndex));});
- observer=new MutationObserver(schedule);observer.observe(s,{subtree:true,childList:true,characterData:true,attributes:true});
+ observer=new MutationObserver(schedule);observer.observe(s,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','hidden','style','label','value','data-bi-ui-copy','selected']});
  rebuild(true);
 }
 function choose(i){
