@@ -19,6 +19,15 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "calendar": false
   },
   {
+    "key": "GR-197",
+    "id": 197,
+    "name": "Super League 1",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false
+  },
+  {
     "key": "GR-494",
     "id": 494,
     "name": "Super League 2",
