@@ -5,7 +5,6 @@ const SESSION_KEY='betinsight_admin_session_v1';
 const SPECIAL={
   '__BI_INTL_FRIENDLY__':{kind:'api',leagueId:10,label:'Freundschaftsspiel · Nationalmannschaften',manualType:'Freundschaftsspiel Nationalmannschaften',manualCompetition:'Internationales Freundschaftsspiel'},
   '__BI_INTL_QUALIFICATION__':{kind:'qualification',label:'Qualifikation · Nationalmannschaften',manualType:'Qualifikation',manualCompetition:'Qualifikation'},
-  '__BI_INTL_NATIONS__':{kind:'api',leagueId:5,label:'UEFA Nations League',manualType:'Länderspiel',manualCompetition:'UEFA Nations League'},
   '__BI_INTL_OTHER__':{kind:'manual',label:'Länderspiel / Sonstiges',manualType:'Länderspiel',manualCompetition:'Länderspiel'}
 };
 const WOMEN_API='https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-women-fixtures';
