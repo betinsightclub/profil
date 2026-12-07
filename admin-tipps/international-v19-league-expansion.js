@@ -69,7 +69,7 @@ function extraSeasonControl(on){
   }
 }
 // Verified public schedule-only fallback. Never send session or private data to this source.
-const freeFixtureIds=Object.freeze({107:4661,109:5709});
+const freeFixtureIds=Object.freeze({107:4661,109:5709,89:4641,283:4691,494:4640});
 async function loadFreeFixtures(active,year){
   const id=freeFixtureIds[active.leagueId];if(!id)return [];
   try{
