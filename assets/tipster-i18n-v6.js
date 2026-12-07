@@ -8,7 +8,7 @@
   const dict={
     'Bitte auswählen':'Please select','Bitte wählen':'Please select','Auswählen':'Select','Alle':'All',
     'Fußball':'Football','Fussball':'Football','Tennis':'Tennis','Basketball':'Basketball','Eishockey':'Ice hockey',
-    'Deutschland':'Germany','England':'England','Spanien':'Spain','Italien':'Italy','Frankreich':'France','Niederlande':'Netherlands','Griechenland':'Greece','Portugal':'Portugal','Brasilien':'Brazil','Schweiz':'Switzerland','Österreich':'Austria','Belgien':'Belgium','Türkei':'Türkiye','International':'International',
+    'Deutschland':'Germany','England':'England','Spanien':'Spain','Italien':'Italy','Frankreich':'France','Niederlande':'Netherlands','Griechenland':'Greece','Rumänien':'Romania','Portugal':'Portugal','Brasilien':'Brazil','Schweiz':'Switzerland','Österreich':'Austria','Belgien':'Belgium','Türkei':'Türkiye','International':'International',
     'Doppelte Chance':'Double Chance','Draw No Bet':'Draw No Bet','Beide treffen':'Both Teams to Score','Beide Teams treffen':'Both Teams to Score',
     'Gesamtzahl Tore':'Total Goals','Gesamttore':'Total Goals','Teamtore':'Team Goals','Handicap':'Handicap','Asian Handicap':'Asian Handicap',
     'Eigener Markt':'Custom Market','Kombi-Wette':'Accumulator','Kombiwette':'Accumulator','Kombi':'Accumulator',
@@ -70,7 +70,7 @@
     if(t!==body)return prefix+t;
     if(/(?: – | · |\s\/\s)/.test(body)){
       body=body.replace(/^(Deutschland|Polen|Schweden|Norwegen|Algerien|Argentinien|Bolivien|Europa)(?= · )/,m=>exact(m)).replace(/\(manuell\)/g,'(manual)').replace(/\bGruppe (\d+)/g,'Group $1').replace(/5\. Spielklasse/g,'5th division').replace(/Regionalligen/g,'Regional leagues').replace(/Weitere Frauenligen/g,'Other women’s leagues').replace(/I Liga Frauen/g,'I Liga Women').replace(/Weitere Frauenwettbewerbe/g,'Other women’s competitions').replace(/Frauen-Bundesliga/g,'Women’s Bundesliga').replace(/DFB-Pokal Frauen/g,'Women’s DFB Cup').replace(/Frauenfußball/g,'Women’s football').replace(/Vereinsfreundschaftsspiele/g,'Club friendlies').replace(/WM-Qualifikation Europa/g,'World Cup qualification Europe').replace(/EM-Qualifikation/g,'Euro qualification').replace(/Frauen (?=World Cup|Euro)/g,'Women’s ').replace(/UEFA Champions League Qualifikation/g,'UEFA Champions League qualification').replace(/Europäische Vereinsqualifikation \/ Sonstiges/g,'European club qualification / other');
-      body=body.replace(/(?<= – )(Deutschland|Spanien|Italien|Frankreich|Niederlande|Brasilien|Schweiz|Österreich|Belgien|Türkei|Griechenland|Schottland|Dänemark|Norwegen|Schweden|Polen|Kroatien|Argentinien|Mexiko|Südkorea|Australien)(?=\s*\(|$)/g,m=>exact(m));
+      body=body.replace(/(?<= – )(Deutschland|Spanien|Italien|Frankreich|Niederlande|Brasilien|Schweiz|Österreich|Belgien|Türkei|Griechenland|Rumänien|Schottland|Dänemark|Norwegen|Schweden|Polen|Kroatien|Argentinien|Mexiko|Südkorea|Australien)(?=\s*\(|$)/g,m=>exact(m));
       body=body.replace(/\((1|2|3)\. Liga\)/g,(_,n)=>'('+(n==='1'?'1st':n==='2'?'2nd':'3rd')+' division)');
       body=body.replace(/Freundschaftsspiel · Nationalmannschaften/g,'Friendly · National teams').replace(/Qualifikation · Nationalmannschaften/g,'Qualification · National teams').replace(/Länderspiel \/ Sonstiges/g,'International match / other');
     }
