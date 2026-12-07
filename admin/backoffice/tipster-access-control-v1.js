@@ -77,6 +77,7 @@
     lastList.forEach(item => {
       const active = item.access_active === true;
       const row = makeElement("div", "bi-access-row");
+      row.dataset.adminId = String(item.admin_id || "");
       const person = makeElement("div", "bi-access-person");
       person.appendChild(makeElement("strong", "", item.name || item.admin_id || "Tippgeber"));
       person.appendChild(makeElement("small", "", String(item.admin_id || "") +
