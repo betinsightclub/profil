@@ -1,0 +1,28 @@
+name: TIME CLASH isolated roster audit
+
+on:
+  push:
+    branches:
+      - fix/time-clash-phase20-durban-20261116
+    paths:
+      - 'time-clash/reconstruction-*.js'
+      - 'time-clash/reconstruction-*.cjs'
+      - '.github/workflows/time-clash-reconstruction-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic roster unit tests
+        run: node time-clash/reconstruction-test-v1.test.cjs
+      - name: Full actual catalog isolated reconstruction audit
+        run: node time-clash/reconstruction-catalog-audit.cjs
