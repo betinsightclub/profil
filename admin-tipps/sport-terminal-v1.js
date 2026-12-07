@@ -642,7 +642,7 @@ async function loadEvents(){
   const key=clean(s?.value);eventsById.clear();
   e.innerHTML='<option value="">Match auswählen</option>';e.disabled=true;b.disabled=true;
   if(!key)return;
-  setStatus('Matches werden über die BetInsight-Tennis-API geladen …');
+  window.BetInsightFixtureTraceStart?.('tennis');setStatus('Matches werden geladen …');
   try{
     const d=await apiRequest('events',key);
     if(clean(s?.value)!==key||sportMode!=='Tennis')return;
@@ -654,8 +654,8 @@ async function loadEvents(){
       const o=document.createElement('option');o.value=clean(x.event_id);o.textContent=p.label+' · '+clean(x.player_one)+' – '+clean(x.player_two);e.appendChild(o);
     });
     e.disabled=items.length===0;
-    setStatus(items.length+' kommende Matches geladen.');if(!items.length)window.BetInsightFixtureNotice?.('empty',s.selectedOptions[0]?.textContent);
-  }catch(err){if(clean(s?.value)!==key||sportMode!=='Tennis')return;setStatus(err.message||'Matches konnten nicht geladen werden.','error');window.BetInsightFixtureNotice?.('error',s.selectedOptions[0]?.textContent)}
+    window.BetInsightFixtureTraceStep?.('The Odds API',items.length?'found':'empty',items.length);setStatus(items.length+' kommende Matches geladen.');if(!items.length)window.BetInsightFixtureNotice?.('empty',s.selectedOptions[0]?.textContent,'tennis');
+  }catch(err){if(clean(s?.value)!==key||sportMode!=='Tennis')return;window.BetInsightFixtureTraceStep?.('The Odds API','error');setStatus('Matches konnten nicht geladen werden.','error');window.BetInsightFixtureNotice?.('error',s.selectedOptions[0]?.textContent,'tennis')}
 }
 function chooseEvent(){const id=clean($('biTennisEventSelect')?.value);$('biTennisApplyApi').disabled=!id}
 async function applyApi(){
