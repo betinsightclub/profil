@@ -19,10 +19,11 @@ const browser=await chromium.launch({headless:true});
 const native=[['Bundesliga','soccer_germany_bundesliga'],['Polen · Ekstraklasa','soccer_poland_ekstraklasa'],['Schweden · Allsvenskan','soccer_sweden_allsvenskan'],['Norwegen · Eliteserien','soccer_norway_eliteserien'],['Argentinien · Liga Profesional Argentina','soccer_argentina_primera_division'],['England · Championship','soccer_efl_champ'],['England · League One','soccer_england_league1']];
 try{
  for(const file of ['index.html','laliga2.html']){
-  const page=await browser.newPage();const errors=[],calls=[],publishes=[];
+  const page=await browser.newPage();const errors=[],calls=[],publishes=[],notices=[];
   const kickoff=new Date(Date.now()+3*86400000).toISOString();
   const event=k=>({id:'mock-'+k,sport_key:k,home_team:'Mock Home',away_team:'Mock Away',commence_time:kickoff});
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',async d=>{notices.push(d.message());await d.accept()});
   await page.route('**/*',async route=>{
     const url=route.request().url();if(url.startsWith(origin+'/'))return route.continue();
     let p={};try{p=route.request().postDataJSON()||{}}catch{}
@@ -108,6 +109,7 @@ try{
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_SE-549__');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
+  assert.match(notices.at(-1),/does not allow access to this season/);
   await page.waitForFunction(()=>{const el=document.querySelector('#biIntlStatus');return el?.getAttribute('data-bi-ui-copy')==="The current season is blocked on the free API-Football plan. Please enter the match manually."&&getComputedStyle(el,'::before').content.includes('free API-Football plan')});
   assert.match(await page.locator('#biIntlStatus').textContent(),/kostenlosen API-Football-Tarif gesperrt/);
   await page.waitForFunction(()=>document.querySelector('#biIntlMComp').value.startsWith('Sweden ·')&&document.querySelector('#biIntlMComp').value.endsWith('Women’s football'));
@@ -184,7 +186,9 @@ try{
   assert.equal(await page.locator('#homeTeam').inputValue(),'Regional Home');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_DZ-186__');
-  await page.waitForFunction(()=>document.getElementById('biIntlStatus').textContent.includes('Keine Spiele geliefert'));
+  await page.waitForFunction(()=>document.getElementById('biIntlStatus').textContent.includes('keine bevorstehenden Spiele'));
+  assert.match(notices.at(-1),/keine bevorstehenden Spiele/);
+  assert.equal(await page.locator('#biIntlFixture').isEnabled(),false);
   await page.click('#biIntlManualToggle');await page.locator('#biIntlManual').waitFor({state:'visible'});
   await page.click('#biIntlReset');
   await page.selectOption('#bi-tipster-language','en');
