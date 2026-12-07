@@ -43,11 +43,10 @@ try{
     if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
       calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:p.league_id===1033?[{fixture_id:99103,league_id:1033,league_name:'Ekstraliga Women',home_team:'Women Home',away_team:'Women Away',date:kickoff,status:'NS'},{fixture_id:99106,league_id:106,league_name:'Ekstraklasa',home_team:'Wrong Men Home',away_team:'Wrong Men Away',date:kickoff,status:'NS'}]:[]};
     }
-    if(url.includes('www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=5709')){
-      assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);
-      const d=new Date(kickoff),y=d.getUTCFullYear()-(d.getUTCMonth()<6?1:0);
-      const base={idLeague:'5709',strSeason:y+'-'+(y+1),strStatus:'NS',strTimestamp:kickoff.slice(0,19),strHomeTeam:'Free Home',strAwayTeam:'Free Away'};
-      body={events:[{...base,idEvent:'77701'},{...base,idEvent:'77702',idLeague:'4661'},{...base,idEvent:'77703',strStatus:'PST'}]};
+    if(url.includes('betinsight-football-admin')&&p.action==='alternative_fixtures'){
+      calls.push('alternative:'+p.competition+':'+p.provider);
+      const base={provider:'PROPLINE',status:'NS',date:kickoff,home_team:'Greek Home',away_team:'Greek Away'};
+      body=p.competition==='af-494'&&p.provider==='propline'?{ok:true,fixtures:[{...base,fixture_id:'PROP-77701'},{...base,fixture_id:'PROP-77702',home_team:'Other Home'},{...base,fixture_id:'PROP-77703',status:'PST'},{...base,fixture_id:'PROP-77704',provider:'PITCHAPI'}]}:{ok:false,error:'SOURCE_NOT_MAPPED'};
     }
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
   });
@@ -170,14 +169,15 @@ try{
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   assert.equal(await page.evaluate(()=>window.__biManualEventMeta.api_event_id),'99001');
   await page.click('#biIntlReset');
-  await page.selectOption('#liga','__BI_EXTRA_PL-109__');
-  await page.locator('#biIntlFixture option[value="TSDB-77701"]').waitFor({state:'attached'});
-  assert.equal(await page.locator('#biIntlFixture option').count(),2);
-  await page.selectOption('#biIntlFixture','TSDB-77701');
-  assert.equal(await page.locator('#homeTeam').inputValue(),'Free Home');
+  await page.selectOption('#liga','__BI_EXTRA_GR-494__');
+  await page.locator('#biIntlFixture option[value="PROP-77701"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#biIntlFixture option').count(),3);
+  assert.match(await page.locator('#biIntlStatus').textContent(),/möglicherweise unvollständig/);
+  await page.selectOption('#biIntlFixture','PROP-77701');
+  assert.equal(await page.locator('#homeTeam').inputValue(),'Greek Home');
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   const meta=await page.evaluate(()=>window.__biManualEventMeta);
-  assert.equal(meta.manual_event_id,'THESPORTSDB-77701');assert.equal(meta.api_event_id,'');assert.equal(meta.event_source,'MANUAL');
+  assert.equal(meta.manual_event_id,'PROP-77701');assert.equal(meta.api_event_id,'');assert.equal(meta.event_source,'MANUAL');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_PL-manual-8__');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
