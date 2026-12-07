@@ -16,9 +16,11 @@
     Sicheres Backoffice wird geladen …
   </div>
 
+  <script src="./tipster-v6-self.js?v=20261207-1"></script>
   <script>
     (async function () {
       try {
+        if (typeof window.biV6TrySelfBackoffice === "function" && await window.biV6TrySelfBackoffice()) return;
         const response = await fetch("./index-core-20260905.html?v=20261016-reserve-ledger-2", { cache: "no-store" });
         if (!response.ok) throw new Error("Backoffice-Kern konnte nicht geladen werden (HTTP " + response.status + ").");
         const coreHtml = await response.text();
@@ -41,7 +43,7 @@
         const scoreTestLinkScript = '<scr' + 'ipt src="./score-test-link.js?v=20261102-1"></scr' + 'ipt>';
         const tipsterAccessScript = '<scr' + 'ipt src="./tipster-access-control-v1.js?v=20261122-master-toggle-1"></scr' + 'ipt>';
         const marker = '<!-- WALLET-FREIGABE-MASTER · PREMIUM-EINGAENGE-LIVE · PREMIUM-SOFORTPROVISIONEN-LIVE · ADMIN-UNIT-GUTSCHRIFT-MASTER · ADMIN-CLASH-TOKEN-MASTER · NETZWERK-STRUKTUR-MOVE-MASTER · MINIMUM-EUR-LABEL · KAUF-UNIT-VERBRAUCHSNACHWEIS-PRIVACY-v1 · PROVISIONS-COPY-CLEANUP-v4 · Kernstand 2026-09-05 unverändert eingebunden -->';
-        const composed = coreHtml.replace(/<\/body>/i, walletApprovalScript + premiumScript + premiumProvisionenScript + adminUnitCreditScript + adminClashCreditScript + networkMoveScript + resultHealthScript + reserveLedgerScript + minimumEurLabelScript + provisionUnitUsageScript + provisionCopyCleanupScript + regionalComplianceScript + frankPrivacyScript + memberPerformanceScript + distributionV5PreviewScript + scoreTestLinkScript + tipsterAccessScript + '<scr' + 'ipt src="./tipster-contract-v6.js?v=20261207-3"></scr' + 'ipt>' + "<script src=\"/assets/tipster-i18n-v4.js\"></scr" + "ipt>" + marker + "</body>");
+        const composed = coreHtml.replace(/<\/body>/i, walletApprovalScript + premiumScript + premiumProvisionenScript + adminUnitCreditScript + adminClashCreditScript + networkMoveScript + resultHealthScript + reserveLedgerScript + minimumEurLabelScript + provisionUnitUsageScript + provisionCopyCleanupScript + regionalComplianceScript + frankPrivacyScript + memberPerformanceScript + distributionV5PreviewScript + scoreTestLinkScript + tipsterAccessScript + '<scr' + 'ipt src="./tipster-contract-v6.js?v=20261207-4"></scr' + 'ipt>' + "<script src=\"/assets/tipster-i18n-v4.js\"></scr" + "ipt>" + marker + "</body>");
         document.open();
         document.write(composed);
         document.close();
