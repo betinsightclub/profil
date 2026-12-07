@@ -26,7 +26,7 @@
     const xi=[];
     if(keepers.length)xi.push(keepers.sort((a,b)=>Number(!!b.starter)-Number(!!a.starter)||Number(b.strength||0)-Number(a.strength||0))[0]);
     const chosen=new Set(xi.map(p=>p.id));
-    for(const p of ranked){if(xi.length===11)break;if(!chosen.has(p.id)){xi.push(p);chosen.add(p.id)}}
+    for(const p of ranked){if(xi.length >= (keepers.length ? 11 : 10))break;if(!chosen.has(p.id)){xi.push(p);chosen.add(p.id)}}
     const realCount=xi.length,teamSlug=slug(team),serial={Torwart:0,Abwehr:0,Mittelfeld:0,Sturm:0};
     const counts=r=>xi.filter(p=>p.prole===r).length;
     function add(r){
