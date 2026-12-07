@@ -105,6 +105,30 @@ try{
   // Simulate a late DOM refresh that removes catalog options after initial mount.
   await page.evaluate(()=>{for(const key of ['RO-283','GR-494'])document.querySelector('#liga option[value="__BI_EXTRA_'+key+'__"]').remove()});
   await auditCatalogue('men');
+  // The searchable league picker is DOM-rendered, not a native OS popup.
+  await page.locator('#liga').press('Enter');
+  await page.locator('#biLeaguePicker[open]').waitFor({state:'visible'});
+  await page.fill('#biLeaguePickerSearch','Griechenland');
+  assert.equal(await page.locator('#biLeaguePicker button[data-league-value]').count(),13);
+  assert.equal(await page.locator('#biLeaguePicker button[data-league-value="Griechenland · Super League 1"]').count(),1);
+  assert.equal(await page.locator('#biLeaguePicker button[data-league-value="__BI_EXTRA_GR-494__"]').count(),1);
+  await page.fill('#biLeaguePickerSearch','Rumänien');
+  assert.equal(await page.locator('#biLeaguePicker button[data-league-value]').count(),12);
+  await page.locator('#biLeaguePicker').getByRole('button',{name:'Schließen',exact:true}).click();
+  const selectShared=async(home,away)=>{
+    await page.locator('#homeTeam option').filter({hasText:home}).first().waitFor({state:'attached'});
+    assert.equal(await page.locator('#biIntlTopPanel').isVisible(),false);
+    assert.equal(await page.locator('#homeTeam').isEnabled(),true);
+    assert.equal(await page.locator('#lookupBtn').isEnabled(),false);
+    await page.selectOption('#homeTeam',home);
+    await page.selectOption('#awayTeam',away);
+    assert.equal(await page.locator('#lookupBtn').isEnabled(),true);
+    assert.notEqual(await page.locator('#spielDatum').inputValue(),'');
+    assert.notEqual(await page.locator('#anpfiff').inputValue(),'');
+    assert.equal(await page.evaluate(()=>window.__biManualEventMeta),null);
+    assert.equal(await page.locator('#marketFieldset').evaluate(e=>e.disabled),true);
+    await page.click('#lookupBtn');
+  };
   // Gender isolation, provider league-ID mismatch, locale and clean mode switching.
   const womens=page.locator('#liga option[value="__BI_EXTRA_PL-1033__"]');
   const mens=page.locator('#liga option[value="Bundesliga"]');
@@ -122,13 +146,7 @@ try{
   await page.locator('#biIntlFixture option[value="OLDB-90001"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#biIntlFixture option[value="OLDB-90002"]').count(),0);
   assert.equal(await page.locator('#biWomenSourceCredit').isVisible(),true);
-  assert.equal(await page.locator('#biIntlFixtureApply').isEnabled(),false);
-  await page.selectOption('#biIntlFixture','OLDB-90001');
-  assert.equal(await page.evaluate(()=>window.__biManualEventMeta),null);
-  assert.equal(await page.locator('#marketFieldset').evaluate(e=>e.disabled),true);
-  assert.equal(await page.locator('#biIntlFixtureApply').isEnabled(),true);
-  await page.waitForFunction(()=>document.querySelector('#biIntlFixtureApply').getAttribute('data-bi-ui-copy')==='Use this match');
-  await page.click('#biIntlFixtureApply');
+  await selectShared('German Women Home','German Women Away');
   await page.click('#previewBtn');
   await page.waitForFunction(()=>{const e=document.getElementById('status');return e?.textContent.trim()==='Markt auswählen.'&&e.getAttribute('data-bi-ui-copy')==='Select a market.'&&getComputedStyle(e,'::before').content.includes('Select a market.')});
   const ol=await page.evaluate(()=>window.__biManualEventMeta);
@@ -150,8 +168,7 @@ try{
   await page.locator('#biIntlFixture option[value="99103"]').waitFor({state:'attached'});
   assert.equal(calls.at(-1),'fixture:1033');
   assert.equal(await page.locator('#biIntlFixture option[value="99106"]').count(),0);
-  await page.selectOption('#biIntlFixture','99103');
-  await page.click('#biIntlFixtureApply');
+  await selectShared('Women Home','Women Away');
   assert.equal(await page.locator('#homeTeam').inputValue(),'Women Home');
   const womensMeta=await page.evaluate(()=>window.__biManualEventMeta);
   assert.equal(womensMeta.football_gender,'women');assert.equal(womensMeta.api_event_id,'99103');
@@ -196,7 +213,7 @@ try{
   assert.equal(calls.at(-1),'soccer_uefa_nations_league');
   await page.selectOption('#liga','__BI_EXTRA_PL-107__');
   await page.locator('#biIntlFixture option[value="99001"]').waitFor({state:'attached'});
-  await page.selectOption('#biIntlFixture','99001');
+  await selectShared('Polish Home','Polish Away');
   assert.equal(await page.locator('#homeTeam').inputValue(),'Polish Home');
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   assert.equal(await page.evaluate(()=>window.__biManualEventMeta.api_event_id),'99001');
@@ -204,7 +221,7 @@ try{
   await page.selectOption('#liga','__BI_EXTRA_PL-109__');
   await page.locator('#biIntlFixture option[value="TSDB-77701"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#biIntlFixture option').count(),2);
-  await page.selectOption('#biIntlFixture','TSDB-77701');
+  await selectShared('Free Home','Free Away');
   assert.equal(await page.locator('#homeTeam').inputValue(),'Free Home');
   assert.equal(await page.locator('#referenceMode').inputValue(),'own');
   const meta=await page.evaluate(()=>window.__biManualEventMeta);
@@ -240,7 +257,7 @@ try{
     assert.equal(await page.locator('#biIntlFixture option').count(),2);
     assert.match(await page.locator('#biFixtureTrace').textContent(),/API-Football – keine passenden Spiele/);
     assert.match(await page.locator('#biFixtureTrace').textContent(),/Spiele gefunden/);
-    await page.selectOption('#biIntlFixture',id);
+    await selectShared('Alternate Home','Alternate Away');
     const data=await page.evaluate(()=>window.__biManualEventMeta);
     assert.equal(data.manual_event_id,id);assert.equal(data.api_event_id,'');assert.equal(data.event_source,'MANUAL');
     assert.equal(await page.locator('#referenceMode').inputValue(),'own');
