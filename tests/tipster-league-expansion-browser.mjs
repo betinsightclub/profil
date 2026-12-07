@@ -19,7 +19,7 @@ const browser=await chromium.launch({headless:true});
 const native=[['Bundesliga','soccer_germany_bundesliga'],['Polen · Ekstraklasa','soccer_poland_ekstraklasa'],['Schweden · Allsvenskan','soccer_sweden_allsvenskan'],['Norwegen · Eliteserien','soccer_norway_eliteserien'],['Argentinien · Liga Profesional Argentina','soccer_argentina_primera_division'],['England · Championship','soccer_efl_champ'],['England · League One','soccer_england_league1']];
 try{
  for(const file of ['index.html','laliga2.html']){
-  const page=await browser.newPage();const errors=[],calls=[],publishes=[],notices=[];
+  const page=await browser.newPage();const errors=[],calls=[],publishes=[],notices=[];let forceNativeEmpty=false;
   const kickoff=new Date(Date.now()+3*86400000).toISOString();
   const event=k=>({id:'mock-'+k,sport_key:k,home_team:'Mock Home',away_team:'Mock Away',commence_time:kickoff});
   page.on('pageerror',e=>errors.push(e.message));
@@ -30,7 +30,7 @@ try{
     let body={ok:true,session_valid:'JA',adminId:'ADM-002',admin_id:'ADM-002',role:'ADMIN',master:'NEIN',name:'Offline regression',events:[]};
     if(p.tipp_id||/route=tip-historical-publish|betinsight-admin-tip-publish/.test(url)){publishes.push(p);return route.abort()}
     if(p.action==='odds_events'||url.includes('betinsight_odds_event_search_admin')){
-      const k=p.sport_key||p.p_sport_key;calls.push(k);body.events=[event(k)];
+      const k=p.sport_key||p.p_sport_key;calls.push(k);body.events=forceNativeEmpty&&k==='soccer_germany_bundesliga'?[]:[event(k)];
     }
     if(url.includes('betinsight-women-fixtures')){
       calls.push(p.source_key==='af-1033'?'fixture:1033':'women:'+p.source_key);
@@ -42,6 +42,9 @@ try{
     }
     if(url.includes('betinsight-football-admin')&&p.action==='fixtures'){
       calls.push('fixture:'+p.league_id);body={ok:true,fixtures:p.league_id===107?[{fixture_id:99001,league_id:107,league_name:'I Liga',home_team:'Polish Home',away_team:'Polish Away',date:kickoff,status:'NS'}]:p.league_id===1033?[{fixture_id:99103,league_id:1033,league_name:'Ekstraliga Women',home_team:'Women Home',away_team:'Women Away',date:kickoff,status:'NS'},{fixture_id:99106,league_id:106,league_name:'Ekstraklasa',home_team:'Wrong Men Home',away_team:'Wrong Men Away',date:kickoff,status:'NS'}]:[]};
+    }
+    if(url.includes('api.openligadb.de/getmatchdata/bl1/')){
+      calls.push('openligadb:bl1');body=[{matchID:98201,leagueShortcut:'bl1',matchIsFinished:false,matchDateTimeUTC:kickoff.slice(0,19)+'Z',team1:{teamName:'Fallback Home'},team2:{teamName:'Fallback Away'}},{matchID:98202,leagueShortcut:'bl2',matchIsFinished:false,matchDateTimeUTC:kickoff.slice(0,19)+'Z',team1:{teamName:'Wrong league Home'},team2:{teamName:'Wrong league Away'}}];
     }
     if(url.includes('www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=5709')){
       assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);
@@ -108,10 +111,12 @@ try{
   assert.equal(ol.manual_event_id,'OLDB-90001');assert.equal(ol.api_event_id,'');assert.equal(ol.event_source,'MANUAL');assert.equal(ol.football_gender,'women');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_SE-549__');
+  await page.locator('#biFixtureDialog[open]').waitFor({state:'visible'});
+  assert.match(await page.locator('#biFixtureDialog').textContent(),/Automatic fixture selection unavailable/);
+  assert.doesNotMatch(await page.locator('#biFixtureDialog').textContent(),/free API-Football plan|PLAN_RESTRICTED/);
+  assert.match(await page.locator('#biFixtureTrace').textContent(),/API-Football – currently unavailable/);
+  await page.click('#biFixtureManual');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
-  assert.match(notices.at(-1),/does not allow access to this season/);
-  await page.waitForFunction(()=>{const el=document.querySelector('#biIntlStatus');return el?.getAttribute('data-bi-ui-copy')==="The current season is blocked on the free API-Football plan. Please enter the match manually."&&getComputedStyle(el,'::before').content.includes('free API-Football plan')});
-  assert.match(await page.locator('#biIntlStatus').textContent(),/kostenlosen API-Football-Tarif gesperrt/);
   await page.waitForFunction(()=>document.querySelector('#biIntlMComp').value.startsWith('Sweden ·')&&document.querySelector('#biIntlMComp').value.endsWith('Women’s football'));
   await page.waitForFunction(()=>document.querySelector('#biIntlMApply').getAttribute('data-bi-ui-copy')==='Use this match');
   await page.click('#biIntlReset');
@@ -131,6 +136,7 @@ try{
   assert.equal(publishes.length,1);const w=publishes.pop();assert.match(w.liga,/Frauenfußball$/);assert.equal(w.api_event_id,'99103');assert.equal(w.sportart,'Fussball');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_PL-women-manual-1__');
+  await page.locator('#biFixtureDialog[open]').waitFor({state:'visible'});await page.click('#biFixtureManual');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
   await page.fill('#biIntlMHome','Women Manual Home');await page.fill('#biIntlMAway','Women Manual Away');
   await page.fill('#biIntlMDate',kickoff.slice(0,10));await page.fill('#biIntlMTime','20:00');
@@ -180,6 +186,7 @@ try{
   assert.equal(meta.manual_event_id,'THESPORTSDB-77701');assert.equal(meta.api_event_id,'');assert.equal(meta.event_source,'MANUAL');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_PL-manual-8__');
+  await page.locator('#biFixtureDialog[open]').waitFor({state:'visible'});await page.click('#biFixtureManual');
   await page.locator('#biIntlManual').waitFor({state:'visible'});
   await page.fill('#biIntlMHome','Regional Home');await page.fill('#biIntlMAway','Regional Away');
   await page.fill('#biIntlMDate',new Date(Date.now()+3*86400000).toISOString().slice(0,10));
@@ -189,10 +196,10 @@ try{
   assert.equal(await page.locator('#homeTeam').inputValue(),'Regional Home');
   await page.click('#biIntlReset');
   await page.selectOption('#liga','__BI_EXTRA_DZ-186__');
-  await page.waitForFunction(()=>document.getElementById('biIntlStatus').textContent.includes('keine bevorstehenden Spiele'));
-  assert.match(notices.at(-1),/keine bevorstehenden Spiele/);
+  await page.locator('#biFixtureDialog[open]').waitFor({state:'visible'});
+  assert.match(await page.locator('#biFixtureDialog').textContent(),/keine passenden bevorstehenden Spiele/);
   assert.equal(await page.locator('#biIntlFixture').isEnabled(),false);
-  await page.click('#biIntlManualToggle');await page.locator('#biIntlManual').waitFor({state:'visible'});
+  await page.click('#biFixtureManual');await page.locator('#biIntlManual').waitFor({state:'visible'});
   await page.click('#biIntlReset');
   await page.selectOption('#bi-tipster-language','en');
   await page.waitForFunction(()=>[...document.querySelector('#liga').options].some(o=>o.value==='England · League One'&&o.label.includes('League One')));
@@ -200,6 +207,26 @@ try{
   await page.selectOption('#liga','Bundesliga');
   await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
   assert.equal(calls.at(-1),'soccer_germany_bundesliga');
+  // Verify the real second-source selection flow (mock transport, exact source ID).
+  forceNativeEmpty=true;await page.selectOption('#liga','');await page.selectOption('#liga','Bundesliga');
+  await page.locator('#biIntlFixture option[value="OLDB-98201"]').waitFor({state:'attached'});
+  assert.equal(calls.at(-1),'openligadb:bl1');
+  assert.match(await page.locator('#biFixtureTrace').textContent(),/The Odds API – keine passenden Spiele/);
+  assert.match(await page.locator('#biFixtureTrace').textContent(),/OpenLigaDB – Spiele gefunden/);
+  assert.equal(await page.locator('#biIntlFixture option[value="OLDB-98202"]').count(),0);
+  assert.equal(await page.locator('#biFixtureDialog[open]').count(),0);
+  await page.selectOption('#biIntlFixture','OLDB-98201');
+  assert.equal(await page.evaluate(()=>window.__biManualEventMeta.manual_event_id),'OLDB-98201');
+  assert.equal(await page.evaluate(()=>window.__biManualEventMeta.api_event_id),'');
+  await page.click('#biIntlReset');forceNativeEmpty=false;
+  await page.selectOption('#liga','__BI_INTL_FRIENDLY__');
+  await page.locator('#biFixtureDialog[open]').waitFor({state:'visible'});
+  await page.click('#biFixtureOther');
+  assert.equal(await page.locator('#liga').inputValue(),'');
+  assert.equal(await page.locator('#biFixtureDialog[open]').count(),0);
+  await page.selectOption('#liga','Bundesliga');
+  await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Mock Home'));
+  assert.equal(notices.length,0,'No browser alert for fixture failures');
   // No actual network: the route mock aborts the two publication attempts.
   for(const url of ['https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tip-publish','https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-gateway?route=tip-historical-publish']){
     await page.evaluate(async url=>{try{await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipp_id:'MOCK-ALARM',status:'veröffentlicht',live_alarm_1:'NEIN',live_alarm:'JA',live_spielstand:'1:0'})})}catch(_){}},url);
