@@ -1,13 +1,5 @@
 (function(){
 "use strict";
-function venueTimeCandidates(date,time,zone){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||!zone)return [];
- const naive=Date.parse(date+"T"+time+":00Z");if(!Number.isFinite(naive))return [];
- const formatter=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
- const local=ms=>{const p=Object.fromEntries(formatter.formatToParts(new Date(ms)).map(v=>[v.type,v.value]));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute+":"+p.second;};
- const offsets=new Set();for(const hours of [-48,-24,-12,0,12,24,48]){const ms=naive+hours*3600000;offsets.add(Date.parse(local(ms)+"Z")-ms);}
- return [...new Set([...offsets].map(offset=>naive-offset).filter(ms=>local(ms)===date+"T"+time+":00"))].sort((a,b)=>a-b).map(ms=>new Date(ms).toISOString());
-}
 window.biV6TrySelfBackoffice=async function(){
  let session;try{session=JSON.parse(sessionStorage.getItem("betinsight_admin_session_v1")||"null");}catch{return false;}
  if(!session?.token||String(session.role).toUpperCase()==="MASTER"||String(session.master).toUpperCase()==="JA")return false;
@@ -64,49 +56,8 @@ window.biV6TrySelfBackoffice=async function(){
  const pp=ledgerSection("v6-payouts",tr("Auszahlungsverlauf","Payout history"));
  pp.append(el("p",tr("Mindestauszahlung: ","Minimum payout: ")+fmt(c.contract_payout_min_usd)+" · "+yes(c.payout_allowed),"v6-muted"));
  dataTable(pp,[tr("Beantragt","Requested"),tr("Methode","Method"),tr("Betrag (USD)","Amount (USD)"),tr("Gebühren (USD)","Fees (USD)"),tr("Auszahlungsbetrag","Payout amount"),"Status",tr("Ausgezahlt am","Paid on")],payouts.map(x=>[day(x.created_at),x.method,fmt(x.amount_usd),fmt(x.fee_usd),x.payout_amount==null?"—":number(x.payout_amount)+" "+(x.payout_currency||""),x.status,day(x.paid_at)]),tr("Noch keine Auszahlungen vorhanden.","No payouts yet."));
- const jump=el("nav",null);jump.setAttribute("aria-label",tr("Backoffice-Bereiche","Backoffice sections"));for(const [title,id] of [[tr("Übersicht","Overview"),"v6-sales"],[tr("Meine Tipps","My tips"),"v6-tips"],[tr("Vergütungen","Commissions"),"v6-credits"],[tr("Zahlungsdaten","Payout settings"),"v6-destinations"],[tr("Auszahlungen","Payouts"),"v6-payouts"],[tr("Testtipps","Practice"),"v6-practice"],[tr("Vertrag","Contract"),"v6-contract"]]){const a=el("a",title,"v6-link");a.href="#"+id;jump.append(a);}head.append(jump);
+ const jump=el("nav",null);jump.setAttribute("aria-label",tr("Backoffice-Bereiche","Backoffice sections"));for(const [title,id] of [[tr("Übersicht","Overview"),"v6-sales"],[tr("Meine Tipps","My tips"),"v6-tips"],[tr("Vergütungen","Commissions"),"v6-credits"],[tr("Zahlungsdaten","Payout settings"),"v6-destinations"],[tr("Auszahlungen","Payouts"),"v6-payouts"],[tr("Vertrag","Contract"),"v6-contract"]]){const a=el("a",title,"v6-link");a.href="#"+id;jump.append(a);}head.append(jump);
  root.insertBefore(salesPanel,contract);root.insertBefore(balances,contract);
- const practice=el("section",null,"v6-panel");practice.id="v6-practice";practice.append(el("h2",tr("Private Testtipps","Private practice tips")),el("p",tr("Nur Simulation: sichtbar für dich und den Superadmin. Keine echten Tipps, keine Freischaltungen, keine Provisionen und keine öffentliche Performance.","Practice only: visible to you and the Superadmin. No live tips, unlocks, commissions or public performance."),"v6-muted"));
- const practiceStatus=el("p",c.practice_enabled?tr("Testmodus aktiv","Practice mode enabled"):tr("Testmodus ausgeschaltet","Practice mode disabled"),"v6-value");practice.append(practiceStatus);
- if(c.practice_enabled){
-  const form=el("form"),grid=el("div",null,"v6-grid"),inputs={};form.style.margin="14px 0";
-  function field(key,label,type,opts){const box=el("label",null),caption=el("div",label,"v6-label"),input=el(type==="select"?"select":type==="textarea"?"textarea":"input");if(type==="select"){for(const [val,text] of opts){const option=el("option",text);option.value=val;input.append(option);}}else if(type!=="textarea"){input.type=type;}input.required=true;input.style.cssText="width:100%;box-sizing:border-box;background:#092333;color:#effaff;border:1px solid #56849a;border-radius:6px;padding:9px";input.name=key;inputs[key]=input;box.append(caption,input);grid.append(box);return input;}
-  const sportNames={football:tr("Fußball","Football"),tennis:"Tennis",basketball:"Basketball"};
-  field("sport",tr("Sportart","Sport"),"select",(c.contract_sports||[]).map(v=>[v,sportNames[v]||v]));
-  field("match",tr("Spiel","Match"),"text").maxLength=300;
-  field("league",tr("Liga","League"),"text").maxLength=180;
-  field("event_date",tr("Spieldatum","Event date"),"date");
-  field("event_time",tr("Spielzeit (Austragungsort)","Event time (local venue time)"),"time");
-  const tzs=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Europe/Berlin","Europe/Madrid","Europe/Rome","Europe/London","Europe/Paris","America/Toronto","America/Vancouver","America/Halifax","America/St_Johns","America/New_York","America/Chicago","America/Denver","America/Los_Angeles","America/Sao_Paulo","America/Mexico_City","America/Argentina/Buenos_Aires","Asia/Tokyo","Asia/Kolkata","Asia/Dubai","Australia/Sydney","Africa/Johannesburg"];
-  const zones=[...new Set(["UTC","Europe/Madrid","Europe/Berlin","Europe/Rome","America/Toronto","America/Sao_Paulo",...tzs])];
-  const timezone=field("event_timezone",tr("Zeitzone des Austragungsortes","Event venue time zone"),"select",[["",tr("Bitte Zeitzone auswählen","Select venue time zone")],...zones.map(z=>[z,z.replaceAll("_"," ")])]);timezone.value="";
-  const tzNote=el("p",tr("Bitte gib Datum und Uhrzeit am Austragungsort an, nicht deine eigene Uhrzeit. Sommer- und Winterzeit werden automatisch berücksichtigt.","Enter the date and local time at the event venue, not your own local time. Daylight saving time is handled automatically."),"v6-muted");tzNote.style.gridColumn="1/-1";grid.append(tzNote);
-  const tzPreview=el("p","","v6-muted");tzPreview.style.gridColumn="1/-1";tzPreview.setAttribute("aria-live","polite");grid.append(tzPreview);
-  const getTime=()=>{try{return venueTimeCandidates(inputs.event_date.value,inputs.event_time.value,timezone.value);}catch{return [];}};
-  const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-  const showLocal=utc=>new Intl.DateTimeFormat(de?"de-DE":"en-GB",{timeZone:localZone,dateStyle:"medium",timeStyle:"short",hourCycle:"h23"}).format(new Date(utc));
-  const updateTime=()=>{if(!inputs.event_date.value||!inputs.event_time.value||!timezone.value){tzPreview.textContent="";return;}const choices=getTime();tzPreview.textContent=choices.length===1?tr("Deine lokale Zeit","Your local time")+" ("+localZone+"): "+showLocal(choices[0])+" · UTC: "+choices[0].replace("T"," ").slice(0,16):choices.length>1?tr("Die Uhrzeit ist wegen der Zeitumstellung doppeldeutig. Bitte überprüfe den offiziellen Spielbeginn.","The time is ambiguous due to a clock change. Check the official event start time."):tr("Diese Uhrzeit existiert in der gewählten Zeitzone nicht. Bitte korrigieren.","This time does not exist in the selected time zone. Please correct it.");};
-  for(const key of ["event_date","event_time","event_timezone"]){inputs[key].addEventListener("input",updateTime);inputs[key].addEventListener("change",updateTime);}
-  field("market",tr("Wettmarkt","Market"),"text").maxLength=180;
-  field("pick",tr("Tipp","Pick"),"text").maxLength=500;
-  const odds=field("odds",tr("Dezimalquote","Decimal odds"),"number");odds.min="1.01";odds.step="0.01";odds.max="1000000";
-  const cap=Number(c.contract_max_unlock_units||8),unitOptions=[...Array.from({length:20},(_,i)=>(i+1)/4),6,7,8].filter(v=>v<=cap).map(v=>[String(v),v+" Units"]);
-  const units=field("units",tr("Einsatz / Freischaltpreis","Stake / unlock price"),"select",unitOptions);if(cap>=3)units.value="3";
-  const analysis=field("analysis",tr("Analyse","Analysis"),"textarea");analysis.maxLength=5000;analysis.rows=5;analysis.parentElement.style.gridColumn="1/-1";
-  const preview=el("div",null,"v6-panel");preview.hidden=true;const message=el("p","");message.setAttribute("role","status");
-  const check=el("button",tr("Testtipp prüfen","Preview test tip"),"v6-link");check.type="submit";check.style.background="#145c7b";check.style.cursor="pointer";
-  const publish=el("button",tr("Testtipp simulieren","Simulate publishing"),"v6-link");publish.type="button";publish.style.background="#145c7b";publish.style.cursor="pointer";publish.hidden=true;
-  let candidate=null,requestId=null,saving=false;
-  const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
-  const invalidate=()=>{candidate=null;requestId=null;preview.hidden=true;publish.hidden=true;};
-  form.addEventListener("input",invalidate);form.addEventListener("change",invalidate);
-  form.addEventListener("submit",e=>{e.preventDefault();if(!form.reportValidity())return;const choices=getTime();if(choices.length!==1){updateTime();message.textContent=tr("Bitte eindeutige Spielzeit und Zeitzone angeben.","Please enter an unambiguous event time and time zone.");return;}candidate={...read(),event_start_utc:choices[0]};requestId=crypto.randomUUID();preview.replaceChildren(el("strong","TEST · "+candidate.match),el("p",[candidate.sport,candidate.league,candidate.event_date,candidate.event_time+" ("+candidate.event_timezone+")",candidate.market,candidate.pick,candidate.odds,candidate.units+" Units"].join(" · ")),el("p",candidate.analysis),el("p",tzPreview.textContent,"v6-muted"));preview.hidden=false;publish.hidden=false;message.textContent=tr("Vorschau geprüft – noch nicht gespeichert.","Preview only — not saved yet.");});
-  publish.addEventListener("click",async()=>{if(saving||!candidate||JSON.stringify(candidate)!==JSON.stringify({...read(),event_start_utc:getTime()[0]}))return;saving=true;publish.disabled=true;check.disabled=true;try{const reply=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tipster-access",{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"contract-update",session_hash:hash,request_id:requestId,payload:{practice_operation:"submit",...candidate}})});const result=await reply.json();if(!reply.ok||!result.ok)throw Error(result.error||tr("Speichern fehlgeschlagen","Save failed"));message.textContent=tr("Testtipp gespeichert. Kein echter Tipp veröffentlicht.","Test tip saved. No live tip was published.");await window.biV6TrySelfBackoffice();}catch(e){message.textContent=({PRACTICE_DISABLED:tr("Der Superadmin hat den Testmodus ausgeschaltet.","The Superadmin disabled practice mode."),INVALID_PRACTICE_FIELDS:tr("Bitte Angaben prüfen.","Please check the tip details."),INVALID_EVENT_TIMEZONE:tr("Bitte Zeitzone auswählen.","Please select a venue time zone."),INVALID_EVENT_TIME:tr("Bitte Spielzeit und Zeitzone erneut prüfen.","Please check the event time and zone again.")})[e.message]||e.message;}finally{saving=false;publish.disabled=false;check.disabled=false;}});
-  form.append(grid,check,preview,publish,message);practice.append(form);
- }
- const practiceTips=Array.isArray(out.practice_tips)?out.practice_tips:[];const resolved=practiceTips.filter(t=>["WON","LOST"].includes(t.result));const stakes=resolved.reduce((n,t)=>n+Number(t.units),0);const profit=resolved.reduce((n,t)=>n+Number(t.units)*(t.result==="WON"?Number(t.odds)-1:-1),0);
- practice.append(el("h3",tr("Interne Testauswertung","Private practice results")),el("p",tr("Testtipps: ","Practice tips: ")+practiceTips.length+" · "+tr("Gewinn/Verlust: ","Profit/loss: ")+(stakes?profit.toFixed(2)+" Units":"—")+" · ROI: "+(stakes?(profit/stakes*100).toFixed(2)+" %":"—"),"v6-muted"));
- if(!practiceTips.length)practice.append(el("p",tr("Keine Testtipps vorhanden.","No practice tips yet.")));else{const wrap=el("div",null,"v6-scroll"),table=el("table"),head=el("tr");for(const title of [tr("Spiel","Match"),tr("Spielzeit (Austragungsort)","Event time (local venue time)"),tr("Tipp","Pick"),tr("Quote","Odds"),"Units",tr("Ergebnis","Result")])head.append(el("th",title));const thead=el("thead");thead.append(head);table.append(thead);const tb=el("tbody");for(const tip of practiceTips){const row=el("tr");for(const val of [tip.match_label,tip.event_date+" "+String(tip.event_time).slice(0,5)+" ("+(tip.event_timezone||"Europe/Berlin")+")",tip.pick,tip.odds,tip.units,({OPEN:tr("Offen","Open"),WON:tr("Gewonnen","Won"),LOST:tr("Verloren","Lost"),VOID:"Void"})[tip.result]||tip.result])row.append(el("td",val));tb.append(row);}table.append(tb);wrap.append(table);practice.append(wrap);}root.append(practice);
  document.body.replaceChildren(root);return true;
 };
 })();
