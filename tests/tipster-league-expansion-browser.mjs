@@ -86,6 +86,25 @@ try{
   await page.selectOption('#bi-tipster-language','de');
   await page.waitForFunction(()=>document.querySelector('#liga optgroup[data-bi-country="Polen"]').label==='Polen');
 
+  // Every configured competition must exist exactly once as its explicit entry or native route.
+  const aliases={'NL-89':['Eerste Divisie','Niederlande · Eerste Divisie'],'PL-106':['Polen · Ekstraklasa'],'SE-113':['Schweden · Allsvenskan'],'SE-114':['Schweden · Superettan'],'NO-103':['Norwegen · Eliteserien'],'AR-128':['Argentinien · Liga Profesional Argentina'],'EN-40':['England · Championship','Championship'],'EN-41':['England · League One']};
+  const auditCatalogue=async gender=>{
+    await page.waitForFunction(({gender,aliases})=>window.BetInsightAdditionalCompetitions.every(r=>{
+      const matches=[...document.querySelector('#liga').options].filter(o=>o.value==='__BI_EXTRA_'+r.key+'__'||(aliases[r.key]||[]).includes(o.value));
+      return matches.length===1&&matches[0].hidden===(r.gender!==gender)&&matches[0].disabled===(r.gender!==gender)&&(r.gender!==gender||!matches[0].parentElement.hidden);
+    }),{gender,aliases});
+    const missing=await page.evaluate(({gender,aliases})=>window.BetInsightAdditionalCompetitions.filter(r=>r.gender===gender).filter(r=>![...document.querySelector('#liga').options].some(o=>(o.value==='__BI_EXTRA_'+r.key+'__'||(aliases[r.key]||[]).includes(o.value))&&!o.hidden&&!o.disabled&&!o.parentElement.hidden)).map(r=>r.key),{gender,aliases});
+    assert.deepEqual(missing,[]);
+  };
+  await auditCatalogue('men');
+  for(const [key,country] of [['RO-283','Rumänien'],['GR-494','Griechenland']]){
+    const opt=page.locator('#liga option[value="__BI_EXTRA_'+key+'__"]');
+    assert.equal(await opt.evaluate(o=>o.parentElement.dataset.biCountry),country);
+    assert.equal(await opt.evaluate(o=>o.hidden||o.disabled||o.parentElement.hidden),false);
+  }
+  // Simulate a late DOM refresh that removes catalog options after initial mount.
+  await page.evaluate(()=>{for(const key of ['RO-283','GR-494'])document.querySelector('#liga option[value="__BI_EXTRA_'+key+'__"]').remove()});
+  await auditCatalogue('men');
   // Gender isolation, provider league-ID mismatch, locale and clean mode switching.
   const womens=page.locator('#liga option[value="__BI_EXTRA_PL-1033__"]');
   const mens=page.locator('#liga option[value="Bundesliga"]');
@@ -93,6 +112,7 @@ try{
   assert.equal(await mens.evaluate(o=>!o.hidden&&!o.disabled),true);
   await page.locator('[data-bi-sport-btn="FussballFrauen"]').click();
   await page.waitForFunction(()=>document.querySelector('#liga option[value="__BI_EXTRA_PL-1033__"]')?.disabled===false);
+  await auditCatalogue('women');
   assert.equal(await mens.evaluate(o=>o.hidden&&o.disabled),true);
   assert.equal(await page.locator('#biManualGameWrap').isVisible(),false);
   await page.selectOption('#bi-tipster-language','en');
@@ -153,6 +173,7 @@ try{
   assert.equal(await page.locator('#saveBtn').isEnabled(),false);
   assert.equal(await womens.evaluate(o=>o.hidden&&o.disabled),true);
   assert.equal(await mens.evaluate(o=>!o.hidden&&!o.disabled),true);
+  await auditCatalogue('men');
   for(const [label,key] of native){
     assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,label),1,label);
     await page.selectOption('#liga',label);
