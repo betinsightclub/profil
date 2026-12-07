@@ -41,7 +41,7 @@ function notice(kind,name,special,sport='football'){
 }
 function fixtureNotice(kind,name){notice(kind,name,true);}
 window.BetInsightFixtureNotice=(kind,name,sport)=>notice(kind,name,false,sport);
-window.BetInsightFixtureTraceStart=(owner='native')=>beginTrace(owner);
+window.BetInsightFixtureTraceStart=(owner='native')=>{beginTrace(owner);traceStep('The Odds API','loading');};
 window.BetInsightFixtureTraceStep=traceStep;
 const openLigaNative=Object.freeze({soccer_germany_bundesliga:'bl1',soccer_germany_bundesliga2:'bl2',soccer_germany_liga3:'bl3'});
 const openLigaCache=new Map();
