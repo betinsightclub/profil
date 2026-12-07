@@ -69,7 +69,7 @@
     [/china|chinese super league/i,'🇨🇳'],
     [/australien|australia|a league/i,'🇦🇺']
   ];
-  const countryFlags={'Deutschland':'🇩🇪','England':'🇬🇧','Spanien':'🇪🇸','Italien':'🇮🇹','Frankreich':'🇫🇷','Portugal':'🇵🇹','Niederlande':'🇳🇱','Brasilien':'🇧🇷','Österreich':'🇦🇹','Schweiz':'🇨🇭','USA':'🇺🇸','Polen':'🇵🇱','Schweden':'🇸🇪','Norwegen':'🇳🇴','Algerien':'🇩🇿','Argentinien':'🇦🇷','Bolivien':'🇧🇴','Europa':'🇪🇺','International':'🌍','Türkei':'🇹🇷','Belgien':'🇧🇪','Griechenland':'🇬🇷'};
+  const countryFlags={'Deutschland':'🇩🇪','England':'🇬🇧','Spanien':'🇪🇸','Italien':'🇮🇹','Frankreich':'🇫🇷','Portugal':'🇵🇹','Niederlande':'🇳🇱','Brasilien':'🇧🇷','Österreich':'🇦🇹','Schweiz':'🇨🇭','USA':'🇺🇸','Polen':'🇵🇱','Schweden':'🇸🇪','Norwegen':'🇳🇴','Algerien':'🇩🇿','Argentinien':'🇦🇷','Bolivien':'🇧🇴','Europa':'🇪🇺','International':'🌍','Türkei':'🇹🇷','Belgien':'🇧🇪','Griechenland':'🇬🇷','Rumänien':'🇷🇴'};
   const stripIcons=v=>clean(v).replace(/^(?:[\p{Regional_Indicator}\p{Extended_Pictographic}\uFE0F\u200D\u{E0020}-\u{E007F}]\s*)+/u,'').trim();
   function explicitCountry(v){
     const m=stripIcons(v).match(/^([^·]+)\s*·/);
