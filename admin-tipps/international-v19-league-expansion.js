@@ -84,20 +84,32 @@ for(const row of additions){
   const key='__BI_EXTRA_'+row.key+'__';
   SPECIAL[key]={kind:(row.id||row.provider==='openligadb')?'api':'manual',leagueId:row.id,label:row.country+' · '+row.name,manualType:row.provider==='openligadb'?(row.sourceKey==='ol-dfbf'?'Pokalspiel':'Ligaspiel'):row.code==='INT'?'Vereins-Freundschaftsspiel':row.code==='EU'?'Qualifikation':'Ligaspiel',manualCompetition:row.country+' · '+row.name+(row.gender==='women'?' · Frauenfußball':''),additional:row,key};
 }
+// Match native routes by explicit, country-specific values, never by translated text or a substring.
+const nativeCatalogueAliases=Object.freeze({
+ 'NL-89':['Eerste Divisie','Niederlande · Eerste Divisie'],
+ 'PL-106':['Polen · Ekstraklasa'],
+ 'SE-113':['Schweden · Allsvenskan'],
+ 'SE-114':['Schweden · Superettan'],
+ 'NO-103':['Norwegen · Eliteserien'],
+ 'AR-128':['Argentinien · Liga Profesional Argentina'],
+ 'EN-40':['England · Championship','Championship'],
+ 'EN-41':['England · League One']
+});
 function extraOptions(l){
-  if(!additions.length||l.dataset.biExtraMounted==='1')return;
-  l.dataset.biExtraMounted='1';
-  const g=document.createElement('optgroup');g.label='Weitere Wettbewerbe · API-Football / manuell';g.dataset.biExtra='1';
-  const existing=[...l.options].map(o=>norm(o.value+' '+o.textContent));
-  const uniqueNative=new Set(['championship','league one','ekstraklasa','allsvenskan','superettan','eliteserien','liga profesional argentina']);
+  if(!additions.length)return;
+  const existing=new Set([...l.options].map(o=>o.value));
+  let g=null;
   for(const row of additions){
-    const n=norm(row.name),country=norm(row.country);
-    // Keep any native odds option; do not replace it with a fixture-only route.
-    const native=existing.some(v=>!v.includes('__bi_')&&(v.includes(country)&&v.includes(n)||uniqueNative.has(n)&&v.includes(n)&&!v.includes("women")));
-    if(native&&row.gender!=='women')continue;
-    const opt=document.createElement('option');opt.value='__BI_EXTRA_'+row.key+'__';opt.dataset.biFootballGender=row.gender;opt.textContent=row.flag+' '+row.country+' · '+row.name+(row.id||row.provider==='openligadb'?'':' (manuell)');g.appendChild(opt);
+    const value='__BI_EXTRA_'+row.key+'__';
+    if(existing.has(value))continue;
+    if(row.gender==='men'&&(nativeCatalogueAliases[row.key]||[]).some(v=>existing.has(v)))continue;
+    const opt=document.createElement('option');opt.value=value;opt.dataset.biFootballGender=row.gender;
+    opt.textContent=row.flag+' '+row.country+' · '+row.name+(row.id||row.provider==='openligadb'?'':' (manuell)');
+    if(row.gender!==(window.__biFootballGender||'men')){opt.hidden=true;opt.disabled=true;opt.dataset.biGenderHidden='1';opt.dataset.biGenderWasDisabled='0';}
+    if(!g){g=document.createElement('optgroup');g.label='Weitere Wettbewerbe';g.dataset.biExtra='1';}
+    g.appendChild(opt);existing.add(value);
   }
-  if(g.children.length)l.appendChild(g);
+  if(g){const selected=l.value;l.appendChild(g);l.value=selected;}
 }
 function extraHeading(on){
   const h=panel?.querySelector('strong');if(h)h.textContent=on?(mode?.additional?.gender==='women'?'Frauenwettbewerbe':'Weitere Fußballwettbewerbe'):'🌍 Nationalmannschaften';
