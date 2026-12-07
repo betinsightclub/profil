@@ -39,7 +39,7 @@ function notice(kind,name,special,sport='football'){
  btn('biFixtureManual',tr('Spiel manuell erfassen','Enter match manually'),()=>{if(special)showManual();else{const b=document.getElementById(sport==='tennis'?'biTennisManualToggle':sport==='basketball'?'biBasketMode':'biManualGameToggle');if(b){if(sport!=='tennis'||document.getElementById('biTennisManualPanel')?.hidden)b.click();b.scrollIntoView({block:'center'});}}},true);
  d.append(h,comp,p,hint,buttons);d.showModal();
 }
-function fixtureNotice(kind,name){notice(kind,name,true);}
+function fixtureNotice(kind,name){if(isUnified()){unifiedSelecting=false;panel.style.display='none';unifiedReset(true);}notice(kind,name,true);}
 window.BetInsightFixtureNotice=(kind,name,sport)=>notice(kind,name,false,sport);
 window.BetInsightFixtureTraceStart=(owner='native')=>{beginTrace(owner);if(owner!=='native'||document.getElementById('liga')?.value)traceStep('The Odds API','loading');};
 window.BetInsightFixtureTraceStep=traceStep;
@@ -115,7 +115,7 @@ function extraOptions(l){
 let unifiedSelecting=false;
 const isUnified=()=>!!mode&&(!!mode.additional||mode.kind==='api');
 function unifiedReset(show){
- const b=document.getElementById('biIntlReset'),host=document.getElementById('leagueStatus');if(!b||!host)return;
+ const b=document.getElementById('biIntlReset'),host=document.getElementById('leagueStatus');if(!b||!host)return;const credit=document.getElementById('biWomenSourceCredit');if(credit){if(show&&credit.parentElement===panel)host.after(credit);else if(!show&&credit.parentElement!==panel)panel.append(credit);}
  if(show){if(b.parentElement===panel?.firstElementChild||b.closest('#biIntlTopPanel'))host.after(b);b.hidden=false;b.style.display='inline-block';b.style.margin='8px 0';}
  else if(panel?.firstElementChild){if(b.parentElement!==panel.firstElementChild)panel.firstElementChild.append(b);b.hidden=false;b.style.display='';b.style.margin='';}
 }
@@ -135,6 +135,7 @@ function syncUnifiedMatch(){
 }
 function bindUnifiedControls(){
  const h=document.getElementById('homeTeam'),a=document.getElementById('awayTeam'),b=document.getElementById('lookupBtn'),m=document.getElementById('biManualGameToggle');
+ if(m&&m.dataset.biUnified!=='1'){m.dataset.biUnified='1';m.addEventListener('click',e=>{if(!isUnified())return;e.preventDefault();e.stopImmediatePropagation();showManual();},true);}
  if(!h||!a||!b||h.dataset.biUnified==='1')return;
  h.dataset.biUnified='1';
  h.addEventListener('change',e=>{if(!isUnified()||!unifiedSelecting)return;e.stopImmediatePropagation();
@@ -145,7 +146,7 @@ function bindUnifiedControls(){
  },true);
  a.addEventListener('change',e=>{if(!isUnified()||!unifiedSelecting)return;e.stopImmediatePropagation();syncUnifiedMatch();},true);
  b.addEventListener('click',e=>{if(!isUnified()||!unifiedSelecting)return;e.preventDefault();e.stopImmediatePropagation();const f=syncUnifiedMatch();if(f){unifiedSelecting=false;useFixture(f);}},true);
- if(m)m.addEventListener('click',e=>{if(!isUnified())return;e.preventDefault();e.stopImmediatePropagation();showManual();},true);
+
 }
 function finishUnified(){
  if(!isUnified())return;unifiedSelecting=false;panel.style.display='none';unifiedReset(true);specialUi(true);traceRender();
@@ -181,18 +182,18 @@ async function loadFreeFixtures(active,year){
   const id=freeFixtureIds[active.leagueId];if(!id)return [];
   try{
     const res=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(7000)});
-    if(!res.ok)return [];
-    const data=await res.json(),rows=Array.isArray(data.events)?data.events:[];
+    if(!res.ok)throw Error('SOURCE_UNAVAILABLE');
+    const data=await res.json();if(data.events!==null&&!Array.isArray(data.events))throw Error('INVALID_SOURCE_RESPONSE');const rows=data.events||[];
     const season=active.additional.calendar?String(year):year+'-'+(year+1);
     return rows.filter(f=>String(f.idLeague)===String(id)&&String(f.strSeason)===season&&f.strStatus==='NS'&&/^\d+$/.test(String(f.idEvent))&&clean(f.strHomeTeam)&&clean(f.strAwayTeam)&&norm(f.strHomeTeam)!==norm(f.strAwayTeam)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ?$/.test(String(f.strTimestamp||'')))
       .map(f=>({provider:'THESPORTSDB',fixture_id:'TSDB-'+f.idEvent,league_id:active.leagueId,league_name:active.label,home_team:clean(f.strHomeTeam),away_team:clean(f.strAwayTeam),status:'NS',date:String(f.strTimestamp).replace(/Z?$/,'Z')}))
       .filter(f=>Date.parse(f.date)>Date.now()&&parts(f.date).date<=berlinDate(100));
-  }catch(e){return []}
+  }catch(e){throw e}
 }
 async function tryFreeFixtures(active,year,request){
   if(!freeFixtureIds[active.leagueId])return false;
   traceStep('TheSportsDB','loading');status(tr('Alternative Spielpläne werden geladen …','Checking alternative fixture source …'));
-  const rows=await loadFreeFixtures(active,year);
+  let rows;try{rows=await loadFreeFixtures(active,year);}catch(e){if(request!==extraRequest||mode!==active)return true;traceStep('TheSportsDB','error');return false;}
   if(request!==extraRequest||mode!==active)return true;
   traceStep('TheSportsDB',rows.length?'found':'empty',rows.length);
   if(!rows.length)return false;
@@ -312,7 +313,7 @@ function season(){return Number(berlinDate().slice(0,4))}
 function parts(iso){const d=new Date(iso),dp=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value])),tp=Object.fromEntries(new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d).map(x=>[x.type,x.value]));return{date:dp.year+'-'+dp.month+'-'+dp.day,time:tp.hour+':'+tp.minute}}
 function display(iso){try{return new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(iso))}catch(e){return iso}}
 function status(msg,type=''){for(const el of [document.getElementById('biIntlStatus'),isUnified()?document.getElementById('leagueStatus'):null]){if(!el)continue;if(el.textContent!==msg)el.textContent=msg;el.style.color=type==='error'?'#ff9da3':type==='ok'?'#7dffb2':'#ffcf75';}}
-function specialUi(on){const unified=on&&isUnified(),m=document.getElementById('biManualGameWrap');if(m)m.style.display=on&&!unified?'none':'';const b=document.getElementById('lookupBtn');if(b)b.style.display=on&&!unified?'none':'';if(!unified)unifiedReset(false);if(on&&!unified){const s=document.getElementById('leagueStatus');if(s){s.textContent='';s.className='status'}}}
+function specialUi(on){const unified=on&&isUnified();if(unified)document.documentElement.dataset.biUnifiedFootball='1';else delete document.documentElement.dataset.biUnifiedFootball;const m=document.getElementById('biManualGameWrap');if(m)m.style.display=on&&!unified?'none':'';const b=document.getElementById('lookupBtn');if(b)b.style.display=on&&!unified?'none':'';if(!unified)unifiedReset(false);if(on&&!unified){const s=document.getElementById('leagueStatus');if(s){s.textContent='';s.className='status'}}}
 function countriesList(){if(document.getElementById('biIntlCountries'))return;const d=document.createElement('datalist');d.id='biIntlCountries';d.innerHTML=countries.map(n=>'<option value="'+n.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></option>').join('');document.body.appendChild(d)}
 function clearTop(){const h=document.getElementById('homeTeam'),a=document.getElementById('awayTeam'),d=document.getElementById('spielDatum'),t=document.getElementById('anpfiff');if(h){h.innerHTML='<option value="">Spiel oben auswählen</option>';h.disabled=true}if(a){a.innerHTML='<option value="">Spiel oben auswählen</option>';a.disabled=true}if(d)d.value='';if(t)t.value='';const c=document.getElementById('confirmedEvent');if(c)c.classList.add('hidden');const mf=document.getElementById('marketFieldset');if(mf)mf.disabled=true}
 
