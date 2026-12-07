@@ -403,8 +403,8 @@
     // Discard late responses after a league change; keep the current selection authoritative.
     const leagueRacePatches=[
       ["async function loadLeagueEvents(){resetAfterLeague();","let biLeagueRequestSequence=0;\n  async function loadLeagueEvents(){const biRequest=++biLeagueRequestSequence;resetAfterLeague();"],
-      ["p_sport_key:sportKey});leagueEvents=Array.isArray(data.events)?data.events:[];","p_sport_key:sportKey});if(biRequest!==biLeagueRequestSequence||clean($('liga').value)!==liga)return;leagueEvents=Array.isArray(data.events)?data.events:[];"],
-      ["}catch(e){setStatus('leagueStatus',e.message||'Liga konnte nicht geladen werden.'","}catch(e){if(biRequest!==biLeagueRequestSequence||clean($('liga').value)!==liga)return;setStatus('leagueStatus',e.message||'Liga konnte nicht geladen werden.'"],
+      ["p_sport_key:sportKey});leagueEvents=Array.isArray(data.events)?data.events:[];","p_sport_key:sportKey});if(biRequest!==biLeagueRequestSequence||clean($('liga').value)!==liga)return;leagueEvents=Array.isArray(data.events)?data.events:[];if(!leagueEvents.length)window.BetInsightFixtureNotice?.('empty',$('liga').selectedOptions[0]?.textContent);"],
+      ["}catch(e){setStatus('leagueStatus',e.message||'Liga konnte nicht geladen werden.'","}catch(e){if(biRequest!==biLeagueRequestSequence||clean($('liga').value)!==liga)return;window.BetInsightFixtureNotice?.('error',$('liga').selectedOptions[0]?.textContent);setStatus('leagueStatus',e.message||'Liga konnte nicht geladen werden.'"],
       ["async function load(){el._event=null;el._events=[];","let biComboLeagueRequestSequence=0;\n    async function load(){const biRequest=++biComboLeagueRequestSequence;el._event=null;el._events=[];"],
       ["p_sport_key:key});el._events=Array.isArray(data.events)?data.events:[];","p_sport_key:key});if(biRequest!==biComboLeagueRequestSequence||clean(liga.value)!==l)return;el._events=Array.isArray(data.events)?data.events:[];"],
       ["}catch(e){home.innerHTML='<option value=\"\">API-Fehler</option>';","}catch(e){if(biRequest!==biComboLeagueRequestSequence||clean(liga.value)!==l)return;home.innerHTML='<option value=\"\">API-Fehler</option>';"]
@@ -418,8 +418,8 @@
       for(const [from,to] of specialCornerPatches)html=html.replace(from,()=>to);
       html=html.replace(/(<select\b[^>]*\bid=(["'])markt\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>open+options+'<option value="Ecken einer Mannschaft" hidden>Ecken einer Mannschaft</option>'+close);
     }else{console.warn('BetInsight special odds: original terminal signature changed; manual mode only');}
-    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261204-women-confirm2"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-coverage-1"><\/script>';
-    const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261203-alert2"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261204-women-confirm2"><\/script>';
+    const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261204-women-confirm2"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-coverage-2"><\/script>';
+    const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261207-coverage-2"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261207-coverage-2"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
     // Canonical competition rows with national flags – display values only.
     const leagueEnhancement='<script src="/assets/league-guide-v1.js?v=20261203-country2"><\/script><script>if(window.BetInsightLeagueGuide)window.BetInsightLeagueGuide.activateDropdowns();<\/script>';
