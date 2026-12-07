@@ -1,0 +1,30 @@
+name: Fixture and dropdown regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-tipps/persistent-select-v1.js'
+      - 'admin-tipps/international-v19-league-expansion.js'
+      - 'admin-tipps/index.html'
+      - 'admin-tipps/laliga2.html'
+      - 'tests/persistent-select-browser.mjs'
+      - 'tests/tipster-league-expansion-browser.mjs'
+      - '.github/workflows/fixture-dropdown-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node --check admin-tipps/international-v19-league-expansion.js
+      - run: node --check admin-tipps/persistent-select-v1.js
+      - run: node tests/persistent-select-browser.mjs
+      - run: node tests/tipster-league-expansion-browser.mjs
