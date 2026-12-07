@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
-const native=[['Bundesliga','soccer_germany_bundesliga'],['Polen · Ekstraklasa','soccer_poland_ekstraklasa'],['Schweden · Allsvenskan','soccer_sweden_allsvenskan'],['Norwegen · Eliteserien','soccer_norway_eliteserien'],['Argentinien · Liga Profesional Argentina','soccer_argentina_primera_division'],['England · Championship','soccer_efl_champ'],['England · League One','soccer_england_league1']];
+const native=[['Griechenland · Super League 1','soccer_greece_super_league'],['Bundesliga','soccer_germany_bundesliga'],['Polen · Ekstraklasa','soccer_poland_ekstraklasa'],['Schweden · Allsvenskan','soccer_sweden_allsvenskan'],['Norwegen · Eliteserien','soccer_norway_eliteserien'],['Argentinien · Liga Profesional Argentina','soccer_argentina_primera_division'],['England · Championship','soccer_efl_champ'],['England · League One','soccer_england_league1']];
 try{
  for(const file of ['index.html','laliga2.html']){
   const page=await browser.newPage();const errors=[],calls=[],publishes=[],notices=[];let forceNativeEmpty=false;
