@@ -18,7 +18,7 @@ const newCardKeys=[
 newCardKeys.forEach(key=>required.add(key));
 
 // Check a high-risk area: every text-bearing element of the tipster cards
-// must declare a locale key, except names of actual people.
+// must declare a locale key, except registered tipster display names.
 const grid=html.match(/<div class="provider-grid">([\s\S]*?)<\/div>\s*<p class="mini-disclaimer"/)?.[1] || "";
 if(!grid)errors.push("Tipster card area not found");
 else{
@@ -26,7 +26,7 @@ else{
  for(const tag of tags){
   const re=new RegExp('<span class="[^"]*\\b'+tag+'\\b[^"]*"([^>]*)>([^<]+)<\\/span>','g');
   for(const m of grid.matchAll(re)){
-   if(["Martin","Frank"].includes(m[2].trim()))continue;
+   if(tag==="pro-name"&&["Martin","Frank","Money of the Line","Oltre il Mercato"].includes(m[2].trim()))continue;
    if(!m[1].includes("data-bi-i18n="))errors.push('Untranslated card label: '+m[2].trim());
   }
  }
