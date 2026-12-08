@@ -1,0 +1,24 @@
+name: Signed handicap browser verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-tipps/index.html'
+      - 'admin-tipps/laliga2.html'
+      - 'tests/tipster-handicap-browser.mjs'
+      - '.github/workflows/tipster-handicap-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tipster-handicap-browser.mjs
