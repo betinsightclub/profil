@@ -764,7 +764,7 @@ function mount(){
       '</div><button id="biTennisApplyManual" type="button" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#a66b13;color:#fff;font-weight:900;cursor:pointer">✓ Manuelles Match übernehmen</button></div>'+
     '</div><div id="biBasketballPanel" hidden></div>';
   anchor.insertAdjacentElement('beforebegin',wrap);
-  const genderStyle=document.createElement('style');genderStyle.textContent='html[data-bi-football-gender="women"] #biManualGameWrap,html[data-bi-football-gender="women"] #lookupBtn{display:none!important}';document.head.appendChild(genderStyle);
+  const genderStyle=document.createElement('style');genderStyle.textContent='html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #biManualGameWrap,html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #lookupBtn{display:none!important}';document.head.appendChild(genderStyle);
   syncFootballGender();
   new MutationObserver(syncFootballGender).observe(document.body,{childList:true,subtree:true});
   if(window.BetInsightBasketball)window.BetInsightBasketball.mount($('biBasketballPanel'));

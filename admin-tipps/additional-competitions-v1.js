@@ -1,5 +1,5 @@
-/* Additional competitions only. API-Football IDs verified 2026-12-03; null = manual entry, never a guessed ID. */
-window.BetInsightAdditionalCompetitions = Object.freeze([
+/* Verified catalogue; null IDs use manual entry. Existing mappings preserved. */
+window.BetInsightAdditionalCompetitions=Object.freeze([
   {
     "key": "NL-89",
     "id": 89,
@@ -7,7 +7,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NL",
     "flag": "🇳🇱",
     "country": "Niederlande",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "RO-283",
@@ -16,7 +17,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "RO",
     "flag": "🇷🇴",
     "country": "Rumänien",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "GR-197",
@@ -25,7 +27,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "GR",
     "flag": "🇬🇷",
     "country": "Griechenland",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "GR-494",
@@ -34,7 +37,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "GR",
     "flag": "🇬🇷",
     "country": "Griechenland",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-106",
@@ -43,7 +47,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-107",
@@ -52,7 +57,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-109",
@@ -61,7 +67,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-780",
@@ -70,7 +77,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-781",
@@ -79,7 +87,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-782",
@@ -88,7 +97,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-783",
@@ -97,7 +107,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-1033",
@@ -106,7 +117,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "women"
   },
   {
     "key": "PL-manual-8",
@@ -115,7 +127,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-manual-9",
@@ -124,7 +137,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "PL-manual-10",
@@ -133,7 +147,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "PL",
     "flag": "🇵🇱",
     "country": "Polen",
-    "calendar": false
+    "calendar": false,
+    "gender": "women"
   },
   {
     "key": "SE-113",
@@ -142,7 +157,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-114",
@@ -151,7 +167,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-563",
@@ -160,7 +177,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-564",
@@ -169,7 +187,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-592",
@@ -178,7 +197,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-593",
@@ -187,7 +207,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-594",
@@ -196,7 +217,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-595",
@@ -205,7 +227,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-596",
@@ -214,7 +237,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-597",
@@ -223,7 +247,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-115",
@@ -232,7 +257,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "SE-549",
@@ -241,7 +267,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "SE-737",
@@ -250,7 +277,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "SE-736",
@@ -259,7 +287,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "SE",
     "flag": "🇸🇪",
     "country": "Schweden",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "NO-103",
@@ -268,7 +297,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-104",
@@ -277,7 +307,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-473",
@@ -286,7 +317,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-474",
@@ -295,7 +327,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-774",
@@ -304,7 +337,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-775",
@@ -313,7 +347,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-776",
@@ -322,7 +357,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-777",
@@ -331,7 +367,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-778",
@@ -340,7 +377,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-779",
@@ -349,7 +387,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-105",
@@ -358,7 +397,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "NO-725",
@@ -367,7 +407,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "NO-915",
@@ -376,7 +417,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "NO",
     "flag": "🇳🇴",
     "country": "Norwegen",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "DZ-186",
@@ -385,7 +427,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "DZ",
     "flag": "🇩🇿",
     "country": "Algerien",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "DZ-187",
@@ -394,7 +437,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "DZ",
     "flag": "🇩🇿",
     "country": "Algerien",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "DZ-516",
@@ -403,7 +447,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "DZ",
     "flag": "🇩🇿",
     "country": "Algerien",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "AR-128",
@@ -412,7 +457,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "AR-129",
@@ -421,7 +467,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "AR-131",
@@ -430,7 +477,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "AR-132",
@@ -439,7 +487,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "AR-134",
@@ -448,7 +497,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "AR-130",
@@ -457,7 +507,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "AR-1067",
@@ -466,7 +517,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "AR",
     "flag": "🇦🇷",
     "country": "Argentinien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "BO-344",
@@ -475,7 +527,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "BO",
     "flag": "🇧🇴",
     "country": "Bolivien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "BO-710",
@@ -484,7 +537,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "BO",
     "flag": "🇧🇴",
     "country": "Bolivien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "BO-964",
@@ -493,7 +547,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "BO",
     "flag": "🇧🇴",
     "country": "Bolivien",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EN-40",
@@ -502,7 +557,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EN",
     "flag": "🏴",
     "country": "England",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "EN-41",
@@ -511,7 +567,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EN",
     "flag": "🏴",
     "country": "England",
-    "calendar": false
+    "calendar": false,
+    "gender": "men"
   },
   {
     "key": "INT-667",
@@ -520,7 +577,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "INT",
     "flag": "🌍",
     "country": "International",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EU-32",
@@ -529,7 +587,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EU-960",
@@ -538,7 +597,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EU-850",
@@ -547,7 +607,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EU-886",
@@ -556,7 +617,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EU-893",
@@ -565,7 +627,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
   },
   {
     "key": "EU-880",
@@ -574,7 +637,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "EU-1083",
@@ -583,7 +647,8 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "women"
   },
   {
     "key": "EU-manual-7",
@@ -592,6 +657,323 @@ window.BetInsightAdditionalCompetitions = Object.freeze([
     "code": "EU",
     "flag": "🇪🇺",
     "country": "Europa",
-    "calendar": true
+    "calendar": true,
+    "gender": "men"
+  },
+  {
+    "key": "PL-women-manual-1",
+    "id": null,
+    "name": "I Liga Frauen",
+    "code": "PL",
+    "flag": "🇵🇱",
+    "country": "Polen",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "INT-women-manual",
+    "id": null,
+    "name": "Weitere Frauenwettbewerbe",
+    "code": "INT",
+    "flag": "🌍",
+    "country": "International",
+    "calendar": true,
+    "gender": "women"
+  },
+  {
+    "key": "DE-women-ffb1",
+    "id": null,
+    "provider": "openligadb",
+    "sourceKey": "ol-ffb1",
+    "name": "Frauen-Bundesliga",
+    "code": "DE",
+    "flag": "🇩🇪",
+    "country": "Deutschland",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "DE-women-dfbf",
+    "id": null,
+    "provider": "openligadb",
+    "sourceKey": "ol-dfbf",
+    "name": "DFB-Pokal Frauen",
+    "code": "DE",
+    "flag": "🇩🇪",
+    "country": "Deutschland",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "EU-women-WCL",
+    "id": null,
+    "provider": "openligadb",
+    "sourceKey": "ol-WCL",
+    "name": "UEFA Women’s Champions League",
+    "code": "EU",
+    "flag": "🇪🇺",
+    "country": "Europa",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "GR-199",
+    "id": 199,
+    "name": "Griechischer Pokal",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-576",
+    "id": 576,
+    "name": "Gamma Ethniki – Gruppe 1",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-577",
+    "id": 577,
+    "name": "Gamma Ethniki – Gruppe 2",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-578",
+    "id": 578,
+    "name": "Gamma Ethniki – Gruppe 3",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-579",
+    "id": 579,
+    "name": "Gamma Ethniki – Gruppe 4",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-580",
+    "id": 580,
+    "name": "Gamma Ethniki – Gruppe 5",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-581",
+    "id": 581,
+    "name": "Gamma Ethniki – Gruppe 6",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-582",
+    "id": 582,
+    "name": "Gamma Ethniki – Gruppe 7",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-583",
+    "id": 583,
+    "name": "Gamma Ethniki – Gruppe 8",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-693",
+    "id": 693,
+    "name": "Gamma Ethniki – Gruppe 9",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-694",
+    "id": 694,
+    "name": "Gamma Ethniki – Gruppe 10",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "GR-manual-11",
+    "id": null,
+    "name": "A Ethniki Frauen (1. Liga)",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "GR-manual-12",
+    "id": null,
+    "name": "B Ethniki Frauen (2. Liga)",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "GR-manual-13",
+    "id": null,
+    "name": "Gamma Ethniki Frauen (3. Liga)",
+    "code": "GR",
+    "flag": "🇬🇷",
+    "country": "Griechenland",
+    "calendar": false,
+    "gender": "women"
+  },
+  {
+    "key": "RO-284",
+    "id": 284,
+    "name": "Liga II",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-285",
+    "id": 285,
+    "name": "Cupa României",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-555",
+    "id": 555,
+    "name": "Supercupa",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-784",
+    "id": 784,
+    "name": "Liga III – Serie 1",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-785",
+    "id": 785,
+    "name": "Liga III – Serie 2",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-786",
+    "id": 786,
+    "name": "Liga III – Serie 3",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-787",
+    "id": 787,
+    "name": "Liga III – Serie 4",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-788",
+    "id": 788,
+    "name": "Liga III – Serie 5",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-789",
+    "id": 789,
+    "name": "Liga III – Serie 6",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-790",
+    "id": 790,
+    "name": "Liga III – Serie 7",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-791",
+    "id": 791,
+    "name": "Liga III – Serie 8",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "men"
+  },
+  {
+    "key": "RO-728",
+    "id": 728,
+    "name": "Liga 1 Feminin",
+    "code": "RO",
+    "flag": "🇷🇴",
+    "country": "Rumänien",
+    "calendar": false,
+    "gender": "women"
   }
-].concat([{key:'PL-women-manual-1',id:null,name:'I Liga Frauen',code:'PL',flag:'🇵🇱',country:'Polen',calendar:false},{key:'INT-women-manual',id:null,name:'Weitere Frauenwettbewerbe',code:'INT',flag:'🌍',country:'International',calendar:true},{key:'DE-women-ffb1',id:null,provider:'openligadb',sourceKey:'ol-ffb1',name:'Frauen-Bundesliga',code:'DE',flag:'🇩🇪',country:'Deutschland',calendar:false},{key:'DE-women-dfbf',id:null,provider:'openligadb',sourceKey:'ol-dfbf',name:'DFB-Pokal Frauen',code:'DE',flag:'🇩🇪',country:'Deutschland',calendar:false},{key:'EU-women-WCL',id:null,provider:'openligadb',sourceKey:'ol-WCL',name:'UEFA Women’s Champions League',code:'EU',flag:'🇪🇺',country:'Europa',calendar:false}]).map(row=>Object.freeze({...row,gender:['PL-1033','PL-manual-10','PL-women-manual-1','SE-549','SE-737','SE-736','NO-725','NO-915','EU-880','EU-1083','INT-women-manual','DE-women-ffb1','DE-women-dfbf','EU-women-WCL'].includes(row.key)?'women':'men'})));
+].map(row=>Object.freeze(row)));
