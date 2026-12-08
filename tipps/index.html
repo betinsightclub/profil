@@ -294,6 +294,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 .bi-book-more .bi-book-chips{max-height:150px;overflow:auto;margin-top:6px}
 .bi-book-overview{color:inherit;text-decoration:underline;width:max-content}
 </style>
+<script src="../assets/bookmaker-partner-catalog-v1.js?v=20261208-1"></script>
 </head>
 <body>
 <main>
@@ -630,7 +631,7 @@ function betTypeLabel(r){
    Missing metadata retains the legacy general-market notice.
    No provider is inferred from the reference odds or partner inventory. */
 // Existing partner destinations copied from anbieter-auswahl/index.html; never infer permission from this catalog.
-const BI_BOOK_PARTNER_LINKS=Object.freeze({"betfury":"https://betfury.ai/?r=BETINSIGHT","trustdice":"https://trustdice.win/faucet?ref=betinsight0410","stake":"https://stake.com/?c=betinsightclub"});
+// Partner destination lookup is centralized in assets/bookmaker-partner-catalog-v1.js.
 function bookmakerAccessModel(row){
  const m=row&&row.bookmaker_access;
  if(m==null||m.mode==="unrestricted")return {mode:"standard",providers:[]};
@@ -666,7 +667,7 @@ function appendBookmakerAccess(card,row){
    block.appendChild(ele("strong","",copy[crypto?3:2]+" ("+items.length+")"));
    const chips=ele("div","bi-book-chips");block.appendChild(chips);
    const append=(p,target)=>{
-    const link=p.crypto&&p.linkAllowed&&Object.prototype.hasOwnProperty.call(BI_BOOK_PARTNER_LINKS,p.id)?BI_BOOK_PARTNER_LINKS[p.id]:null;
+    const link=p.crypto&&p.linkAllowed?window.BetInsightPartnerCatalog?.destination(p.id)||null:null;
     const node=ele(link?"a":"span","bi-book-chip",p.name);
     if(link){node.href=link;node.target="_blank";node.rel="sponsored noopener noreferrer";}
     target.appendChild(node);
