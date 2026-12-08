@@ -192,7 +192,7 @@
     return [];
   };
   const fieldByData=(card,names)=>{
-    for(const n of names){const el=card.querySelector('[data-field="'+n+'"]');if(el)return el;}
+    for(const n of names){const el=card.querySelector('[data-c="'+n+'"]')||card.querySelector('[data-field="'+n+'"]');if(el)return el;}
     return null;
   };
   const fieldByLabel=(card,re)=>{
@@ -200,7 +200,7 @@
     const lab=labels.find(x=>re.test(clean(x.textContent)));
     if(!lab)return null;
     if(lab.htmlFor){try{const el=card.querySelector('#'+CSS.escape(lab.htmlFor));if(el)return el;}catch(e){}}
-    return lab.parentElement&&lab.parentElement.querySelector('input,select,textarea');
+    return lab.parentElement&&lab.parentElement.querySelector('input:not([data-bi-selection-helper]):not([data-bi-market-helper]),select:not([data-bi-selection-helper]):not([data-bi-market-helper]),textarea');
   };
   const getField=(card,names,re)=>fieldByData(card,names)||fieldByLabel(card,re);
   const parseTeams=(card)=>{
@@ -234,19 +234,51 @@
   }
 
   function refreshSelection(card){
-    let market=originalMarket(card),tip=originalTip(card);if(!market||!tip)return;
-    const mh=card.querySelector('[data-bi-market-helper="1"]');const marketValue=clean(mh?mh.value:market.value);
-    const teams=parseTeams(card);const options=simpleOptions(marketValue,teams.home,teams.away);
+    const market=originalMarket(card),tip=originalTip(card);
+    if(!market||!tip)return;
+    const mh=card.querySelector('[data-bi-market-helper="1"]');
+    const marketValue=clean(mh?mh.value:market.value);
+    const teams=parseTeams(card),options=simpleOptions(marketValue,teams.home,teams.away);
+    const context=JSON.stringify([marketValue,teams.home,teams.away]);
+    const changed=card.dataset.biSelectionContext!==undefined&&card.dataset.biSelectionContext!==context;
+    card.dataset.biSelectionContext=context;
     let helper=card.querySelector('[data-bi-selection-helper="1"]');
-    if(!options.length){if(helper)helper.remove();tip.style.display='';return;}
-    if(!helper){helper=document.createElement('select');helper.setAttribute('data-bi-selection-helper','1');helper.style.width='100%';helper.style.minHeight='49px';helper.style.padding='12px 13px';helper.style.borderRadius='11px';helper.style.border='1px solid rgba(0,218,255,.34)';helper.style.background='#061d2a';helper.style.color='#fff';tip.parentNode.insertBefore(helper,tip);helper.addEventListener('change',()=>{tip.value=helper.value;tip.dispatchEvent(new Event('input',{bubbles:true}));tip.dispatchEvent(new Event('change',{bubbles:true}));});}
-    const old=clean(tip.value),signature=JSON.stringify(options);if(helper.dataset.biOptions!==signature){helper.dataset.biOptions=signature;helper.innerHTML='<option value="">Bitte auswählen</option>'+options.map(x=>'<option value="'+String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');}
-    if(options.includes(old))helper.value=old;else if(options.length===1){helper.value=options[0];if(tip.value!==options[0]){tip.value=options[0];tip.dispatchEvent(new Event('input',{bubbles:true}));}}else helper.value='';
+    const previous=clean(tip.value);
+    if(changed)tip.value='';
+    if(!options.length){
+      if(helper)helper.remove();
+      tip.style.display='';
+      if(previous!==tip.value)tip.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
+    if(!helper){
+      helper=document.createElement('select');helper.setAttribute('data-bi-selection-helper','1');
+      helper.setAttribute('aria-label','Tipp / Auswahl');
+      helper.style.width='100%';helper.style.minHeight='49px';helper.style.padding='12px 13px';helper.style.borderRadius='11px';helper.style.border='1px solid rgba(0,218,255,.34)';helper.style.background='#061d2a';helper.style.color='#fff';
+      tip.parentNode.insertBefore(helper,tip);
+      helper.addEventListener('change',()=>{
+        tip.value=helper.value;
+        tip.dispatchEvent(new Event('input',{bubbles:true}));
+        tip.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+    }
+    // The canonical input is always [data-c="tipp"]; never hide the visible helper.
+    helper.hidden=false;helper.style.display='';
+    const signature=JSON.stringify(options);
+    if(helper.dataset.biOptions!==signature){
+      helper.dataset.biOptions=signature;
+      helper.replaceChildren(new Option('Bitte auswählen',''),...options.map(value=>new Option(value,value)));
+    }
+    const current=clean(tip.value);
+    if(options.includes(current)){helper.value=current;}
+    else if(options.length===1){helper.value=options[0];tip.value=options[0];}
+    else{helper.value='';tip.value='';}
     tip.style.display='none';
+    if(previous!==tip.value)tip.dispatchEvent(new Event('input',{bubbles:true}));
   }
 
   function comboCards(){
-    let cards=[...document.querySelectorAll('[data-combo-leg],.combo-leg,[class*="combo-leg"]')];
+    let cards=[...document.querySelectorAll('[data-combo-leg],.combo-leg')];
     if(cards.length)return [...new Set(cards)];
     const candidates=[...document.querySelectorAll('div,section,fieldset')].filter(el=>{const t=clean(el.firstElementChild&&el.firstElementChild.textContent);return /^Auswahl\\s+\\d+/i.test(t)&&el.querySelectorAll('label').length>=3;});
     return candidates.filter((el,i,a)=>!a.some(other=>other!==el&&el.contains(other)));
