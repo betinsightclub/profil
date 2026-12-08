@@ -285,6 +285,14 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 .weekly-compact .weekly-guarantee-note{font-size:10px;line-height:1.35}
 .weekly-compact .demo-feedback:empty{display:none}
 @media(max-width:750px){.weekly-compact .demo-row{font-size:11px}.weekly-compact .demo-row strong{font-size:11px}}
+
+.bi-book-access{margin:12px 0;padding:10px 12px;border:1px solid #285567;border-radius:9px;display:grid;gap:7px;font-size:12px;line-height:1.45}
+.bi-book-access small{color:inherit;opacity:.8}
+.bi-book-chips{display:flex;flex-wrap:wrap;gap:5px}
+.bi-book-chip{border:1px solid #467383;border-radius:6px;padding:3px 7px;overflow-wrap:anywhere}
+.bi-book-more summary{cursor:pointer}
+.bi-book-more .bi-book-chips{max-height:150px;overflow:auto;margin-top:6px}
+.bi-book-overview{color:inherit;text-decoration:underline;width:max-content}
 </style>
 </head>
 <body>
@@ -617,6 +625,57 @@ function betTypeLabel(r){
  if(kind==="EINZEL")return tr("singleBet","⚽ EINZELWETTE");
  return "";
 }
+
+/* Bookmaker compatibility: public, country-filtered metadata only.
+   Missing metadata retains the legacy general-market notice.
+   No provider is inferred from the reference odds or partner inventory. */
+function bookmakerAccessModel(row){
+ const m=row&&row.bookmaker_access;
+ if(m==null||m.mode==="unrestricted")return {mode:"standard",providers:[]};
+ if(typeof m!=="object"||m.mode!=="restricted"||m.country_verified!==true||!Array.isArray(m.providers))return {mode:"unknown",providers:[]};
+ const seen=new Set(), providers=[];
+ for(const p of m.providers){
+  if(!p||p.compatibility_verified!==true||p.country_allowed!==true)continue;
+  const name=str(p.name),id=str(p.id).toLowerCase();
+  if(!name||!id||seen.has(id))continue;
+  seen.add(id);providers.push({name,id,crypto:p.crypto===true});
+ }
+ return {mode:providers.length?"restricted":"unknown",providers};
+}
+function bookmakerAccessCopy(){
+ const lang=currentLocale().split("-")[0];
+ const copies={
+ de:["Buchmacher frei wählbar*","*Sofern der entsprechende Wettmarkt angeboten wird.","Bestätigte kompatible Buchmacher","Kompatible Kryptobuchmacher","Weitere anzeigen","Weniger anzeigen","Kein kompatibler Buchmacher für dein Land bestätigt.","Dieser Tipp erfordert besondere Wettbedingungen. Prüfe vor der Freischaltung, ob du einen der angegebenen Buchmacher und die benötigten Wettmärkte nutzen kannst.","Buchmacherübersicht"],
+ en:["Free choice of bookmaker*","*Subject to availability of the relevant market.","Confirmed compatible bookmakers","Compatible crypto bookmakers","Show more","Show less","No compatible bookmaker confirmed for your country.","This prediction requires special betting conditions. Before unlocking, check that you can use a listed bookmaker and the required markets.","Bookmaker overview"],
+ es:["Casa de apuestas de libre elección*","*Sujeto a la disponibilidad del mercado.","Casas de apuestas compatibles confirmadas","Casas de apuestas cripto compatibles","Ver más","Ver menos","No hay operadores compatibles confirmados para tu país.","Este pronóstico requiere condiciones especiales. Antes de desbloquearlo, comprueba que puedes usar un operador indicado y los mercados requeridos.","Lista de operadores"],
+ pt:["Casa de apostas à sua escolha*","*Sujeito à disponibilidade do mercado.","Casas de apostas compatíveis confirmadas","Casas de apostas cripto compatíveis","Ver mais","Ver menos","Nenhuma casa compatível confirmada para o seu país.","Este palpite exige condições especiais. Antes de desbloquear, confirme que pode usar uma das casas indicadas e os mercados necessários.","Lista de operadores"],
+ it:["Bookmaker a libera scelta*","*Se il mercato è disponibile.","Bookmaker compatibili confermati","Bookmaker crypto compatibili","Mostra altri","Mostra meno","Nessun bookmaker compatibile confermato per il tuo paese.","Il pronostico richiede condizioni speciali. Prima di sbloccarlo, verifica la disponibilità del bookmaker e dei mercati richiesti.","Elenco bookmaker"],
+ fr:["Bookmaker au choix*","*Sous réserve de disponibilité du marché.","Bookmakers compatibles confirmés","Bookmakers crypto compatibles","Afficher plus","Afficher moins","Aucun bookmaker compatible confirmé pour votre pays.","Ce pronostic exige des conditions particulières. Avant de le débloquer, vérifiez que vous pouvez utiliser un bookmaker indiqué et les marchés requis.","Liste des bookmakers"],
+ nl:["Vrije keuze van bookmaker*","*Mits de betreffende markt beschikbaar is.","Bevestigde compatibele bookmakers","Compatibele cryptobookmakers","Meer tonen","Minder tonen","Geen compatibele bookmaker bevestigd voor je land.","Deze tip vereist bijzondere voorwaarden. Controleer vóór het ontgrendelen of je een genoemde bookmaker en de vereiste markten kunt gebruiken.","Bookmakeroverzicht"]
+ };return copies[lang]||copies.en;
+}
+function appendBookmakerAccess(card,row){
+ const model=bookmakerAccessModel(row),copy=bookmakerAccessCopy(),block=ele("section","bi-book-access");
+ if(model.mode==="standard"){block.appendChild(ele("strong","",copy[0]));block.appendChild(ele("small","",copy[1]));}
+ else if(model.mode==="unknown"){block.appendChild(ele("strong","",copy[6]));}
+ else {
+  for(const crypto of [false,true]){
+   const items=model.providers.filter(p=>p.crypto===crypto);if(!items.length)continue;
+   block.appendChild(ele("strong","",copy[crypto?3:2]+" ("+items.length+")"));
+   const chips=ele("div","bi-book-chips");block.appendChild(chips);
+   const append=(p)=>{chips.appendChild(ele("span","bi-book-chip",p.name));};
+   items.slice(0,3).forEach(append);
+   if(items.length>3){
+    const more=ele("details","bi-book-more"),summary=ele("summary","",copy[4]+" (+"+(items.length-3)+")"),extra=ele("div","bi-book-chips");
+    items.slice(3).forEach(p=>extra.appendChild(ele("span","bi-book-chip",p.name)));
+    more.append(summary,extra);more.addEventListener("toggle",()=>{summary.textContent=more.open?copy[5]:copy[4]+" (+"+(items.length-3)+")";});block.appendChild(more);
+   }
+  }
+  const link=ele("a","bi-book-overview",copy[8]);link.href="../anbieter/";block.appendChild(link);
+ }
+ card.appendChild(block);return model;
+}
+
 function newCard(r){
  var isTraining=training(r),c=ele("article","tip"+(isTraining?" training-tip":"")),meta=ele("div","meta");
  meta.appendChild(ele("span","pill",isTraining?"🎓 SCHULUNGSTIPP":"🔒 ANALYSE"));
@@ -669,10 +728,12 @@ function newCard(r){
   });
   c.appendChild(list);
  }
+ var accessModel=appendBookmakerAccess(c,r);
  var bottom=ele("div","card-bottom"),units=str(r.preis_units),price=units+" "+(numeric(r.preis_units)===1?"Unit":"Units");
  bottom.appendChild(ele("span","pill",tr("price","Preis: ")+price));
  var button=ele("button","small-button",tr("unlockAction","🔓 Tipp für {{price}} freischalten",{price:price}));
  button.type="button";
+ if(accessModel.mode==="unknown"){button.disabled=true;button.title=bookmakerAccessCopy()[6];}
  if(state.hasAccess&&!state.unlocksVerified){button.disabled=true;button.textContent=tr("unlockChecking","⏳ Freischaltungen werden geprüft");}
  if(isTraining){
   var actions=ele("div","training-unlock-actions");
@@ -684,7 +745,7 @@ function newCard(r){
  var feedback=ele("p","demo-feedback","");
  feedback.setAttribute("aria-live","polite");
  c.appendChild(feedback);
- button.addEventListener("click",function(){unlockTip(r,button,feedback)});
+ button.addEventListener("click",function(){if(accessModel.mode==="unknown")return;if(accessModel.mode==="restricted"&&!window.confirm(bookmakerAccessCopy()[7]+"\n\n"+accessModel.providers.map(p=>p.name).join(", ")))return;unlockTip(r,button,feedback)});
  return c;
 }
 async function unlockTip(tip,button,feedback){
