@@ -2892,6 +2892,16 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             </div>
             <a class="button button-primary button-small" href="../../admin-tipps/?mode=historisch">Historischen Tipp erfassen</a>
           </div>
+          <div id="masterResultFilters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0">
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultTipster">Tippgeber</label><select id="masterResultTipster"><option value="">Alle Tippgeber</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultSource">Quelle</label><select id="masterResultSource"><option value="">Alle Quellen</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultStatus">Ergebnis / Bewertung</label><select id="masterResultStatus"><option value="">Alle</option><option value="PENDING">Noch nicht bewertet</option><option value="OFFEN">Offen</option><option value="GEWONNEN">Gewonnen</option><option value="VERLOREN">Verloren</option><option value="VOID">Void</option><option value="ABGESAGT">Abgesagt</option><option value="CONFIRMED">Bestätigt</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultProof">Nachweis</label><select id="masterResultProof"><option value="">Alle</option><option value="MISSING">Nachweis fehlt</option><option value="PRESENT">Nachweis vorhanden</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultSort">Sortierung</label><select id="masterResultSort"><option value="NEWEST">Neueste zuerst</option><option value="OLDEST">Älteste zuerst</option><option value="PENDING">Unbewertete zuerst</option></select></div>
+            <div class="field" style="flex:2 1 200px;min-width:0"><label for="masterResultSearch">Suche</label><input id="masterResultSearch" type="search" placeholder="Spiel, Tipp oder Tipp-ID" autocomplete="off"></div>
+            <button id="masterResultReset" class="button button-small button-neutral" type="button">Filter zurücksetzen</button>
+            <span id="masterResultCount" class="muted" aria-live="polite" style="flex:1 1 100%"></span>
+          </div>
           <div class="table-wrap">
             <table aria-label="Tipp-Ergebnisse im Masterbereich">
               <thead>
@@ -4977,20 +4987,102 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       return s === "GEWONNEN" ? "Gewonnen" : s === "VERLOREN" ? "Verloren" : s === "VOID" ? "Void" : s === "ABGESAGT" ? "Abgesagt" : "Offen";
     }
 
+    function masterResultTipsterKey(item) {
+      return normalizeText(firstDefined(item, ["admin_id", "tippgeber_id"], "")) || "UNKNOWN";
+    }
+
+    function masterResultTipsterName(item) {
+      return normalizeText(firstDefined(item, ["admin_name", "tippgeber_name", "tippgeber", "ersteller"], "")) || masterResultTipsterKey(item);
+    }
+
+    function masterResultSourceKey(item) {
+      return normalizeText(firstDefined(item, ["tipp_quelle", "tip_source"], "")).toUpperCase() || "BESTAND";
+    }
+
+    function masterResultSourceLabel(source) {
+      return ({ BETINSIGHT_REDAKTION: "BetInsight Redaktion", BETINSIGHT_KI: "BetInsight KI", BETINSIGHT_WOCHEN_SPEZIAL: "BetInsight Wochen-Spezial", TIPPGEBER: "Tippgeber", BESTAND: "BetInsight Bestand" })[source] || source;
+    }
+
+    function masterResultDate(item) {
+      for (const field of ["veroeffentlicht_am", "published_at", "erstellt_am", "created_at", "spiel_datum", "event_at"]) {
+        const value = normalizeText(item[field]);
+        if (!value) continue;
+        const german = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+        const time = Date.parse(german ? german[3] + "-" + german[2] + "-" + german[1] + "T00:00:00Z" : value);
+        if (Number.isFinite(time)) return time;
+      }
+      const id = normalizeText(firstDefined(item, ["tipp_id", "tip_id"], ""));
+      const match = id.match(/^BI-(\d{4})(\d{2})(\d{2})-/);
+      return match ? Date.parse(match[1] + "-" + match[2] + "-" + match[3] + "T00:00:00Z") || 0 : 0;
+    }
+
+    function masterResultPending(item) {
+      return canonicalTipResultStatus(firstDefined(item, ["ergebnis_status", "result_status"], "OFFEN")) === "OFFEN" ||
+        !["BESTAETIGT", "BESTÄTIGT", "CONFIRMED"].includes(normalizeText(firstDefined(item, ["bestaetigungsstatus", "review_status"], "OFFEN")).toUpperCase());
+    }
+
+    function masterResultView(items, filters) {
+      const needle = filters.search.trim().toLocaleLowerCase("de");
+      return items.filter(function (item) {
+        if (filters.tipster && masterResultTipsterKey(item) !== filters.tipster) return false;
+        if (filters.source && masterResultSourceKey(item) !== filters.source) return false;
+        const status = canonicalTipResultStatus(firstDefined(item, ["ergebnis_status", "result_status"], "OFFEN"));
+        if (filters.status === "PENDING" ? !masterResultPending(item) : filters.status === "CONFIRMED" ? masterResultPending(item) : filters.status && status !== filters.status) return false;
+        const proof = Boolean(normalizeText(firstDefined(item, ["screenshot_url", "proof_url"], "")));
+        if (filters.proof === "MISSING" && proof || filters.proof === "PRESENT" && !proof) return false;
+        if (needle && ![item.spiel, item.event, item.tipp, item.selection, item.markt, item.market, item.tipp_id, item.tip_id, masterResultTipsterName(item)].join(" ").toLocaleLowerCase("de").includes(needle)) return false;
+        return true;
+      }).sort(function (a, b) {
+        if (filters.sort === "PENDING") {
+          const difference = Number(masterResultPending(b)) - Number(masterResultPending(a));
+          if (difference) return difference;
+        }
+        const difference = masterResultDate(b) - masterResultDate(a);
+        if (difference) return filters.sort === "OLDEST" ? -difference : difference;
+        return normalizeText(firstDefined(b, ["tipp_id", "tip_id"], "")).localeCompare(normalizeText(firstDefined(a, ["tipp_id", "tip_id"], "")), "de", { numeric: true, sensitivity: "base" });
+      });
+    }
+
+    function refreshMasterResultOptions(id, entries, defaultLabel) {
+      const select = document.getElementById(id);
+      const previous = select.value;
+      select.replaceChildren(new Option(defaultLabel, ""));
+      Array.from(entries.entries()).sort(function (a,b) { return a[1].localeCompare(b[1], "de"); }).forEach(function (entry) {
+        select.add(new Option(entry[1], entry[0]));
+      });
+      if (entries.has(previous)) select.value = previous;
+    }
+
     function renderMasterResults(items) {
       latestTipResults = (Array.isArray(items) ? items.slice() : []).filter(function (item) {
         return normalizeText(firstDefined(item, ["listen_status", "list_status"], "AKTIV")).toUpperCase() !== "ARCHIVIERT";
-      }).sort(function (a, b) {
-        const tipIdA = normalizeText(firstDefined(a, ["tipp_id", "tip_id"], ""));
-        const tipIdB = normalizeText(firstDefined(b, ["tipp_id", "tip_id"], ""));
-        return tipIdB.localeCompare(tipIdA, "de", { numeric: true, sensitivity: "base" });
       });
-      if (!latestTipResults.length) {
-        masterResultsTableBody.innerHTML = '<tr><td colspan="10"><div class="empty-state">Noch keine Ergebnisdaten über Make geliefert.</div></td></tr>';
+      const tipsters = new Map(), sources = new Map();
+      latestTipResults.forEach(function (item) {
+        const key = masterResultTipsterKey(item);
+        if (!tipsters.has(key)) tipsters.set(key, key === "ADM-001" ? "BetInsight (ADM-001)" : masterResultTipsterName(item) + " (" + key + ")");
+        const source = masterResultSourceKey(item);
+        sources.set(source, masterResultSourceLabel(source));
+      });
+      refreshMasterResultOptions("masterResultTipster", tipsters, "Alle Tippgeber");
+      refreshMasterResultOptions("masterResultSource", sources, "Alle Quellen");
+      renderFilteredMasterResults();
+    }
+
+    function renderFilteredMasterResults() {
+      const value = id => document.getElementById(id).value;
+      const visibleResults = masterResultView(latestTipResults, {
+        tipster: value("masterResultTipster"), source: value("masterResultSource"),
+        status: value("masterResultStatus"), proof: value("masterResultProof"),
+        sort: value("masterResultSort"), search: value("masterResultSearch")
+      });
+      document.getElementById("masterResultCount").textContent = visibleResults.length + " / " + latestTipResults.length + " · " + visibleResults.filter(masterResultPending).length + " offen / unbestätigt";
+      if (!visibleResults.length) {
+        masterResultsTableBody.innerHTML = '<tr><td colspan="10"><div class="empty-state">' + (latestTipResults.length ? "Keine Tipps entsprechen den Filtern." : "Noch keine Ergebnisdaten geladen.") + '</div></td></tr>';
         return;
       }
 
-      masterResultsTableBody.innerHTML = latestTipResults.map(function (item) {
+      masterResultsTableBody.innerHTML = visibleResults.map(function (item) {
         const resultId = normalizeText(firstDefined(item, ["ergebnis_id", "result_id"]));
         const tipId = normalizeText(firstDefined(item, ["tipp_id", "tip_id"]));
         const screenshot = normalizeText(firstDefined(item, ["screenshot_url", "proof_url"]));
@@ -5001,6 +5093,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         const sourceLabel = tipSource === "BETINSIGHT_REDAKTION" ? "BetInsight Redaktion"
           : tipSource === "BETINSIGHT_KI" ? "BetInsight KI"
           : tipSource === "TIPPGEBER" ? "Tippgeber"
+          : tipSource === "BETINSIGHT_WOCHEN_SPEZIAL" ? "BetInsight Wochen-Spezial"
           : tipSource.includes("TEST") ? "Test · nicht öffentlich"
           : "BetInsight Bestand";
         const isTest = tipSource.includes("TEST");
@@ -5012,7 +5105,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
           return '<button class="button button-small result-status-button ' + cls + (selectedStatus === status ? ' selected' : '') + '" type="button" data-tip-id="' + escapeHtml(tipId) + '" data-status="' + status + '" ' + (tipId ? '' : 'disabled') + '>' + text + '</button>';
         };
         return `<tr>
-          <td><strong>${escapeHtml(sourceLabel)}</strong><div class="route-hint">${escapeHtml(firstDefined(item, ["admin_name", "tippgeber_name"], "–"))} · ${escapeHtml(firstDefined(item, ["admin_id", "tippgeber_id"], "–"))}</div></td>
+          <td><strong>${escapeHtml(sourceLabel)}</strong><div class="route-hint">${escapeHtml(masterResultTipsterName(item))} · ${escapeHtml(firstDefined(item, ["admin_id", "tippgeber_id"], "–"))}</div></td>
           <td><strong>${escapeHtml(firstDefined(item, ["spiel", "event"], "–"))}</strong><div class="route-hint">${escapeHtml(tipId)}</div></td>
           <td><strong>${escapeHtml(firstDefined(item, ["tipp", "selection"], "–"))}</strong><div class="route-hint">${escapeHtml(firstDefined(item, ["markt", "market"], "–"))}</div></td>
           <td>${escapeHtml(firstDefined(item, ["quote", "odds"], "–"))}</td>
@@ -5045,7 +5138,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const status = canonicalTipResultStatus(button.dataset.status || "OFFEN");
       if (!tipId) return;
       pendingResultSelections.set(tipId, status);
-      renderMasterResults(latestTipResults);
+      renderFilteredMasterResults();
     }
 
     async function confirmTipResult(button) {
@@ -6054,6 +6147,15 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       if (button) saveTipsterCard(card, button);
     });
 
+    ["masterResultTipster","masterResultSource","masterResultStatus","masterResultProof","masterResultSort"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", renderFilteredMasterResults);
+    });
+    document.getElementById("masterResultSearch").addEventListener("input", renderFilteredMasterResults);
+    document.getElementById("masterResultReset").addEventListener("click", function () {
+      ["masterResultTipster","masterResultSource","masterResultStatus","masterResultProof","masterResultSearch"].forEach(function (id) { document.getElementById(id).value = ""; });
+      document.getElementById("masterResultSort").value = "NEWEST";
+      renderFilteredMasterResults();
+    });
     masterResultsTableBody.addEventListener("click", function (event) {
       const statusButton = event.target.closest(".result-status-button");
       if (statusButton) { chooseTipResultStatus(statusButton); return; }
