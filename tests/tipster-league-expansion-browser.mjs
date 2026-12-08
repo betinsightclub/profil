@@ -157,6 +157,41 @@ try{
   await leg.locator('[data-c="home"] option[value="Mock Home"]').waitFor({state:'attached'});
   await leg.locator('[data-c="home"]').selectOption('Mock Home');await leg.locator('[data-c="away"]').selectOption('Mock Away');
   assert.equal(calls.at(-1),'soccer_poland_ekstraklasa');
+  // Test actual visible combo fields and their canonical values after DOM updates.
+  const first=page.locator('#comboLegs [data-combo-leg]').nth(0);
+  const select=first.locator('[data-bi-combo-choice]');
+  await first.locator('[data-c="markt"]').selectOption('1X2');
+  await select.waitFor({state:'visible'});
+  assert.deepEqual(await select.locator('option').allTextContents(),['Bitte auswählen','Mock Home gewinnt','Unentschieden','Mock Away gewinnt']);
+  await select.selectOption('Mock Home gewinnt');
+  assert.equal(await first.locator('[data-c="tipp"]').inputValue(),'Mock Home gewinnt');
+  await first.locator('[data-c="quote"]').fill('1.20');
+  await leg.locator('[data-c="markt"]').selectOption('Doppelte Chance');
+  const secondSelect=leg.locator('[data-bi-combo-choice]');
+  await secondSelect.waitFor({state:'visible'});
+  await secondSelect.selectOption('12 · Mock Home oder Mock Away');
+  assert.equal(await leg.locator('[data-c="tipp"]').inputValue(),'12 · Mock Home oder Mock Away');
+  await leg.locator('[data-c="quote"]').fill('1.30');
+  await page.locator('#addComboLeg').click();
+  const third=page.locator('#comboLegs [data-combo-leg]').nth(2);
+  await third.locator('[data-c="liga"]').selectOption('Polen · Ekstraklasa');
+  await third.locator('[data-c="home"] option[value="Mock Home"]').waitFor({state:'attached'});
+  await third.locator('[data-c="home"]').selectOption('Mock Home');
+  await third.locator('[data-c="away"]').selectOption('Mock Away');
+  await third.locator('[data-c="markt"]').selectOption('Doppelte Chance');
+  await third.locator('[data-bi-combo-choice]').selectOption('X2 · Unentschieden oder Mock Away');
+  await third.locator('[data-c="quote"]').fill('1.19');
+  await page.waitForFunction(()=>document.getElementById('comboTotal').textContent.includes('1.86'));
+  await page.waitForTimeout(300);
+  for(const [row,expected] of [[first,'Mock Home gewinnt'],[leg,'12 · Mock Home oder Mock Away'],[third,'X2 · Unentschieden oder Mock Away']]){
+    assert.equal(await row.locator('[data-bi-combo-choice]').isVisible(),true);
+    assert.equal(await row.locator('[data-c="tipp"]').inputValue(),expected);
+    assert.equal(await row.locator('[data-bi-selection-helper]').count(),0);
+  }
+  await third.locator('[data-c="markt"]').selectOption('Eigener Markt');
+  assert.equal(await third.locator('[data-c="tipp"]').isVisible(),true);
+  assert.equal(await third.locator('[data-c="tipp"]').inputValue(),'');
+  assert.equal(await third.locator('[data-c="quote"]').inputValue(),'');
   await page.selectOption('#markt','1X2');
   for(const v of ['__BI_INTL_FRIENDLY__','__BI_INTL_QUALIFICATION__','__BI_INTL_NATIONS__','__BI_INTL_OTHER__'])assert.equal(await page.locator('#liga option').evaluateAll((opts,v)=>opts.filter(o=>o.value===v).length,v),1);
   await page.selectOption('#liga','__BI_INTL_NATIONS__');
