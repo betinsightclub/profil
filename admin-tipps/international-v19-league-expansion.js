@@ -284,7 +284,7 @@ function useExtraManual(){
   if(!home||!away||!date||!time||!comp||norm(home)===norm(away)||date+'T'+time<=p.date+'T'+p.time){status('Bitte unterschiedliche Mannschaften, Wettbewerb und einen zukünftigen Anpfiff eingeben.','error');return}
   if(typeof window.__biUseManualEvent!=='function'){status('Spielübernahme nicht verfügbar.','error');return}
   ++extraRequest;
-  window.__biUseManualEvent({additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.additional.gender==='women'&&!/Frauenfußball$/i.test(comp)?comp+' · Frauenfußball':comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:pendingPropFixture&&norm(pendingPropFixture.home_team)===norm(home)&&norm(pendingPropFixture.away_team)===norm(away)?String(pendingPropFixture.fixture_id):'BI-MANUAL-'+Date.now(),event_source:'MANUAL',sport_key:'MANUAL'});
+  window.__biUseManualEvent({additional_competition:true,football_gender:mode.additional.gender,spielart:mode.manualType,wettbewerb:mode.additional.gender==='women'&&!/Frauenfußball$/i.test(comp)?comp+' · Frauenfußball':comp,home_team:home,away_team:away,spiel_datum:date,anpfiff:time,manual_event_id:pendingPropFixture&&norm(pendingPropFixture.home_team)===norm(home)&&norm(pendingPropFixture.away_team)===norm(away)?String(pendingPropFixture.fixture_id):'BI-MANUAL-'+Date.now(),event_source:'MANUAL',api_event_id:'',sport_key:'MANUAL'});
   pendingPropFixture=null;panel.style.display='';specialUi(true);finishWomenSelection();nextMarketStep('MANUAL');status('✓ Manuelles Spiel übernommen · Originalquote manuell erfassen.','ok');finishUnified();
 }
 
