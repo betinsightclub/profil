@@ -68,6 +68,29 @@ try{
  await page.waitForFunction(()=>[...document.querySelector('#homeTeam').options].some(o=>o.value==='Chelsea'));
  await page.selectOption('#homeTeam','Chelsea');await page.selectOption('#awayTeam','Crystal Palace');await page.click('#lookupBtn');
  await page.getByRole('button',{name:'Dieses Spiel verwenden',exact:true}).click();
+ // Signed handicap is part of the customer-visible pick, not only an API field.
+ await page.selectOption('#markt','Handicap');
+ const teamOption=await page.locator('#selection option').evaluateAll(os=>os.find(o=>o.textContent.includes('Crystal Palace')&&o.value)?.value);
+ assert.ok(teamOption);await page.selectOption('#selection',teamOption);
+ await page.selectOption('#referenceMode','own');
+ for(const [raw,expected] of [['-0.25','-0.25'],['0.25','+0.25'],['0.75','+0.75'],['0','0']]){
+   await page.fill('#line',raw);await page.fill('#manualSourceName','Mock provider');await page.fill('#manualQuote','1.95');
+   await page.selectOption('#previewState','unlocked');await page.click('#customerPreviewBtn');
+   const card=await page.locator('#customerPreview').textContent();
+   assert.ok(card.includes('Crystal Palace · '+expected),card);
+   assert.ok(card.includes('Local integration test'),card);
+   await page.click('#previewBtn');
+   const payload=JSON.parse(await page.locator('#preview').textContent());
+   assert.equal(payload.tipp,'Crystal Palace · '+expected);
+   assert.equal(payload.selection_label,payload.tipp);
+   assert.equal(Number(payload.api_line),Number(raw));assert.equal(payload.selection_key,teamOption);
+   await page.selectOption('#previewState','locked');
+   assert.ok((await page.locator('#customerPreview').textContent()).includes('Local integration test'));
+   assert.ok(!(await page.locator('#customerPreview').textContent()).includes('Crystal Palace · '+expected));
+ }
+ await page.selectOption('#previewState','unlocked');
+ await page.selectOption('#referenceMode','api');
+ console.log('Signed handicap and verified tipster identity checked; no real publication');
  const prop=id=>page.locator('[data-prop="'+id+'"]');
  await prop('category').selectOption('team');await prop('market').selectOption('corners');await prop('team').selectOption('home');await prop('outcome').selectOption('over');await prop('line').fill('6.5');await prop('apply').click();
  assert.equal(await page.locator('#markt').inputValue(),'Ecken einer Mannschaft');assert.equal(await page.locator('#selection').inputValue(),'home_over');assert.equal(await page.locator('#referenceMode').inputValue(),'api');
