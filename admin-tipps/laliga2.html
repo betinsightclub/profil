@@ -175,6 +175,10 @@
       .replace("new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',hour12:false})","new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Berlin'})")
       .replace("new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'})","new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'})");
 
+    // BI_NATIVE_COMBO_CHOICE_V2: native field owned by the real combo leg, not the legacy observer.
+    biReplaceExact("<input data-c=\"tipp\" placeholder=\"z. B. Heimsieg, 1X, Über 2,5\">","<select data-bi-combo-choice aria-label=\"Tipp / Auswahl\" hidden style=\"display:none;width:100%;min-height:49px\"></select><input data-c=\"tipp\" placeholder=\"z. B. Heimsieg, 1X, Über 2,5\">",1);
+    biReplaceExact('function createComboLeg(prefill={}){',"\n  function biBindNativeComboChoice(el){\n    const market=el.querySelector('[data-c=\"markt\"]'),home=el.querySelector('[data-c=\"home\"]'),away=el.querySelector('[data-c=\"away\"]'),tip=el.querySelector('[data-c=\"tipp\"]'),choice=el.querySelector('[data-bi-combo-choice]');\n    if(!market||!home||!away||!tip||!choice)return;\n    let context=null;\n    const refresh=()=>{\n      const m=market.value,h=home.value||'Heimteam',a=away.value||'Auswärtsteam';\n      const next=JSON.stringify([m,h,a]);if(context===next)return;\n      if(context!==null){tip.value='';el.querySelector('[data-c=\"quote\"]').value='';}\n      context=next;\n      let options=[];\n      if(m==='1X2'||m==='1. Halbzeit 1X2')options=[h+' gewinnt','Unentschieden',a+' gewinnt'];\n      else if(m==='Doppelte Chance')options=['1X · '+h+' oder Unentschieden','12 · '+h+' oder '+a,'X2 · Unentschieden oder '+a];\n      else if(m==='Draw No Bet'||m==='Qualifiziert sich'||m==='Qualifiziert sich / kommt weiter')options=[h,a];\n      else if(m==='Beide treffen'||m==='Beide Teams treffen'||m==='1. Halbzeit Beide treffen'||m==='1. Halbzeit · Beide Teams treffen')options=['Ja','Nein'];\n      else if(/^(Über|Unter) \\d+,\\d+ Tore$/.test(m))options=[m];\n      else if(m==='Teamtore'||m.startsWith('Teamtore'))options=[]; // free text preserves the team and goal line\n      else if(m==='Halbzeit/Endstand'||m==='Halbzeit / Endstand')options=[h+' / '+h,h+' / Unentschieden',h+' / '+a,'Unentschieden / '+h,'Unentschieden / Unentschieden','Unentschieden / '+a,a+' / '+h,a+' / Unentschieden',a+' / '+a];\n      if(options.length){\n        choice.replaceChildren(new Option('Bitte auswählen',''),...options.map(v=>new Option(v,v)));\n        choice.value=options.includes(tip.value)?tip.value:options.length===1?options[0]:'';\n        tip.value=choice.value;\n        choice.hidden=false;choice.style.display='block';tip.hidden=true;tip.style.display='none';\n      }else{\n        choice.hidden=true;choice.style.display='none';tip.hidden=false;tip.style.display='block';\n      }\n      updateComboTotal();refreshSaveState();\n    };\n    choice.addEventListener('change',()=>{tip.value=choice.value;updateComboTotal();refreshSaveState();});\n    for(const field of [market,home,away,el.querySelector('[data-c=\"liga\"]')])field?.addEventListener('change',refresh);\n    refresh();\n  }\nfunction createComboLeg(prefill={}){",1);
+    biReplaceExact('updateComboTotal();return el}', 'biBindNativeComboChoice(el);updateComboTotal();return el}',1);
     const enhancement=`<script>
 (()=>{
   'use strict';
@@ -213,7 +217,7 @@
   const originalMarket=(card)=>getField(card,['markt','market'],/^Markt\\b/i);
 
   function syncComboCard(card){
-    if(!card||!card.querySelector)return;
+    if(!card||!card.querySelector||card.matches('[data-combo-leg]'))return;
     const market=originalMarket(card),tip=originalTip(card);
     if(!market||!tip)return;
 
