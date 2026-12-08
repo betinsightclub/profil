@@ -2901,6 +2901,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             <div class="field" style="flex:2 1 200px;min-width:0"><label for="masterResultSearch">Suche</label><input id="masterResultSearch" type="search" placeholder="Spiel, Tipp oder Tipp-ID" autocomplete="off"></div>
             <button id="masterResultReset" class="button button-small button-neutral" type="button">Filter zurücksetzen</button>
             <span id="masterResultCount" class="muted" aria-live="polite" style="flex:1 1 100%"></span>
+            <span id="masterResultRosterInfo" class="muted" role="status"></span>
           </div>
           <div class="table-wrap">
             <table aria-label="Tipp-Ergebnisse im Masterbereich">
@@ -5053,18 +5054,65 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       if (entries.has(previous)) select.value = previous;
     }
 
+    let masterResultLegacyRoster = [];
+    let masterResultContractRoster = [];
+    let masterResultRosterRequest = 0;
+
+    function masterResultRosterEntries(results, legacy, contracts) {
+      const entries = new Map();
+      results.forEach(function (item) {
+        const key = masterResultTipsterKey(item);
+        if (!entries.has(key)) entries.set(key, key === "ADM-001" ? "BetInsight (ADM-001)" : masterResultTipsterName(item) + " (" + key + ")");
+      });
+      [].concat(legacy, contracts).forEach(function (item) {
+        const key = normalizeText(firstDefined(item, ["admin_id", "tippgeber_id"], ""));
+        if (!key || key === "ADM-001") return;
+        const name = normalizeText(firstDefined(item, ["name", "admin_name", "tippgeber_name", "tippgeber"], "")) || key;
+        entries.set(key, name + " (" + key + ")");
+      });
+      return entries;
+    }
+
+    function refreshMasterResultRosterOptions() {
+      refreshMasterResultOptions("masterResultTipster", masterResultRosterEntries(latestTipResults, masterResultLegacyRoster, masterResultContractRoster), "Alle Tippgeber");
+    }
+
+    async function refreshMasterResultContractRoster() {
+      const sequence = ++masterResultRosterRequest;
+      const current = getCurrentAdmin();
+      if (!current.session || !current.session.token) return;
+      const info = document.getElementById("masterResultRosterInfo");
+      try {
+        const response = await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tipster-access", {
+          method: "POST", credentials: "omit", cache: "no-store",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({action:"contract-list", session_hash:await sha256Hex(current.session.token), payload:{}})
+        });
+        const data = await response.json();
+        if (!response.ok || data.ok !== true || !Array.isArray(data.contracts)) throw Error("Tippgeberliste nicht verfügbar");
+        if (sequence !== masterResultRosterRequest) return;
+        const roster = data.contracts.map(item => ({admin_id:item.admin_id,name:item.name}));
+        if (JSON.stringify(roster) !== JSON.stringify(masterResultContractRoster)) {
+          masterResultContractRoster = roster;
+          refreshMasterResultRosterOptions();
+          renderFilteredMasterResults();
+        }
+        info.textContent = "";
+      } catch (error) {
+        if (sequence === masterResultRosterRequest) info.textContent = "Tippgeberverwaltung konnte nicht aktualisiert werden. Bitte Daten neu laden.";
+      }
+    }
+
     function renderMasterResults(items) {
       latestTipResults = (Array.isArray(items) ? items.slice() : []).filter(function (item) {
         return normalizeText(firstDefined(item, ["listen_status", "list_status"], "AKTIV")).toUpperCase() !== "ARCHIVIERT";
       });
-      const tipsters = new Map(), sources = new Map();
+      const sources = new Map();
       latestTipResults.forEach(function (item) {
-        const key = masterResultTipsterKey(item);
-        if (!tipsters.has(key)) tipsters.set(key, key === "ADM-001" ? "BetInsight (ADM-001)" : masterResultTipsterName(item) + " (" + key + ")");
         const source = masterResultSourceKey(item);
         sources.set(source, masterResultSourceLabel(source));
       });
-      refreshMasterResultOptions("masterResultTipster", tipsters, "Alle Tippgeber");
+      refreshMasterResultRosterOptions();
       refreshMasterResultOptions("masterResultSource", sources, "Alle Quellen");
       renderFilteredMasterResults();
     }
@@ -5764,7 +5812,9 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       if (isMaster && master && typeof master === "object") {
         renderTipsterHistory();
         renderTipsterCards(tipsters);
+        masterResultLegacyRoster = Array.isArray(tipsters) ? tipsters : [];
         renderMasterResults(masterTipResults);
+        void refreshMasterResultContractRoster();
         renderMasterModel(master);
         // A missing master.company_reserve_eur is NOT proof of a zero company reserve.
         // The global company balance includes several distinct ledgers and must be reconciled.
@@ -5785,6 +5835,9 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         document.getElementById("masterBlockedProcesses").textContent = String(master.blocked_processes ?? 0);
       } else {
         tipsterCards.innerHTML = '<div class="empty-state">Masterbereich ist nur für Luciano verfügbar.</div>';
+        ++masterResultRosterRequest;
+        masterResultLegacyRoster = [];
+        masterResultContractRoster = [];
         renderMasterResults([]);
       }
 
@@ -6147,6 +6200,10 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       if (button) saveTipsterCard(card, button);
     });
 
+    document.getElementById("masterResultTipster").addEventListener("focus", function () {
+      const current = getCurrentAdmin();
+      if (current.admin?.role === "owner" || String(current.session?.role || "").toUpperCase() === "MASTER") void refreshMasterResultContractRoster();
+    });
     ["masterResultTipster","masterResultSource","masterResultStatus","masterResultProof","masterResultSort"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", renderFilteredMasterResults);
     });
