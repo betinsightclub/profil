@@ -629,6 +629,8 @@ function betTypeLabel(r){
 /* Bookmaker compatibility: public, country-filtered metadata only.
    Missing metadata retains the legacy general-market notice.
    No provider is inferred from the reference odds or partner inventory. */
+// Existing partner destinations copied from anbieter-auswahl/index.html; never infer permission from this catalog.
+const BI_BOOK_PARTNER_LINKS=Object.freeze({"betfury":"https://betfury.ai/?r=BETINSIGHT","trustdice":"https://trustdice.win/faucet?ref=betinsight0410","stake":"https://stake.com/?c=betinsightclub"});
 function bookmakerAccessModel(row){
  const m=row&&row.bookmaker_access;
  if(m==null||m.mode==="unrestricted")return {mode:"standard",providers:[]};
@@ -638,7 +640,7 @@ function bookmakerAccessModel(row){
   if(!p||p.compatibility_verified!==true||p.country_allowed!==true)continue;
   const name=str(p.name),id=str(p.id).toLowerCase();
   if(!name||!id||seen.has(id))continue;
-  seen.add(id);providers.push({name,id,crypto:p.crypto===true});
+  seen.add(id);providers.push({name,id,crypto:p.crypto===true,linkAllowed:p.affiliate_link_allowed===true});
  }
  return {mode:providers.length?"restricted":"unknown",providers};
 }
@@ -663,11 +665,16 @@ function appendBookmakerAccess(card,row){
    const items=model.providers.filter(p=>p.crypto===crypto);if(!items.length)continue;
    block.appendChild(ele("strong","",copy[crypto?3:2]+" ("+items.length+")"));
    const chips=ele("div","bi-book-chips");block.appendChild(chips);
-   const append=(p)=>{chips.appendChild(ele("span","bi-book-chip",p.name));};
-   items.slice(0,3).forEach(append);
+   const append=(p,target)=>{
+    const link=p.crypto&&p.linkAllowed&&Object.prototype.hasOwnProperty.call(BI_BOOK_PARTNER_LINKS,p.id)?BI_BOOK_PARTNER_LINKS[p.id]:null;
+    const node=ele(link?"a":"span","bi-book-chip",p.name);
+    if(link){node.href=link;node.target="_blank";node.rel="sponsored noopener noreferrer";}
+    target.appendChild(node);
+   };
+   items.slice(0,3).forEach(p=>append(p,chips));
    if(items.length>3){
     const more=ele("details","bi-book-more"),summary=ele("summary","",copy[4]+" (+"+(items.length-3)+")"),extra=ele("div","bi-book-chips");
-    items.slice(3).forEach(p=>extra.appendChild(ele("span","bi-book-chip",p.name)));
+    items.slice(3).forEach(p=>append(p,extra));
     more.append(summary,extra);more.addEventListener("toggle",()=>{summary.textContent=more.open?copy[5]:copy[4]+" (+"+(items.length-3)+")";});block.appendChild(more);
    }
   }
