@@ -422,6 +422,10 @@
       for(const [from,to] of specialCornerPatches)html=html.replace(from,()=>to);
       html=html.replace(/(<select\b[^>]*\bid=(["'])markt\2[^>]*>)([\s\S]*?)(<\/select>)/i,(full,open,q,options,close)=>open+options+'<option value="Ecken einer Mannschaft" hidden>Ecken einer Mannschaft</option>'+close);
     }else{console.warn('BetInsight special odds: original terminal signature changed; manual mode only');}
+    // Preserve signed handicap in the persisted pick AND customer preview. Keep selection_key unchanged for odds matching.
+    biReplaceExact("market=currentMarketLabel(),selection=selectionLabel();","market=currentMarketLabel(),selection=biCompletePick(selectionLabel(),cfg);",1);
+    biReplaceExact("function payload(){","function biCompletePick(label,cfg){\n    if(!label||!cfg||!cfg.line||cfg.kind!=='handicap')return label;\n    const raw=clean($('line').value).replace(',','.').replace(/\\u2212/g,'-');\n    if(!/^[+-]?\\d+(?:\\.\\d+)?$/.test(raw)||!Number.isFinite(Number(raw)))return label;\n    const n=Number(raw),line=(n>0?'+':'')+String(n);\n    return label+' · '+line;\n  }\n  function payload(){",1);
+    biReplaceExact("p.admin_name||'BetInsight'","p.ersteller||verifiedSession?.name||'Admin'",2);
     const nationalTeamEnhancement='<script src="/admin-tipps/additional-competitions-v1.js?v=20261207-greece4"><\/script><script src="/admin-tipps/international-v19-league-expansion.js?v=20261207-fixtures6"><\/script>';
     const tennisEnhancement='<script src="/admin-tipps/basketball-manual-v1.js?v=20261207-coverage-2"><\/script><script src="/admin-tipps/sport-terminal-v1.js?v=20261207-coverage-2"><\/script>';
     const tickerEnhancement='<script src="/admin-tipps/admin-tip-carousel-v2.js?v=20261009-1"><\/script>';
