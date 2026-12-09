@@ -6,6 +6,7 @@ BEGIN;
 -- credits, refunds, performance, or report generation.
 CREATE TABLE betinsight_internal.result_review_proposals_v1 (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  request_id text NOT NULL UNIQUE CHECK (length(btrim(request_id)) BETWEEN 1 AND 160),
   tipp_id text NOT NULL CHECK (length(btrim(tipp_id)) BETWEEN 1 AND 200),
   tip_revision text NOT NULL CHECK (tip_revision ~ '^[0-9a-f]{32}$'),
   proposed_status text NOT NULL CHECK (proposed_status IN ('GEWONNEN','VERLOREN','VOID','ABGESAGT','HALB_GEWONNEN','HALB_VERLOREN','UNKLAR')),
@@ -38,6 +39,108 @@ CREATE FUNCTION betinsight_internal.result_review_revision_v1(
   )::text)
 $revision$;
 REVOKE ALL ON FUNCTION betinsight_internal.result_review_revision_v1(public.betinsight_tips,public.betinsight_tip_results) FROM PUBLIC, anon, authenticated, service_role;
+-- Owner-only research interface. The caller receives the exact current revision,
+-- then submits an observation using that revision. No public API or worker grant.
+CREATE FUNCTION betinsight_internal.result_review_queue_v1(p_limit integer DEFAULT 50)
+RETURNS TABLE (tipp_id text, tip_revision text, spiel text, liga text, sportart text,
+  spiel_datum text, anpfiff text, markt text, tipp text, quote text)
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $queue$
+  select t.tipp_id, betinsight_internal.result_review_revision_v1(t,r),
+    t.spiel,t.liga,t.sportart,t.spiel_datum,t.anpfiff,t.markt,t.tipp,t.quote
+  from public.betinsight_tips t
+  join public.betinsight_tip_results r on r.tipp_id=t.tipp_id
+  where t.status='veröffentlicht' and r.ergebnis_status='OFFEN'
+    and r.bestaetigungsstatus='OFFEN'
+    and upper(coalesce(r.listen_status,'AKTIV'))<>'ARCHIVIERT'
+    and upper(coalesce(t.tipp_quelle,'')) !~ 'TEST|SCHULUNG'
+    and upper(coalesce(t.tipp_quelle,'')) <> 'SAISONWETTEN'
+  order by t.updated_at desc nulls last,t.tipp_id desc
+  limit greatest(1,least(coalesce(p_limit,50),200))
+$queue$;
+REVOKE ALL ON FUNCTION betinsight_internal.result_review_queue_v1(integer) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION betinsight_internal.result_review_submit_v1(
+  p_request_id text, p_tipp_id text, p_tip_revision text,
+  p_proposed_status text, p_event_status text, p_score text, p_reason text,
+  p_evidence jsonb, p_checked_at timestamptz, p_valid_until timestamptz
+) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $submit$
+DECLARE
+  t public.betinsight_tips%rowtype;
+  r public.betinsight_tip_results%rowtype;
+  old_proposal betinsight_internal.result_review_proposals_v1%rowtype;
+  observation jsonb;
+  new_id bigint;
+BEGIN
+  if p_request_id is null or length(btrim(p_request_id)) not between 1 and 160
+     or p_tipp_id is null or length(btrim(p_tipp_id)) not between 1 and 200
+     or p_tip_revision is null or p_tip_revision !~ '^[0-9a-f]{32}$'
+     or p_proposed_status is null or p_proposed_status not in ('GEWONNEN','VERLOREN','VOID','ABGESAGT','HALB_GEWONNEN','HALB_VERLOREN','UNKLAR')
+     or p_event_status is null or p_event_status not in ('FINAL','CANCELLED','LIVE','SCHEDULED','UNKNOWN')
+     or p_score is null or length(p_score)>200
+     or p_reason is null or length(btrim(p_reason)) not between 1 and 2000
+     or p_checked_at is null or p_checked_at>now()
+     or p_valid_until is null or p_valid_until<=now() or p_valid_until<=p_checked_at
+     or p_valid_until>p_checked_at+interval '72 hours'
+     or jsonb_typeof(p_evidence) is distinct from 'array'
+  then return jsonb_build_object('ok',false,'error','INVALID_PROPOSAL'); end if;
+  if jsonb_array_length(p_evidence)>12
+     or (p_event_status<>'UNKNOWN' and jsonb_array_length(p_evidence)=0)
+     or (p_event_status='FINAL' and length(btrim(p_score))=0)
+     or (p_proposed_status='ABGESAGT' and p_event_status<>'CANCELLED')
+     or (p_proposed_status in ('GEWONNEN','VERLOREN','VOID','HALB_GEWONNEN','HALB_VERLOREN') and p_event_status<>'FINAL')
+  then return jsonb_build_object('ok',false,'error','INSUFFICIENT_EVIDENCE'); end if;
+  for observation in select value from jsonb_array_elements(p_evidence) loop
+    if jsonb_typeof(observation) is distinct from 'object'
+       or jsonb_typeof(observation->'url') is distinct from 'string'
+       or jsonb_typeof(observation->'label') is distinct from 'string'
+       or jsonb_typeof(observation->'observation') is distinct from 'string'
+       or (observation - array['url','label','observation']) <> '{}'::jsonb
+       or length(observation->>'url')>2048
+       or (observation->>'url') !~ '^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?([/?#]|$)'
+       or (observation->>'url') ~ '[[:space:][:cntrl:]]'
+       or position(chr(92) in observation->>'url')>0
+       or length(btrim(observation->>'label')) not between 1 and 200
+       or length(btrim(observation->>'observation')) not between 1 and 1000
+    then return jsonb_build_object('ok',false,'error','INVALID_SOURCE'); end if;
+  end loop;
+  -- Serializes retries and proposals for the same tip without changing any official row.
+  perform pg_advisory_xact_lock(hashtextextended('result-review-request|'||p_request_id,0));
+  select * into old_proposal from betinsight_internal.result_review_proposals_v1 where request_id=p_request_id;
+  if found then
+    if (old_proposal.tipp_id,old_proposal.tip_revision,old_proposal.proposed_status,old_proposal.event_status,
+        old_proposal.score,old_proposal.reason,old_proposal.evidence,old_proposal.checked_at,old_proposal.valid_until)
+      is not distinct from
+       (p_tipp_id,p_tip_revision,p_proposed_status,p_event_status,p_score,p_reason,p_evidence,p_checked_at,p_valid_until)
+    then return jsonb_build_object('ok',true,'proposal_id',old_proposal.id,'idempotent',true); end if;
+    return jsonb_build_object('ok',false,'error','REQUEST_ID_CONFLICT');
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('result-review-tip|'||p_tipp_id,0));
+  select * into t from public.betinsight_tips where tipp_id=p_tipp_id for share;
+  if not found then return jsonb_build_object('ok',false,'error','TIP_NOT_FOUND'); end if;
+  select * into r from public.betinsight_tip_results where tipp_id=p_tipp_id for share;
+  if not found then return jsonb_build_object('ok',false,'error','RESULT_NOT_FOUND'); end if;
+  if t.status is distinct from 'veröffentlicht' or r.ergebnis_status is distinct from 'OFFEN'
+     or r.bestaetigungsstatus is distinct from 'OFFEN'
+     or upper(coalesce(r.listen_status,'AKTIV'))='ARCHIVIERT'
+     or upper(coalesce(t.tipp_quelle,'')) ~ 'TEST|SCHULUNG'
+     or upper(coalesce(t.tipp_quelle,''))='SAISONWETTEN'
+  then return jsonb_build_object('ok',false,'error','TIP_NOT_REVIEWABLE'); end if;
+  if betinsight_internal.result_review_revision_v1(t,r) is distinct from p_tip_revision
+  then return jsonb_build_object('ok',false,'error','STALE_TIP_REVISION'); end if;
+  if exists(select 1 from betinsight_internal.result_review_proposals_v1 j
+    where j.tipp_id=p_tipp_id and j.checked_at>=p_checked_at)
+  then return jsonb_build_object('ok',false,'error','OLDER_OBSERVATION'); end if;
+  insert into betinsight_internal.result_review_proposals_v1(
+    request_id,tipp_id,tip_revision,proposed_status,event_status,score,reason,evidence,checked_at,valid_until
+  ) values (
+    p_request_id,p_tipp_id,p_tip_revision,p_proposed_status,p_event_status,p_score,p_reason,p_evidence,p_checked_at,p_valid_until
+  ) returning id into new_id;
+  return jsonb_build_object('ok',true,'proposal_id',new_id,'idempotent',false);
+END;
+$submit$;
+REVOKE ALL ON FUNCTION betinsight_internal.result_review_submit_v1(text,text,text,text,text,text,text,jsonb,timestamptz,timestamptz)
+  FROM PUBLIC, anon, authenticated, service_role;
+
 DO $patch$
 DECLARE
   old_def text;
