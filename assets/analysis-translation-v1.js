@@ -23,7 +23,7 @@ function button(txt){const b=make("button",txt);b.type="button";b.style.cssText=
 function mount(el,original,language,load,automatic){
  if(!el||!original)return;
  const l=normalize(language),copy=labels[l];if(!copy)return;
- const text=make("div",original);text.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";
+ const text=make("div",automatic?original:"");text.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";
  const meta=make("small","");meta.style.cssText="display:block;margin-top:7px;opacity:.85";
  const toggle=button(copy[1]);toggle.hidden=true;
  const retry=button(automatic?copy[5]:copy[6]);retry.hidden=automatic;
@@ -33,7 +33,7 @@ function mount(el,original,language,load,automatic){
  async function run(){
   if(busy||completed||!el.isConnected)return;busy=true;retry.hidden=true;meta.textContent=copy[3];
   try{const r=await load(l);if(!el.isConnected)return;translated=r.translation;if(!translated)throw Error("Empty");completed=true;text.textContent=translated;meta.textContent=r.unchanged?"":copy[0];toggle.hidden=!!r.unchanged;}
-  catch(_){if(el.isConnected){meta.textContent=copy[4];retry.hidden=false;retry.textContent=copy[5];}}finally{busy=false;}
+  catch(_){if(el.isConnected){text.textContent=original;meta.textContent=copy[4];retry.hidden=false;retry.textContent=copy[5];}}finally{busy=false;}
  }
  retry.addEventListener("click",run);
  return run;
@@ -56,12 +56,13 @@ function preview(){
  function scan(){
   const root=document.getElementById("customerPreview"),source=document.getElementById("analyse");if(!root||!source)return;
   const original=String(source.value||"").trim(),l=normalize(document.getElementById("bi-tipster-language")?.value||"de");
+  const signature=JSON.stringify([original,l]);
+  for(const section of root.querySelectorAll(".bi-analysis-translation-preview"))if(!original||section.dataset.signature!==signature)section.remove();
   if(!original||!labels[l])return;
   for(const box of root.querySelectorAll(".customer-analysis")){
    // Add a separate preview-only section; never edit the author's textarea or locked card.
    const raw=box.textContent||"";if(!raw.includes(original))continue;
    let section=box.nextElementSibling;
-   const signature=JSON.stringify([original,l]);
    if(section?.classList.contains("bi-analysis-translation-preview")&&section.dataset.signature===signature)continue;
    if(section?.classList.contains("bi-analysis-translation-preview"))section.remove();
    section=make("section");section.className="bi-analysis-translation-preview";section.dataset.signature=signature;section.style.cssText="margin-top:8px;padding:8px;border:1px solid #54899c;border-radius:8px";
