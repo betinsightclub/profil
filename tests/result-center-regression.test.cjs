@@ -10,7 +10,7 @@ function runResultCenterTests(html, assert) {
   const normalizeText=x=>String(x??"").trim();
   const firstDefined=(obj,keys,fallback)=>keys.map(k=>obj[k]).find(x=>x!==undefined&&x!==null&&x!=="")??fallback;
   const canonicalTipResultStatus=x=>["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(x)?x:"OFFEN";
-  const f=new Function("normalizeText","firstDefined","canonicalTipResultStatus",code+";return {masterResultBerlinDay,masterResultEventDay,masterResultSchedule,masterResultGroupKey,masterResultView,masterResultPending};")(normalizeText,firstDefined,canonicalTipResultStatus);
+  const f=new Function("normalizeText","firstDefined","canonicalTipResultStatus",code+";return {masterResultBerlinDay,masterResultEventDay,masterResultSchedule,masterResultGroupKey,masterResultView,masterResultPending,masterResultContextMap,masterResultWithContext,masterResultProcessingLabels};")(normalizeText,firstDefined,canonicalTipResultStatus);
   const today=f.masterResultBerlinDay(new Date());
   const prev=new Date(today+"T12:00:00Z");prev.setUTCDate(prev.getUTCDate()-1);
   const yesterday=prev.toISOString().slice(0,10);
@@ -24,7 +24,20 @@ function runResultCenterTests(html, assert) {
   const rows=[a,b,c,d,e,g];
   const filter=(options={})=>f.masterResultView(rows,{search:"",tipster:"",source:"",status:"PENDING",proof:"",sort:"NEWEST",period:"",day:"",quickView:"PENDING",...options});
   const ids=items=>items.map(x=>x.tipp_id).sort().join(",");
+  const metadata=f.masterResultContextMap([{tipp_id:"A",anpfiff:"18:45",sheet_status:"SYNCED",story_status:"READY",editorial_status:"FAILED",ergebnis_status:"VERLOREN",sichtbar_fuer_teilnehmer:"JA",tippgeber_id:"WRONG"},{tipp_id:"B",anpfiff:"99:99"},{tipp_id:"D",anpfiff:"21:00"},{tipp_id:"D",anpfiff:"20:00"}]);
+  const enriched=f.masterResultWithContext(a,metadata);
+  const processing=f.masterResultProcessingLabels(enriched.result_review_context);
+  const unknown=f.masterResultProcessingLabels(undefined);
   const checks=[
+    [enriched.anpfiff==="18:45","Match kickoff enriched by exact ID"],
+    [enriched.ergebnis_status===a.ergebnis_status && enriched.tippgeber_id===a.tippgeber_id && enriched.sichtbar_fuer_teilnehmer===a.sichtbar_fuer_teilnehmer,"Metadata cannot change result, tipster or visibility"],
+    [a.anpfiff===undefined,"Source result not mutated"],
+    [metadata.get("B").anpfiff==="","Invalid kickoff is not displayed"],
+    [!metadata.has("D"),"Ambiguous duplicate metadata ignored"],
+    [f.masterResultWithContext(c,metadata)===c,"Unmatched tip unchanged"],
+    [processing.sheet==="Synchronisiert" && processing.story==="Fertig" && processing.editorial==="Fehler","Independent downstream status labels"],
+    [Object.values(unknown).every(v=>v==="Unbekannt / kein Eintrag"),"Missing downstream status is not success"],
+    [f.masterResultContextMap(null).size===0,"Absent metadata works with old API"],
     [f.masterResultBerlinDay(new Date("2026-12-09T23:30:00Z"))==="2026-12-10","Berlin midnight"],
     [f.masterResultBerlinDay(new Date("2026-07-09T22:30:00Z"))==="2026-07-10","Berlin DST midnight"],
     [f.masterResultEventDay({spiel_datum:"09.12.2026"})==="2026-12-09","German date"],
