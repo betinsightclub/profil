@@ -1,0 +1,45 @@
+name: BetInsight result-center SQL regression
+on:
+  pull_request:
+    paths:
+      - 'docs/result-center-master-read-review-candidate.sql'
+      - 'tests/result-center-db-regression.sh'
+      - '.github/workflows/result-center-db-regression.yml'
+  push:
+    branches: [main, feat/result-center-review-v1]
+    paths:
+      - 'docs/result-center-master-read-review-candidate.sql'
+      - 'tests/result-center-db-regression.sh'
+      - '.github/workflows/result-center-db-regression.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: result_review_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d result_review_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: result_review_ci
+      PGUSER: postgres
+      PGPASSWORD: synthetic_ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PostgreSQL client
+        run: psql --version
+      - name: Run isolated database regression
+        run: bash tests/result-center-db-regression.sh
