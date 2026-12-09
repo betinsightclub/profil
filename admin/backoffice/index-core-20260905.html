@@ -5037,6 +5037,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
     }
 
     let masterResultQuickView = "PENDING";
+    const masterResultProposalSelections = new Map();
 
     function masterResultBerlinDay(date) {
       const parts = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
@@ -5106,6 +5107,11 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       // A confirmed or changed result never obtains a selectable AI suggestion.
       if (!masterResultPending(item) || canonicalTipResultStatus(firstDefined(item,["ergebnis_status","result_status"],"OFFEN")) !== "OFFEN") return null;
       return masterResultProposal(item.result_review_context?.proposal,now);
+    }
+
+    function masterResultProposalSignature(item) {
+      const proposal = masterResultCurrentProposal(item);
+      return proposal && masterResultProposalReady(item) ? JSON.stringify(proposal) : "";
     }
 
     function masterResultProposalReady(item) {
@@ -5376,6 +5382,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const tipId = String(button.dataset.tipId || "");
       const status = canonicalTipResultStatus(button.dataset.status || "OFFEN");
       if (!tipId) return;
+      masterResultProposalSelections.delete(tipId);
       pendingResultSelections.set(tipId, status);
       renderFilteredMasterResults();
     }
@@ -5386,8 +5393,26 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       if (!item || !masterResultProposalReady(item)) return;
       const p = masterResultCurrentProposal(item);
       if (!p) return;
+      masterResultProposalSelections.set(id,masterResultProposalSignature(item));
       pendingResultSelections.set(id,p.proposed_status);
       renderFilteredMasterResults();
+    }
+
+    async function confirmReviewedTipResult(button) {
+      const id = normalizeText(button.dataset.tipId);
+      if (masterResultProposalSelections.has(id)) {
+        const item = latestTipResults.find(x => normalizeText(firstDefined(x,["tipp_id","tip_id"],"")) === id);
+        const signature = item ? masterResultProposalSignature(item) : "";
+        if (!signature || signature !== masterResultProposalSelections.get(id)) {
+          masterResultProposalSelections.delete(id);
+          pendingResultSelections.delete(id);
+          renderFilteredMasterResults();
+          setActionMessage(masterResultsMessage,"Der KI-Vorschlag ist nicht mehr aktuell. Bitte erneut prüfen und auswählen.","error");
+          return;
+        }
+      }
+      await confirmTipResult(button);
+      if (!pendingResultSelections.has(id)) masterResultProposalSelections.delete(id);
     }
 
     async function confirmTipResult(button) {
@@ -6442,7 +6467,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const statusButton = event.target.closest(".result-status-button");
       if (statusButton) { chooseTipResultStatus(statusButton); return; }
       const confirmButton = event.target.closest(".result-confirm-button");
-      if (confirmButton) { confirmTipResult(confirmButton); return; }
+      if (confirmButton) { void confirmReviewedTipResult(confirmButton); return; }
       const maintenanceButton = event.target.closest(".tip-maintenance-button");
       if (maintenanceButton) maintainTip(maintenanceButton);
     });
