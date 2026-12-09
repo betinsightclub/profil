@@ -5068,7 +5068,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const time = normalizeText(firstDefined(item, ["anpfiff","kickoff"], ""));
       const id = normalizeText(firstDefined(item, ["tipp_id","tip_id"], ""));
       // Group only on explicit date and matching event identity. No merging of tip records.
-      return day && match && league && time ? JSON.stringify([day,match,league,time]) : JSON.stringify(["tip",id]);
+      return day && match && league ? JSON.stringify([day,match,league,time]) : JSON.stringify(["tip",id]);
     }
 
     function masterResultView(items, filters) {
