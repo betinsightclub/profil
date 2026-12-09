@@ -10,7 +10,7 @@ function runResultCenterTests(html, assert) {
   const normalizeText=x=>String(x??"").trim();
   const firstDefined=(obj,keys,fallback)=>keys.map(k=>obj[k]).find(x=>x!==undefined&&x!==null&&x!=="")??fallback;
   const canonicalTipResultStatus=x=>["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(x)?x:"OFFEN";
-  const f=new Function("normalizeText","firstDefined","canonicalTipResultStatus",code+";return {masterResultBerlinDay,masterResultEventDay,masterResultSchedule,masterResultGroupKey,masterResultView,masterResultPending,masterResultContextMap,masterResultWithContext,masterResultProcessingLabels};")(normalizeText,firstDefined,canonicalTipResultStatus);
+  const f=new Function("normalizeText","firstDefined","canonicalTipResultStatus",code+";return {masterResultBerlinDay,masterResultEventDay,masterResultSchedule,masterResultGroupKey,masterResultView,masterResultPending,masterResultContextMap,masterResultWithContext,masterResultProcessingLabels,masterResultProposal,masterResultCurrentProposal,masterResultProposalReady,masterResultProposalFinal,masterResultProposalSignature,masterResultSafeSource};")(normalizeText,firstDefined,canonicalTipResultStatus);
   const today=f.masterResultBerlinDay(new Date());
   const prev=new Date(today+"T12:00:00Z");prev.setUTCDate(prev.getUTCDate()-1);
   const yesterday=prev.toISOString().slice(0,10);
@@ -28,7 +28,35 @@ function runResultCenterTests(html, assert) {
   const enriched=f.masterResultWithContext(a,metadata);
   const processing=f.masterResultProcessingLabels(enriched.result_review_context);
   const unknown=f.masterResultProcessingLabels(undefined);
+  const now=Date.now();
+  const proposal={proposed_status:"GEWONNEN",event_status:"FINAL",score:"2:0",reason:"Auswahl stimmt mit Endstand überein",checked_at:new Date(now-60000).toISOString(),valid_until:new Date(now+3600000).toISOString(),evidence:[{url:"https://example.org/result",label:"Testquelle",observation:"Endstand 2:0"}]};
+  const proposed={...a,result_review_context:{proposal}};
+  const half={...a,result_review_context:{proposal:{...proposal,proposed_status:"HALB_GEWONNEN"}}};
+  const live={...a,result_review_context:{proposal:{...proposal,proposed_status:"UNKLAR",event_status:"LIVE"}}};
+  const selectRows=[proposed,half,live,e];
+  const reviewFilter=quickView=>f.masterResultView(selectRows,{search:"",tipster:"",source:"",status:"PENDING",proof:"",sort:"NEWEST",period:"",day:"",quickView});
   const checks=[
+    [f.masterResultProposalReady(proposed),"Verified full result suggestion selectable"],
+    [f.masterResultProposalFinal(proposed),"Verified final status"],
+    [f.masterResultProposalFinal(half) && !f.masterResultProposalReady(half),"Partial outcome visible but not selectable"],
+    [!f.masterResultProposalFinal(live) && !f.masterResultProposalReady(live),"Live game is not settled"],
+    [f.masterResultProposal({...proposal,evidence:[]},now)===null,"Final result without sources rejected"],
+    [f.masterResultProposal({...proposal,score:""},now)===null,"Final result without score rejected"],
+    [f.masterResultProposal({...proposal,event_status:"LIVE"},now)===null,"Live result cannot suggest win"],
+    [f.masterResultProposal({...proposal,proposed_status:"ABGESAGT"},now)===null,"Cancellation must match source event state"],
+    [f.masterResultProposal({...proposal,valid_until:new Date(now-1).toISOString()},now)===null,"Expired suggestion rejected"],
+    [f.masterResultProposal({...proposal,checked_at:new Date(now+60000).toISOString()},now)===null,"Future verification rejected"],
+    [f.masterResultProposal({...proposal,evidence:[{...proposal.evidence[0],url:"javascript:alert(1)"}]},now)===null,"Unsafe URL rejected"],
+    [f.masterResultProposal({...proposal,evidence:[{...proposal.evidence[0],url:"https://name:password@example.org"}]},now)===null,"Credentials in URL rejected"],
+    [f.masterResultCurrentProposal({...e,result_review_context:{proposal}})===null,"Confirmed result cannot be selected"],
+    [f.masterResultCurrentProposal({...g,result_review_context:{proposal}})===null,"Already assigned result cannot be selected"],
+    [f.masterResultProposalSignature(proposed)!==f.masterResultProposalSignature({...proposed,result_review_context:{proposal:{...proposal,reason:"changed"}}}),"Changed evidence invalidates selection signature"],
+    [reviewFilter("REVIEW_READY").length===1,"Ready filter includes only selectable result"],
+    [reviewFilter("VERIFIED_FINAL").length===2,"Final filter includes partial result"],
+    [reviewFilter("NEEDS_EVIDENCE").length===2,"Manual review filter retains unsupported and live cases"],
+    [html.includes("await confirmTipResult(button);"),"Existing result writer still used"],
+    [!html.slice(html.indexOf("    function selectMasterResultProposal"),html.indexOf("    async function confirmReviewedTipResult")).includes("postBackofficeAction("),"Proposal selection does not book results"],
+    [html.includes("signature !== masterResultProposalSelections.get(id)"),"Stale proposal confirmation guard"],
     [enriched.anpfiff==="18:45","Match kickoff enriched by exact ID"],
     [enriched.ergebnis_status===a.ergebnis_status && enriched.tippgeber_id===a.tippgeber_id && enriched.sichtbar_fuer_teilnehmer===a.sichtbar_fuer_teilnehmer,"Metadata cannot change result, tipster or visibility"],
     [a.anpfiff===undefined,"Source result not mutated"],
