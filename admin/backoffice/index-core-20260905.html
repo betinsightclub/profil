@@ -2894,13 +2894,16 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
           </div>
           <div id="masterResultOverview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0" aria-label="Ergebnisübersicht">
             <button class="button button-neutral" type="button" data-result-view="PENDING" aria-pressed="true"><span>Zu bewerten</span> · <strong id="masterResultPendingTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="REVIEW_READY" aria-pressed="false"><span>KI-Vorschlag prüfen</span> · <strong id="masterResultReadyTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="VERIFIED_FINAL" aria-pressed="false"><span>Endstatus mit Quelle</span> · <strong id="masterResultFinalTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="NEEDS_EVIDENCE" aria-pressed="false"><span>Nachweis / Prüfung fehlt</span> · <strong id="masterResultEvidenceTotal">0</strong></button>
             <button class="button button-neutral" type="button" data-result-view="PAST" aria-pressed="false"><span>Termin vergangen – prüfen</span> · <strong id="masterResultPastTotal">0</strong></button>
             <button class="button button-neutral" type="button" data-result-view="UPCOMING" aria-pressed="false"><span>Termin heute / zukünftig</span> · <strong id="masterResultUpcomingTotal">0</strong></button>
             <button class="button button-neutral" type="button" data-result-view="UNKNOWN" aria-pressed="false"><span>Termin unbekannt</span> · <strong id="masterResultUnknownTotal">0</strong></button>
             <button class="button button-neutral" type="button" data-result-view="CONFIRMED" aria-pressed="false"><span>Bestätigt</span> · <strong id="masterResultConfirmedTotal">0</strong></button>
             <button class="button button-neutral" type="button" data-result-view="ALL" aria-pressed="false">Alle Tipps</button>
           </div>
-          <p class="muted">Der Spieltermin allein bestätigt keinen Endstand. Eine automatische KI-Vorbewertung ist noch nicht aktiv. Jede Ergebnisbestätigung erfolgt weiterhin einzeln pro Tipp-ID.</p>
+          <p class="muted">Der Spieltermin allein bestätigt keinen Endstand. Nur gespeicherte, aktuelle Quellen-Vorschläge werden angezeigt. Ein Vorschlag ist keine Bewertung: Erst deine separate Bestätigung pro Tipp-ID löst den bestehenden Buchungsweg aus.</p>
           <div id="masterResultFilters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0">
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultPeriod">Spieltag (DE)</label><select id="masterResultPeriod"><option value="">Alle Spieltage</option><option value="TODAY">Heute</option><option value="YESTERDAY">Gestern</option><option value="UNKNOWN">Ohne Datum</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultDay">Genauer Spieltag</label><input id="masterResultDay" type="date"></div>
@@ -5071,6 +5074,50 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       return day && match && league ? JSON.stringify([day,match,league,time]) : JSON.stringify(["tip",id]);
     }
 
+    function masterResultSafeSource(url) {
+      try {
+        const u = new URL(normalizeText(url));
+        return u.protocol === "https:" && !u.username && !u.password ? u.href : "";
+      } catch (_) { return ""; }
+    }
+
+    function masterResultProposal(raw, now = Date.now()) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const proposed = normalizeText(raw.proposed_status).toUpperCase();
+      const event = normalizeText(raw.event_status).toUpperCase();
+      const checked = Date.parse(raw.checked_at);
+      const expires = Date.parse(raw.valid_until);
+      const reason = normalizeText(raw.reason).slice(0,2000);
+      const score = normalizeText(raw.score).slice(0,200);
+      if (!["GEWONNEN","VERLOREN","VOID","ABGESAGT","HALB_GEWONNEN","HALB_VERLOREN","UNKLAR"].includes(proposed)) return null;
+      if (!["FINAL","CANCELLED","LIVE","SCHEDULED","UNKNOWN"].includes(event)) return null;
+      if (!Number.isFinite(checked) || !Number.isFinite(expires) || checked > now || expires <= now || expires <= checked || !reason) return null;
+      if (!Array.isArray(raw.evidence) || raw.evidence.length > 12) return null;
+      const evidence = raw.evidence.map(x => ({url:masterResultSafeSource(x?.url),label:normalizeText(x?.label).slice(0,200),observation:normalizeText(x?.observation).slice(0,1000)}));
+      if (evidence.some(x => !x.url || !x.label || !x.observation)) return null;
+      if (event !== "UNKNOWN" && !evidence.length) return null;
+      if (event === "FINAL" && !score) return null;
+      if (proposed === "ABGESAGT" && event !== "CANCELLED") return null;
+      if (["GEWONNEN","VERLOREN","VOID","HALB_GEWONNEN","HALB_VERLOREN"].includes(proposed) && event !== "FINAL") return null;
+      return {proposed_status:proposed,event_status:event,checked_at:new Date(checked).toISOString(),valid_until:new Date(expires).toISOString(),reason,score,evidence};
+    }
+
+    function masterResultCurrentProposal(item, now = Date.now()) {
+      // A confirmed or changed result never obtains a selectable AI suggestion.
+      if (!masterResultPending(item) || canonicalTipResultStatus(firstDefined(item,["ergebnis_status","result_status"],"OFFEN")) !== "OFFEN") return null;
+      return masterResultProposal(item.result_review_context?.proposal,now);
+    }
+
+    function masterResultProposalReady(item) {
+      const p = masterResultCurrentProposal(item);
+      return Boolean(p && ["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(p.proposed_status));
+    }
+
+    function masterResultProposalFinal(item) {
+      const p = masterResultCurrentProposal(item);
+      return Boolean(p && ["FINAL","CANCELLED"].includes(p.event_status));
+    }
+
     function masterResultContextMap(rows) {
       const map = new Map();
       const duplicate = new Set();
@@ -5080,7 +5127,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         if (!id) return;
         if (map.has(id) || duplicate.has(id)) { map.delete(id); duplicate.add(id); return; }
         const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(normalizeText(row.anpfiff)) ? normalizeText(row.anpfiff) : "";
-        map.set(id, {anpfiff:validTime, sheet_status:normalizeText(row.sheet_status).toUpperCase(), story_status:normalizeText(row.story_status).toUpperCase(), editorial_status:normalizeText(row.editorial_status).toUpperCase()});
+        map.set(id, {anpfiff:validTime, sheet_status:normalizeText(row.sheet_status).toUpperCase(), story_status:normalizeText(row.story_status).toUpperCase(), editorial_status:normalizeText(row.editorial_status).toUpperCase(), proposal:masterResultProposal(row.proposal)});
       });
       return map;
     }
@@ -5112,6 +5159,9 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         if (filters.day && day !== filters.day) return false;
         if (filters.period === "TODAY" && day !== today || filters.period === "YESTERDAY" && day !== yesterday || filters.period === "UNKNOWN" && day) return false;
         if (["PAST","UPCOMING","UNKNOWN"].includes(filters.quickView) && (!masterResultPending(item) || masterResultSchedule(item,today) !== filters.quickView)) return false;
+        if (filters.quickView === "REVIEW_READY" && !masterResultProposalReady(item)) return false;
+        if (filters.quickView === "VERIFIED_FINAL" && !masterResultProposalFinal(item)) return false;
+        if (filters.quickView === "NEEDS_EVIDENCE" && (!masterResultPending(item) || masterResultProposalReady(item))) return false;
         if (filters.tipster && masterResultTipsterKey(item) !== filters.tipster) return false;
         if (filters.source && masterResultSourceKey(item) !== filters.source) return false;
         const status = canonicalTipResultStatus(firstDefined(item, ["ergebnis_status", "result_status"], "OFFEN"));
@@ -5222,6 +5272,9 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const today = masterResultBerlinDay(new Date());
       const pending = latestTipResults.filter(masterResultPending);
       document.getElementById("masterResultPendingTotal").textContent = pending.length;
+      document.getElementById("masterResultReadyTotal").textContent = pending.filter(masterResultProposalReady).length;
+      document.getElementById("masterResultFinalTotal").textContent = pending.filter(masterResultProposalFinal).length;
+      document.getElementById("masterResultEvidenceTotal").textContent = pending.filter(x => !masterResultProposalReady(x)).length;
       for (const [id,kind] of [["masterResultPastTotal","PAST"],["masterResultUpcomingTotal","UPCOMING"],["masterResultUnknownTotal","UNKNOWN"]]) {
         document.getElementById(id).textContent = pending.filter(x => masterResultSchedule(x,today) === kind).length;
       }
@@ -5270,6 +5323,16 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         const time = normalizeText(firstDefined(item, ["anpfiff","kickoff"], ""));
         const score = normalizeText(firstDefined(item, ["endergebnis","final_score"], ""));
         const processing = masterResultProcessingLabels(item.result_review_context);
+        const proposal = masterResultCurrentProposal(item);
+        const proposalLabel = proposal ? ({GEWONNEN:"Gewonnen",VERLOREN:"Verloren",VOID:"Void",ABGESAGT:"Abgesagt",HALB_GEWONNEN:"Halb gewonnen",HALB_VERLOREN:"Halb verloren",UNKLAR:"Unklar"})[proposal.proposed_status] : "";
+        const eventLabel = proposal ? ({FINAL:"Endstatus laut Quelle",CANCELLED:"Absage laut Quelle",LIVE:"Laufend laut Quelle",SCHEDULED:"Geplant laut Quelle",UNKNOWN:"Unbekannt"})[proposal.event_status] : "";
+        const proposalHtml = proposal ? `<details open style="margin-top:8px"><summary><strong>KI-Vorschlag: ${escapeHtml(proposalLabel)}</strong></summary>
+          <div class="route-hint">${escapeHtml(eventLabel)}${proposal.score ? " · " + escapeHtml(proposal.score) : ""}</div>
+          <div class="route-hint">${escapeHtml(proposal.reason)}</div>
+          <div class="route-hint">Geprüft: ${escapeHtml(proposal.checked_at)}</div>
+          ${proposal.evidence.map(x => '<div class="route-hint"><a target="_blank" rel="noopener noreferrer" href="' + escapeHtml(x.url) + '">' + escapeHtml(x.label) + '</a> – ' + escapeHtml(x.observation) + '</div>').join("")}
+          ${masterResultProposalReady(item) && tipId ? '<button type="button" class="button button-small button-neutral result-proposal-select" data-tip-id="' + escapeHtml(tipId) + '">Vorschlag auswählen (noch nicht bestätigen)</button>' : '<div class="route-hint">Manuelle Prüfung erforderlich; keine automatische Übernahme.</div>'}
+          </details>` : (masterResultPending(item) ? '<div class="route-hint">Noch kein aktueller KI-Vorschlag</div>' : "");
         const groupTitle = group.length > 1 && index === 0
           ? '<tr><td colspan="10" style="padding:12px 10px;border-top:2px solid currentColor"><strong>' + escapeHtml(firstDefined(item,["spiel","event"],"–")) + '</strong> · ' + escapeHtml(eventDay) + ' · ' + group.length + ' Tipps – einzeln bewerten</td></tr>' : "";
         return groupTitle + `<tr>
@@ -5281,6 +5344,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
           <td><span class="status-pill">${tipUnlockCount(tipId)}×</span><div class="route-hint">Nutzer</div></td>
           <td>
             <span class="status-pill">${escapeHtml(resultStatusLabel(currentStatus))}</span>
+            ${proposalHtml}
             <div class="result-action-row" style="margin-top:7px">
               ${statusButton("GEWONNEN", "🟢 Gewonnen", "button-green")}
               ${statusButton("VERLOREN", "🔴 Verloren", "button-red")}
@@ -5313,6 +5377,16 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const status = canonicalTipResultStatus(button.dataset.status || "OFFEN");
       if (!tipId) return;
       pendingResultSelections.set(tipId, status);
+      renderFilteredMasterResults();
+    }
+
+    function selectMasterResultProposal(button) {
+      const id = normalizeText(button.dataset.tipId);
+      const item = latestTipResults.find(x => normalizeText(firstDefined(x,["tipp_id","tip_id"],"")) === id);
+      if (!item || !masterResultProposalReady(item)) return;
+      const p = masterResultCurrentProposal(item);
+      if (!p) return;
+      pendingResultSelections.set(id,p.proposed_status);
       renderFilteredMasterResults();
     }
 
@@ -6363,6 +6437,8 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       renderFilteredMasterResults();
     });
     masterResultsTableBody.addEventListener("click", function (event) {
+      const proposalButton = event.target.closest(".result-proposal-select");
+      if (proposalButton) { selectMasterResultProposal(proposalButton); return; }
       const statusButton = event.target.closest(".result-status-button");
       if (statusButton) { chooseTipResultStatus(statusButton); return; }
       const confirmButton = event.target.closest(".result-confirm-button");
