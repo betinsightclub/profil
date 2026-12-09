@@ -21,6 +21,7 @@ Version: 2026.08.28-01
   <script src="../assets/app-session.js"></script>
   <script src="../assets/league-guide-v1.js?v=20261009-1"></script>
   <script src="../assets/tip-explanation-v1.js?v=20261209-1"></script>
+  <script src="../assets/analysis-translation-v1.js?v=20261209-1"></script>
   <script src="../assets/i18n/core-v2.js"></script>
   <script src="../assets/regional-restrictions.js?v=20260927-2"></script>
   <script src="../assets/app-navigation-v2.js?v=20261104-dashboard-route-1" defer></script>
@@ -112,7 +113,7 @@ const detail=card.querySelector("details");
 detail?.addEventListener("toggle",function(){
   if(detail.open){
     const text=detail.querySelector(".analysis-text");
-    if(text)text.textContent=tipp.analyse||tr("unlockedPage.noAnalysis","Für diesen Eintrag liegt keine Analyse vor.");
+    if(text){text.textContent=tipp.analyse||tr("unlockedPage.noAnalysis","Für diesen Eintrag liegt keine Analyse vor.");if(tipp.analyse)window.BetInsightAnalysisTranslation?.member(text,tipp,getToken(),locale(),false);}
   }
 },{once:true});
 return card}
