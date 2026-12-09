@@ -58,7 +58,8 @@
   }
 
   const seenKey = token => `betinsight_tip_seen_seq_v2:${token}`;
-  const popupKey = token => `betinsight_tip_popup_seq_v2:${token}`;
+  // Popup suppression is per page visit, not permanently stored as a read receipt.
+  let popupSequenceThisVisit = null;
 
   function readLocalSeen(token) {
     try {
@@ -69,12 +70,7 @@
   function writeLocalSeen(token, value) {
     try { localStorage.setItem(seenKey(token), String(seq(value))); } catch (_) {}
   }
-  function readPopupSeen(token) {
-    try { return seq(localStorage.getItem(popupKey(token))); } catch (_) { return 0; }
-  }
-  function writePopupSeen(token, value) {
-    try { localStorage.setItem(popupKey(token), String(seq(value))); } catch (_) {}
-  }
+
 
   function parseArrayPayload(raw) {
     let text = String(raw ?? "").replace(/^\uFEFF/, "").trim();
@@ -192,25 +188,29 @@
     ensureStyles();
     const count = unread();
 
-    // Alte Badge-Positionen (z. B. Dashboard-Button „Neue Tipps“) bewusst bereinigen.
-    document.querySelectorAll(".bi-tip-unread-badge,.bi-tip-menu-badge").forEach(badge => badge.remove());
-
-    // Final: genau eine rote Zahl am Hauptmenüpunkt „Tipps“.
     const group = document.querySelector('.bi-nav-group[data-bi-nav-group="tips-group"]');
     const target = group?.querySelector(':scope > .bi-nav-group-button') || null;
+    document.querySelectorAll(".bi-tip-unread-badge,.bi-tip-menu-badge").forEach(badge => {
+      if (!target || count <= 0 || badge.parentNode !== target) badge.remove();
+    });
     if (!target || count <= 0) return;
-
     target.classList.add("bi-tip-menu-target");
-    const badge = document.createElement("span");
-    badge.className = "bi-tip-menu-badge";
-    badge.setAttribute("aria-label", "Neue ungesehene Tipps");
-    badge.textContent = count > 99 ? "99+" : String(count);
-    target.appendChild(badge);
+    let badge = target.querySelector(".bi-tip-menu-badge");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "bi-tip-menu-badge";
+      badge.setAttribute("aria-label", "Neue ungesehene Tipps");
+      target.appendChild(badge);
+    }
+    const label = count > 99 ? "99+" : String(count);
+    if (badge.textContent !== label) badge.textContent = label;
   }
 
   function render() {
     const count = unread();
     renderBadge();
+    renderCompactNotice();
+    if (count <= 0) closePopup();
     document.title = count > 0 ? `(${count}) ${baseTitle}` : baseTitle;
   }
 
@@ -233,17 +233,23 @@
     }, delay);
   }
 
-  function showToast() {
+  function renderCompactNotice() {
     const count = unread();
-    if (!isDashboard() || count <= 0) return;
+    let notice = document.querySelector(".bi-tip-toast");
+    if (!isDashboard() || count <= 0) { notice?.remove(); return; }
     ensureStyles();
-    document.querySelector(".bi-tip-toast")?.remove();
-    const toast = document.createElement("div");
-    toast.className = "bi-tip-toast";
-    toast.innerHTML = `<strong>🔥 ${count === 1 ? "Neuer BetInsight-Tipp" : `${count} neue BetInsight-Tipps`}</strong><span>${count === 1 ? "Ein neuer Tipp ist verfügbar." : "Neue Tipps sind verfügbar."}</span>`;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 6500);
+    if (!notice) {
+      notice = document.createElement("button");
+      notice.type = "button";
+      notice.className = "bi-tip-toast";
+      notice.style.cssText = "width:auto;max-width:calc(100vw - 36px);top:auto;bottom:18px;cursor:pointer;padding:10px 14px";
+      notice.addEventListener("click", openTips);
+      document.body.appendChild(notice);
+    }
+    const label = count === 1 ? "🔥 1 neuer Tipp" : `🔥 ${count} neue Tipps`;
+    if (notice.textContent !== label) notice.textContent = label;
   }
+  function showToast() { renderCompactNotice(); }
 
   function closePopup() { document.getElementById("biTipPopupOverlay")?.remove(); }
 
@@ -264,8 +270,8 @@
   function showLoginPopup() {
     const count = unread();
     if (!isDashboard() || count <= 0 || !dashboardToken || !currentStatus) return;
-    if (readPopupSeen(dashboardToken) >= currentStatus.sequence) return;
-    writePopupSeen(dashboardToken, currentStatus.sequence);
+    if (popupSequenceThisVisit !== null && popupSequenceThisVisit >= currentStatus.sequence) return;
+    popupSequenceThisVisit = currentStatus.sequence;
     ensureStyles();
     closePopup();
     const overlay = document.createElement("div");
@@ -368,14 +374,29 @@
     });
   }
 
-  async function check(first = false) {
-    dashboardToken = getDashboardToken();
+  let checking = false;
+  let queuedReturnCheck = false;
+  async function check(first = false, returning = false) {
+    if (checking) { if (returning) queuedReturnCheck = true; return; }
+    const token = getDashboardToken();
+    if (token !== dashboardToken) {
+      dashboardToken = token;
+      initialized = false;
+      seenSequence = null;
+      lastObservedSequence = null;
+      currentStatus = null;
+      popupSequenceThisVisit = null;
+      closePopup();
+      render();
+    }
     if (!dashboardToken) {
       if (tokenRetries++ < 20) setTimeout(() => check(true), 600);
       return;
     }
+    checking = true;
     try {
       const next = await loadStatus();
+      if (getDashboardToken() !== dashboardToken) return;
       const previous = lastObservedSequence;
       currentStatus = next;
 
@@ -395,13 +416,20 @@
         scheduleExpiryRender();
         showLoginPopup();
       } else {
+        // A second tab or the tips page may have acknowledged tips while this page was cached.
+        const localSeen = readLocalSeen(dashboardToken);
+        if (localSeen !== null && localSeen > seenSequence) seenSequence = localSeen;
         render();
         scheduleExpiryRender();
-        if (!first && previous !== null && next.sequence > previous && unread() > 0) showToast();
+        if (returning && unread() > 0) showLoginPopup();
+        else if (!first && previous !== null && next.sequence > previous && unread() > 0) showToast();
       }
       lastObservedSequence = next.sequence;
     } catch (error) {
       console.warn("BetInsight Tipp-Benachrichtigung: Statusprüfung fehlgeschlagen", error);
+    } finally {
+      checking = false;
+      if (queuedReturnCheck) { queuedReturnCheck = false; check(false, true); }
     }
   }
 
@@ -422,7 +450,24 @@
     setTimeout(renderBadge, 1200);
     setTimeout(renderBadge, 3200);
     setInterval(() => check(false), POLL_MS);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(false); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(false, true); });
+    window.addEventListener("storage", event => {
+      if (dashboardToken && event.key === seenKey(dashboardToken)) check(false);
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) {
+        popupSequenceThisVisit = null;
+        check(false, true);
+      }
+    });
+    if (isDashboard() && typeof MutationObserver !== "undefined") {
+      let pending = false;
+      new MutationObserver(() => {
+        if (pending) return;
+        pending = true;
+        setTimeout(() => { pending = false; renderBadge(); }, 80);
+      }).observe(document.body, {childList:true,subtree:true});
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
