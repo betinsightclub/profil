@@ -17,7 +17,19 @@ const normalize=v=>{const x=String(v||"de").toLowerCase().replace(/_/g,"-");retu
 const lang=()=>normalize(window.BetInsightI18n?.getLanguage?.()||"de");
 const cache=new Map(),queue=[];let active=0;
 function pump(){while(active<3&&queue.length){const next=queue.shift();active++;next().finally(()=>{active--;pump();});}}
-function request(body,key){if(cache.has(key))return cache.get(key);const p=new Promise((resolve,reject)=>{queue.push(async()=>{try{let r,d;for(let i=0;i<3;i++){r=await fetch(endpoint,{method:"POST",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});d=await r.json();if(r.status!==202)break;await new Promise(ok=>setTimeout(ok,1800*(i+1)));}if(!r.ok||d?.ok!==true||typeof d.translation!=="string")throw Error("Unavailable");resolve(d);}catch(e){reject(e);}});pump();});cache.set(key,p);p.catch(()=>{if(cache.get(key)===p)cache.delete(key);});return p;}
+const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+function fetchOnce(body){return new Promise((resolve,reject)=>{queue.push(async()=>{try{
+ const r=await fetch(endpoint,{method:"POST",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
+ const d=await r.json();resolve({status:r.status,ok:r.ok,data:d});
+ }catch(e){reject(e);}});pump();});}
+function request(body,key){if(cache.has(key))return cache.get(key);
+ const p=(async()=>{const deadline=Date.now()+300000;
+ for(let i=0;;i++){const r=await fetchOnce(body);
+ if(r.status===202){if(Date.now()>=deadline)throw Error("Pending");await sleep(Math.min(15000,3000*(i+1)));continue;}
+ if(!r.ok||r.data?.ok!==true||typeof r.data.translation!=="string")throw Error("Unavailable");
+ return r.data;}})();
+ cache.set(key,p);p.catch(()=>{if(cache.get(key)===p)cache.delete(key);});return p;
+}
 function make(tag,txt){const el=document.createElement(tag);el.textContent=txt||"";return el;}
 function button(txt){const b=make("button",txt);b.type="button";b.style.cssText="display:inline-block;margin:5px 6px 0 0;padding:5px 9px;border:1px solid #54899c;border-radius:7px;background:#103b50;color:#d9f3ff;font:inherit;font-size:12px;cursor:pointer;";return b;}
 function mount(el,original,language,load,automatic){
