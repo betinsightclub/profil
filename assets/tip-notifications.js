@@ -416,6 +416,9 @@
         scheduleExpiryRender();
         showLoginPopup();
       } else {
+        // A second tab or the tips page may have acknowledged tips while this page was cached.
+        const localSeen = readLocalSeen(dashboardToken);
+        if (localSeen !== null && localSeen > seenSequence) seenSequence = localSeen;
         render();
         scheduleExpiryRender();
         if (returning && unread() > 0) showLoginPopup();
@@ -448,6 +451,9 @@
     setTimeout(renderBadge, 3200);
     setInterval(() => check(false), POLL_MS);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(false, true); });
+    window.addEventListener("storage", event => {
+      if (dashboardToken && event.key === seenKey(dashboardToken)) check(false);
+    });
     window.addEventListener("pageshow", event => {
       if (event.persisted) {
         popupSequenceThisVisit = null;
