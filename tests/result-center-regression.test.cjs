@@ -1,0 +1,60 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+function runResultCenterTests(html, assert) {
+  const start=html.indexOf("    function masterResultTipsterKey(item)");
+  const end=html.indexOf("    function refreshMasterResultOptions",start);
+  assert(start>=0 && end>start,"Expected result-center code");
+  const code=html.slice(start,end);
+  const normalizeText=x=>String(x??"").trim();
+  const firstDefined=(obj,keys,fallback)=>keys.map(k=>obj[k]).find(x=>x!==undefined&&x!==null&&x!=="")??fallback;
+  const canonicalTipResultStatus=x=>["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(x)?x:"OFFEN";
+  const f=new Function("normalizeText","firstDefined","canonicalTipResultStatus",code+";return {masterResultBerlinDay,masterResultEventDay,masterResultSchedule,masterResultGroupKey,masterResultView,masterResultPending};")(normalizeText,firstDefined,canonicalTipResultStatus);
+  const today=f.masterResultBerlinDay(new Date());
+  const prev=new Date(today+"T12:00:00Z");prev.setUTCDate(prev.getUTCDate()-1);
+  const yesterday=prev.toISOString().slice(0,10);
+  const fixture={spiel:"Real Betis – Como",liga:"Champions League",spiel_datum:today,tipp_quelle:"TIPPGEBER",ergebnis_status:"OFFEN",bestaetigungsstatus:"OFFEN"};
+  const a={...fixture,tipp_id:"A",tippgeber_id:"ADM-002",tippgeber:"Martin",tipp:"1X",markt:"Doppelte Chance"};
+  const b={...fixture,tipp_id:"B",tippgeber_id:"ADM-004",tippgeber:"Salem",tipp:"Como über 1,5 gelbe Karten",markt:"Karten"};
+  const c={...fixture,tipp_id:"C",spiel_datum:yesterday};
+  const d={...fixture,tipp_id:"D",spiel_datum:"",veroeffentlicht_am:today};
+  const e={...fixture,tipp_id:"E",ergebnis_status:"GEWONNEN",bestaetigungsstatus:"BESTAETIGT"};
+  const g={...fixture,tipp_id:"F",ergebnis_status:"GEWONNEN",bestaetigungsstatus:"OFFEN"};
+  const rows=[a,b,c,d,e,g];
+  const filter=(options={})=>f.masterResultView(rows,{search:"",tipster:"",source:"",status:"PENDING",proof:"",sort:"NEWEST",period:"",day:"",quickView:"PENDING",...options});
+  const ids=items=>items.map(x=>x.tipp_id).sort().join(",");
+  const checks=[
+    [f.masterResultBerlinDay(new Date("2026-12-09T23:30:00Z"))==="2026-12-10","Berlin midnight"],
+    [f.masterResultBerlinDay(new Date("2026-07-09T22:30:00Z"))==="2026-07-10","Berlin DST midnight"],
+    [f.masterResultEventDay({spiel_datum:"09.12.2026"})==="2026-12-09","German date"],
+    [f.masterResultEventDay({spiel_datum:"31.02.2026"})==="","Impossible date"],
+    [f.masterResultEventDay(d)==="","Publication date is not match date"],
+    [f.masterResultEventDay({tipp_id:"BI-20261209-000000-MAR"})==="","ID date is not match date"],
+    [f.masterResultGroupKey(a)===f.masterResultGroupKey(b),"Same match with distinct markets"],
+    [f.masterResultGroupKey(a)!==f.masterResultGroupKey(c),"Different match date"],
+    [f.masterResultGroupKey(a)!==f.masterResultGroupKey({...b,liga:"Serie A"}),"Different competition"],
+    [f.masterResultGroupKey(d)!==f.masterResultGroupKey({...d,tipp_id:"X"}),"Missing date never merges tips"],
+    [f.masterResultGroupKey({...a,anpfiff:"18:45"})!==f.masterResultGroupKey({...b,anpfiff:"21:00"}),"Different kickoff"],
+    [ids(filter())==="A,B,C,D,F","Default pending retains older and unknown dates"],
+    [ids(filter({period:"TODAY"}))==="A,B,F","Today filter"],
+    [ids(filter({period:"YESTERDAY"}))==="C","Yesterday filter"],
+    [ids(filter({day:yesterday}))==="C","Explicit date filter"],
+    [ids(filter({quickView:"PAST"}))==="C","Past schedule not verified final"],
+    [ids(filter({quickView:"UNKNOWN"}))==="D","Unknown schedule"],
+    [ids(filter({tipster:"ADM-004"}))==="B","Tipster filter"],
+    [ids(filter({search:"gelbe Karten"}))==="B","Market search"],
+    [ids(filter({status:"CONFIRMED",quickView:"CONFIRMED"}))==="E","Confirmed filter"],
+    [ids(filter({status:"",quickView:"ALL"}))==="A,B,C,D,E,F","All tips"],
+    [f.masterResultPending(g),"Unconfirmed result remains pending"],
+    [f.masterResultSchedule(a,today)==="UPCOMING","Date is not proof of final whistle"],
+    [html.includes('postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status })'),"Existing per-tip confirmation"],
+    [html.includes("pendingResultSelections.set(tipId, status)"),"Separate pending selection by tip ID"],
+    [html.includes("await loadBackofficeData();"),"Existing post-confirm reload"],
+    [!html.slice(html.indexOf("    function renderFilteredMasterResults()"),html.indexOf("    function chooseTipResultStatus(button)")).includes("postBackofficeAction("),"Rendering cannot post results"],
+  ];
+  for(const [ok,name] of checks)assert(ok,name);
+  return checks.length;
+}
+const html=fs.readFileSync(path.join(__dirname,'../admin/backoffice/index-core-20260905.html'),'utf8');
+console.log('Result center: '+runResultCenterTests(html,assert)+' assertions passed');
