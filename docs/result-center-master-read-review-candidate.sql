@@ -43,7 +43,7 @@ REVOKE ALL ON FUNCTION betinsight_internal.result_review_revision_v1(public.beti
 -- then submits an observation using that revision. No public API or worker grant.
 CREATE FUNCTION betinsight_internal.result_review_queue_v1(p_limit integer DEFAULT 50)
 RETURNS TABLE (tipp_id text, tip_revision text, spiel text, liga text, sportart text,
-  spiel_datum text, anpfiff text, markt text, tipp text, quote text)
+  spiel_datum text, anpfiff text, markt text, tipp text, quote numeric)
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $queue$
   select t.tipp_id, betinsight_internal.result_review_revision_v1(t,r),
     t.spiel,t.liga,t.sportart,t.spiel_datum,t.anpfiff,t.markt,t.tipp,t.quote
@@ -98,7 +98,7 @@ BEGIN
        or length(observation->>'url')>2048
        or (observation->>'url') !~ '^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?([/?#]|$)'
        or (observation->>'url') ~ '[[:space:][:cntrl:]]'
-       or position(chr(92) in observation->>'url')>0
+       or strpos(observation->>'url',chr(92))>0
        or length(btrim(observation->>'label')) not between 1 and 200
        or length(btrim(observation->>'observation')) not between 1 and 1000
     then return jsonb_build_object('ok',false,'error','INVALID_SOURCE'); end if;
