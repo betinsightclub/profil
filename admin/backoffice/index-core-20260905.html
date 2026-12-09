@@ -5071,6 +5071,36 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       return day && match && league ? JSON.stringify([day,match,league,time]) : JSON.stringify(["tip",id]);
     }
 
+    function masterResultContextMap(rows) {
+      const map = new Map();
+      const duplicate = new Set();
+      (Array.isArray(rows) ? rows : []).forEach(row => {
+        if (!row || typeof row !== "object") return;
+        const id = normalizeText(row.tipp_id);
+        if (!id) return;
+        if (map.has(id) || duplicate.has(id)) { map.delete(id); duplicate.add(id); return; }
+        const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(normalizeText(row.anpfiff)) ? normalizeText(row.anpfiff) : "";
+        map.set(id, {anpfiff:validTime, sheet_status:normalizeText(row.sheet_status).toUpperCase(), story_status:normalizeText(row.story_status).toUpperCase(), editorial_status:normalizeText(row.editorial_status).toUpperCase()});
+      });
+      return map;
+    }
+
+    function masterResultWithContext(item, map) {
+      const id = normalizeText(firstDefined(item, ["tipp_id","tip_id"], ""));
+      const context = map.get(id);
+      if (!context) return item;
+      // Enrichment is display-only; never overwrite result, visibility or tipster identity.
+      return Object.assign({}, item, {anpfiff:context.anpfiff || normalizeText(item.anpfiff), result_review_context:context});
+    }
+
+    function masterResultProcessingLabels(context) {
+      const c = context || {};
+      const sheet = ({SYNCED:"Synchronisiert",PENDING:"Ausstehend",FAILED:"Fehler",SKIPPED:"Übersprungen"})[c.sheet_status] || "Unbekannt / kein Eintrag";
+      const story = ({READY:"Fertig",PENDING:"In Prüfung",FAILED:"Fehler",MISSING:"Fehlt"})[c.story_status] || "Unbekannt / kein Eintrag";
+      const editorial = ({READY:"Fertig",DONE:"Fertig",COMPLETED:"Fertig",PENDING:"Ausstehend",RUNNING:"In Arbeit",FAILED:"Fehler"})[c.editorial_status] || "Unbekannt / kein Eintrag";
+      return {sheet,story,editorial};
+    }
+
     function masterResultView(items, filters) {
       const needle = filters.search.trim().toLocaleLowerCase("de");
       const today = masterResultBerlinDay(new Date());
@@ -5160,11 +5190,13 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       }
     }
 
-    function renderMasterResults(items) {
+    function renderMasterResults(items, contextRows) {
+      const context = masterResultContextMap(contextRows);
       const eventDates = new Map(latestTipsterTipResults.filter(x => !x.display_only && x.event_at).map(x => [x.tip_id,x.event_at]));
       latestTipResults = (Array.isArray(items) ? items.slice() : []).map(function(item) {
         const id = normalizeText(firstDefined(item, ["tipp_id","tip_id"], ""));
-        return !masterResultEventDay(item) && eventDates.has(id) ? Object.assign({},item,{event_at:eventDates.get(id)}) : item;
+        const dated = !masterResultEventDay(item) && eventDates.has(id) ? Object.assign({},item,{event_at:eventDates.get(id)}) : item;
+        return masterResultWithContext(dated, context);
       }).filter(function (item) {
         return normalizeText(firstDefined(item, ["listen_status", "list_status"], "AKTIV")).toUpperCase() !== "ARCHIVIERT";
       });
@@ -5237,6 +5269,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         const eventDay = masterResultEventDay(item);
         const time = normalizeText(firstDefined(item, ["anpfiff","kickoff"], ""));
         const score = normalizeText(firstDefined(item, ["endergebnis","final_score"], ""));
+        const processing = masterResultProcessingLabels(item.result_review_context);
         const groupTitle = group.length > 1 && index === 0
           ? '<tr><td colspan="10" style="padding:12px 10px;border-top:2px solid currentColor"><strong>' + escapeHtml(firstDefined(item,["spiel","event"],"–")) + '</strong> · ' + escapeHtml(eventDay) + ' · ' + group.length + ' Tipps – einzeln bewerten</td></tr>' : "";
         return groupTitle + `<tr>
@@ -5263,6 +5296,13 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             <button class="button button-primary button-small result-confirm-button" type="button" data-tip-id="${escapeHtml(tipId)}" ${tipId && RESULT_SESSION_API_READY ? "" : "disabled"}>Ergebnis bestätigen</button>
             <button class="button button-small tip-maintenance-button ${canDeletePermanently ? "button-red" : "button-neutral"}" type="button" data-tip-id="${escapeHtml(tipId)}" data-action="${maintenanceAction}" ${tipId && TIP_MAINTENANCE_SESSION_API_READY ? "" : "disabled"}>${canDeletePermanently ? "🗑️ Testtipp löschen" : "📦 Archivieren"}</button>
             <div class="route-hint">${RESULT_SESSION_API_READY ? escapeHtml(label(review)) : "Make-Ergebnis-Schreibweg noch verbinden"}</div>
+            <details style="margin-top:8px"><summary>Weiterverarbeitung</summary>
+              <div class="route-hint">Google Sheets: ${escapeHtml(processing.sheet)}</div>
+              <div class="route-hint">Spielbericht: ${escapeHtml(processing.story)}</div>
+              <div class="route-hint">Redaktioneller Bericht: ${escapeHtml(processing.editorial)}</div>
+              <div class="route-hint">Statistik: ${masterResultPending(item) ? "Noch nicht bestätigt" : (normalizeText(item.qualitaetsrelevant).toUpperCase() === "JA" && visible === "JA" ? "Als qualitätsrelevant markiert" : "Nicht als öffentlich qualitätsrelevant belegt")}</div>
+              <div class="route-hint">Erstattung: Buchungsnachweis separat prüfen</div>
+            </details>
           </td>
         </tr>`;
       }).join("");
@@ -5900,7 +5940,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         renderTipsterHistory();
         renderTipsterCards(tipsters);
         masterResultLegacyRoster = Array.isArray(tipsters) ? tipsters : [];
-        renderMasterResults(masterTipResults);
+        renderMasterResults(masterTipResults, parseJsonValue(data.master_result_review_context_v1, []));
         void refreshMasterResultContractRoster();
         renderMasterModel(master);
         // A missing master.company_reserve_eur is NOT proof of a zero company reserve.
