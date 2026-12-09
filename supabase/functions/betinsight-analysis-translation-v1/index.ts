@@ -35,11 +35,27 @@ async function worker(req:Request,b:any,reply:(d:unknown,s?:number)=>Response){
  const seen=await db.from(workers).update({last_seen_at:new Date().toISOString()}).eq("worker_id",w.data.worker_id);
  if(seen.error)throw Error("HEARTBEAT_FAILED");
  if(b.action==="worker_ping")return reply({ok:true,provider:"contabo-local"});
- if(b.action==="worker_test_seed"){
-  const j=await job("Il Palermo deve vincere. La quota di riferimento è 1,85. Handicap asiatico -0,5.",["Palermo"],"de",100);
-  const q=await db.from(table).upsert(j,{onConflict:"source_hash,target_language",ignoreDuplicates:true});
-  if(q.error)throw Error("TEST_SEED_FAILED");
-  return reply({ok:true,source_hash:j.source_hash});
+ if(b.action==="worker_seed"){
+  // Upcoming published fixtures only; historic unlocked snapshots are handled on demand.
+  const q=await db.from("betinsight_tips").select("spiel,analyse_text,spiel_datum,anpfiff").eq("status","veröffentlicht").not("analyse_text","is",null).order("created_at",{ascending:false}).limit(250);
+  if(q.error)throw Error("SEED_LOOKUP");
+  const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const key=(date:Date)=>{const p=Object.fromEntries(formatter.formatToParts(date).map(x=>[x.type,x.value]));return p.year+p.month+p.day+p.hour+p.minute;};
+  const now=key(new Date()),until=key(new Date(Date.now()+14*86400000));
+  const rows=[];
+  for(const x of q.data||[]){
+   const s=clean(x.analyse_text),m=clean(x.spiel_datum).match(/^(\d{2})\.(\d{2})\.(\d{4})$/),t=clean(x.anpfiff).match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+   if(!s||s.length>4000||s.includes("[[BI_")||!m||!t)continue;
+   const kickoff=m[3]+m[2]+m[1]+t[1]+t[2];
+   if(kickoff<=now||kickoff>until)continue;
+   for(const l of Object.keys(langs))rows.push(await job(s,teamList(x.spiel),l,0));
+  }
+  const unique=[...new Map(rows.map(x=>[x.source_hash+":"+x.target_language,x])).values()];
+  if(unique.length){
+   const saved=await db.from(table).upsert(unique,{onConflict:"source_hash,target_language",ignoreDuplicates:true});
+   if(saved.error)throw Error("SEED_WRITE");
+  }
+  return reply({ok:true,candidates:unique.length});
  }
  if(b.action==="worker_claim"){
   const q=await db.rpc("betinsight_analysis_translation_claim_v1");
