@@ -41,7 +41,7 @@ async function scenario(master){
       assert.ok(row);
       row.ergebnis_status=p.ergebnis_status;
       row.bestaetigungsstatus='BESTAETIGT';
-      body={ok:true,message:'Synthetic confirmed'};
+      body={ok:true,master_admin_id:admin_id,tipp_id:p.tipp_id,ergebnis_status:p.ergebnis_status,message:'Synthetic confirmed'};
     }
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
   });
