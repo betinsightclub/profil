@@ -1,0 +1,20 @@
+name: BetInsight public result read smoke
+on:
+  push:
+    branches: [feat/result-center-review-v1]
+    paths:
+      - 'tests/result-center-public-read-smoke.mjs'
+      - '.github/workflows/result-center-public-read-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  read-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/result-center-public-read-smoke.mjs

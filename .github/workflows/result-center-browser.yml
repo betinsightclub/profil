@@ -1,0 +1,27 @@
+name: BetInsight result-center browser regression
+on:
+  pull_request:
+    paths:
+      - 'admin/backoffice/index-core-20260905.html'
+      - 'tests/result-center-browser.mjs'
+      - '.github/workflows/result-center-browser.yml'
+  push:
+    branches: [main, feat/result-center-review-v1]
+    paths:
+      - 'admin/backoffice/index-core-20260905.html'
+      - 'tests/result-center-browser.mjs'
+      - '.github/workflows/result-center-browser.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/result-center-browser.mjs

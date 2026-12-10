@@ -2887,15 +2887,29 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         <article class="content-card full">
           <div class="panel-heading">
             <div>
-              <h3>Zentrale Tipp-Ergebnisse und Nachweise</h3>
+              <h3>BetInsight Ergebniszentrale</h3>
               <p class="muted">Eigene BetInsight-Tipps, Tippgeber-Tipps und später KI-Tipps werden hier gemeinsam ausgewertet. Die Tippgeber-ID und Abrechnungszuordnung bleiben dabei getrennt erhalten.</p>
             </div>
             <a class="button button-primary button-small" href="../../admin-tipps/?mode=historisch">Historischen Tipp erfassen</a>
           </div>
+          <div id="masterResultOverview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0" aria-label="Ergebnisübersicht">
+            <button class="button button-neutral" type="button" data-result-view="PENDING" aria-pressed="true"><span>Zu bewerten</span> · <strong id="masterResultPendingTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="REVIEW_READY" aria-pressed="false"><span>KI-Vorschlag prüfen</span> · <strong id="masterResultReadyTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="VERIFIED_FINAL" aria-pressed="false"><span>Endstatus mit Quelle</span> · <strong id="masterResultFinalTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="NEEDS_EVIDENCE" aria-pressed="false"><span>Nachweis / Prüfung fehlt</span> · <strong id="masterResultEvidenceTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="PAST" aria-pressed="false"><span>Termin vergangen – prüfen</span> · <strong id="masterResultPastTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="UPCOMING" aria-pressed="false"><span>Termin heute / zukünftig</span> · <strong id="masterResultUpcomingTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="UNKNOWN" aria-pressed="false"><span>Termin unbekannt</span> · <strong id="masterResultUnknownTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="CONFIRMED" aria-pressed="false"><span>Bestätigt</span> · <strong id="masterResultConfirmedTotal">0</strong></button>
+            <button class="button button-neutral" type="button" data-result-view="ALL" aria-pressed="false">Alle Tipps</button>
+          </div>
+          <p class="muted">Der Spieltermin allein bestätigt keinen Endstand. Nur gespeicherte, aktuelle Quellen-Vorschläge werden angezeigt. Ein Vorschlag ist keine Bewertung: Erst deine separate Bestätigung pro Tipp-ID löst den bestehenden Buchungsweg aus.</p>
           <div id="masterResultFilters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0">
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultPeriod">Spieltag (DE)</label><select id="masterResultPeriod"><option value="">Alle Spieltage</option><option value="TODAY">Heute</option><option value="YESTERDAY">Gestern</option><option value="UNKNOWN">Ohne Datum</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultDay">Genauer Spieltag</label><input id="masterResultDay" type="date"></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultTipster">Tippgeber</label><select id="masterResultTipster"><option value="">Alle Tippgeber</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultSource">Quelle</label><select id="masterResultSource"><option value="">Alle Quellen</option></select></div>
-            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultStatus">Ergebnis / Bewertung</label><select id="masterResultStatus"><option value="">Alle</option><option value="PENDING">Noch nicht bewertet</option><option value="OFFEN">Offen</option><option value="GEWONNEN">Gewonnen</option><option value="VERLOREN">Verloren</option><option value="VOID">Void</option><option value="ABGESAGT">Abgesagt</option><option value="CONFIRMED">Bestätigt</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultStatus">Ergebnis / Bewertung</label><select id="masterResultStatus"><option value="">Alle</option><option value="PENDING" selected>Noch nicht bewertet</option><option value="OFFEN">Offen</option><option value="GEWONNEN">Gewonnen</option><option value="VERLOREN">Verloren</option><option value="VOID">Void</option><option value="ABGESAGT">Abgesagt</option><option value="CONFIRMED">Bestätigt</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultProof">Nachweis</label><select id="masterResultProof"><option value="">Alle</option><option value="MISSING">Nachweis fehlt</option><option value="PRESENT">Nachweis vorhanden</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultSort">Sortierung</label><select id="masterResultSort"><option value="NEWEST">Neueste zuerst</option><option value="OLDEST">Älteste zuerst</option><option value="PENDING">Unbewertete zuerst</option></select></div>
             <div class="field" style="flex:2 1 200px;min-width:0"><label for="masterResultSearch">Suche</label><input id="masterResultSearch" type="search" placeholder="Spiel, Tipp oder Tipp-ID" autocomplete="off"></div>
@@ -4004,6 +4018,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             session_hash: sessionHash,
             tipp_id: String(payload.tipp_id || ""),
             ergebnis_status: canonicalTipResultStatus(payload.ergebnis_status || "OFFEN"),
+            ...(payload.review_proposal_id ? {review_proposal_id:String(payload.review_proposal_id)} : {}),
             request_id: requestId
           }
         : isTipMaintenanceAction
@@ -5022,9 +5037,139 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         !["BESTAETIGT", "BESTÄTIGT", "CONFIRMED"].includes(normalizeText(firstDefined(item, ["bestaetigungsstatus", "review_status"], "OFFEN")).toUpperCase());
     }
 
+    let masterResultQuickView = "PENDING";
+    const masterResultProposalSelections = new Map();
+
+    function masterResultBerlinDay(date) {
+      const parts = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+      const fields = Object.fromEntries(parts.map(p => [p.type,p.value]));
+      return fields.year + "-" + fields.month + "-" + fields.day;
+    }
+
+    function masterResultEventDay(item) {
+      // Never substitute publication dates or the date encoded in the tip ID.
+      const raw = normalizeText(firstDefined(item, ["spiel_datum","event_at","ereignis_datum"], ""));
+      const german = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:$|\s)/);
+      const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/);
+      if (iso && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(raw)) {
+        const parsed = new Date(raw);
+        if (Number.isFinite(parsed.getTime())) return masterResultBerlinDay(parsed);
+      }
+      const day = german ? german[3]+"-"+german[2]+"-"+german[1] : iso ? iso[1]+"-"+iso[2]+"-"+iso[3] : "";
+      if (!day) return "";
+      const check = new Date(day+"T12:00:00Z");
+      return Number.isFinite(check.getTime()) && check.toISOString().slice(0,10) === day ? day : "";
+    }
+
+    function masterResultSchedule(item, today) {
+      const day = masterResultEventDay(item);
+      return !day ? "UNKNOWN" : day < today ? "PAST" : "UPCOMING";
+    }
+
+    function masterResultGroupKey(item) {
+      const day = masterResultEventDay(item);
+      const match = normalizeText(firstDefined(item, ["spiel","event"], ""));
+      const league = normalizeText(firstDefined(item, ["liga","league"], ""));
+      const time = normalizeText(firstDefined(item, ["anpfiff","kickoff"], ""));
+      const id = normalizeText(firstDefined(item, ["tipp_id","tip_id"], ""));
+      // Group only on explicit date and matching event identity. No merging of tip records.
+      return day && match && league ? JSON.stringify([day,match,league,time]) : JSON.stringify(["tip",id]);
+    }
+
+    function masterResultSafeSource(url) {
+      try {
+        const u = new URL(normalizeText(url));
+        return u.protocol === "https:" && !u.username && !u.password ? u.href : "";
+      } catch (_) { return ""; }
+    }
+
+    function masterResultProposal(raw, now = Date.now()) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const proposalId = normalizeText(raw.proposal_id);
+      const proposed = normalizeText(raw.proposed_status).toUpperCase();
+      const event = normalizeText(raw.event_status).toUpperCase();
+      const checked = Date.parse(raw.checked_at);
+      const expires = Date.parse(raw.valid_until);
+      const reason = normalizeText(raw.reason).slice(0,2000);
+      const score = normalizeText(raw.score).slice(0,200);
+      if (!["GEWONNEN","VERLOREN","VOID","ABGESAGT","HALB_GEWONNEN","HALB_VERLOREN","UNKLAR"].includes(proposed)) return null;
+      if (!["FINAL","CANCELLED","LIVE","SCHEDULED","UNKNOWN"].includes(event)) return null;
+      if (!Number.isFinite(checked) || !Number.isFinite(expires) || checked > now || expires <= now || expires <= checked || !reason) return null;
+      if (!Array.isArray(raw.evidence) || raw.evidence.length > 12) return null;
+      const evidence = raw.evidence.map(x => ({url:masterResultSafeSource(x?.url),label:normalizeText(x?.label).slice(0,200),observation:normalizeText(x?.observation).slice(0,1000)}));
+      if (evidence.some(x => !x.url || !x.label || !x.observation)) return null;
+      if (event !== "UNKNOWN" && !evidence.length) return null;
+      if (event === "FINAL" && !score) return null;
+      if (proposed === "ABGESAGT" && event !== "CANCELLED") return null;
+      if (["GEWONNEN","VERLOREN","VOID","HALB_GEWONNEN","HALB_VERLOREN"].includes(proposed) && event !== "FINAL") return null;
+      return {proposal_id:/^[1-9][0-9]{0,18}$/.test(proposalId)?proposalId:"",proposed_status:proposed,event_status:event,checked_at:new Date(checked).toISOString(),valid_until:new Date(expires).toISOString(),reason,score,evidence};
+    }
+
+    function masterResultCurrentProposal(item, now = Date.now()) {
+      // A confirmed or changed result never obtains a selectable AI suggestion.
+      if (!masterResultPending(item) || canonicalTipResultStatus(firstDefined(item,["ergebnis_status","result_status"],"OFFEN")) !== "OFFEN") return null;
+      return masterResultProposal(item.result_review_context?.proposal,now);
+    }
+
+    function masterResultProposalSignature(item) {
+      const proposal = masterResultCurrentProposal(item);
+      return proposal && masterResultProposalReady(item) ? JSON.stringify(proposal) : "";
+    }
+
+    function masterResultProposalReady(item) {
+      const p = masterResultCurrentProposal(item);
+      return Boolean(p && p.proposal_id && ["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(p.proposed_status));
+    }
+
+    function masterResultProposalFinal(item) {
+      const p = masterResultCurrentProposal(item);
+      return Boolean(p && ["FINAL","CANCELLED"].includes(p.event_status));
+    }
+
+    function masterResultContextMap(rows) {
+      const map = new Map();
+      const duplicate = new Set();
+      (Array.isArray(rows) ? rows : []).forEach(row => {
+        if (!row || typeof row !== "object") return;
+        const id = normalizeText(row.tipp_id);
+        if (!id) return;
+        if (map.has(id) || duplicate.has(id)) { map.delete(id); duplicate.add(id); return; }
+        const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(normalizeText(row.anpfiff)) ? normalizeText(row.anpfiff) : "";
+        map.set(id, {anpfiff:validTime, sheet_status:normalizeText(row.sheet_status).toUpperCase(), story_status:normalizeText(row.story_status).toUpperCase(), editorial_status:normalizeText(row.editorial_status).toUpperCase(), proposal:masterResultProposal(row.proposal)});
+      });
+      return map;
+    }
+
+    function masterResultWithContext(item, map) {
+      const id = normalizeText(firstDefined(item, ["tipp_id","tip_id"], ""));
+      const context = map.get(id);
+      if (!context) return item;
+      // Enrichment is display-only; never overwrite result, visibility or tipster identity.
+      return Object.assign({}, item, {anpfiff:context.anpfiff || normalizeText(item.anpfiff), result_review_context:context});
+    }
+
+    function masterResultProcessingLabels(context) {
+      const c = context || {};
+      const sheet = ({SYNCED:"Synchronisiert",PENDING:"Ausstehend",FAILED:"Fehler",SKIPPED:"Übersprungen"})[c.sheet_status] || "Unbekannt / kein Eintrag";
+      const story = ({READY:"Fertig",PENDING:"In Prüfung",FAILED:"Fehler",MISSING:"Fehlt"})[c.story_status] || "Unbekannt / kein Eintrag";
+      const editorial = ({READY:"Fertig",DONE:"Fertig",COMPLETED:"Fertig",PENDING:"Ausstehend",RUNNING:"In Arbeit",FAILED:"Fehler"})[c.editorial_status] || "Unbekannt / kein Eintrag";
+      return {sheet,story,editorial};
+    }
+
     function masterResultView(items, filters) {
       const needle = filters.search.trim().toLocaleLowerCase("de");
+      const today = masterResultBerlinDay(new Date());
+      const yesterdayDate = new Date(today + "T12:00:00Z");
+      yesterdayDate.setUTCDate(yesterdayDate.getUTCDate()-1);
+      const yesterday = yesterdayDate.toISOString().slice(0,10);
       return items.filter(function (item) {
+        const day = masterResultEventDay(item);
+        if (filters.day && day !== filters.day) return false;
+        if (filters.period === "TODAY" && day !== today || filters.period === "YESTERDAY" && day !== yesterday || filters.period === "UNKNOWN" && day) return false;
+        if (["PAST","UPCOMING","UNKNOWN"].includes(filters.quickView) && (!masterResultPending(item) || masterResultSchedule(item,today) !== filters.quickView)) return false;
+        if (filters.quickView === "REVIEW_READY" && !masterResultProposalReady(item)) return false;
+        if (filters.quickView === "VERIFIED_FINAL" && !masterResultProposalFinal(item)) return false;
+        if (filters.quickView === "NEEDS_EVIDENCE" && (!masterResultPending(item) || masterResultProposalReady(item))) return false;
         if (filters.tipster && masterResultTipsterKey(item) !== filters.tipster) return false;
         if (filters.source && masterResultSourceKey(item) !== filters.source) return false;
         const status = canonicalTipResultStatus(firstDefined(item, ["ergebnis_status", "result_status"], "OFFEN"));
@@ -5103,8 +5248,14 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       }
     }
 
-    function renderMasterResults(items) {
-      latestTipResults = (Array.isArray(items) ? items.slice() : []).filter(function (item) {
+    function renderMasterResults(items, contextRows) {
+      const context = masterResultContextMap(contextRows);
+      const eventDates = new Map(latestTipsterTipResults.filter(x => !x.display_only && x.event_at).map(x => [x.tip_id,x.event_at]));
+      latestTipResults = (Array.isArray(items) ? items.slice() : []).map(function(item) {
+        const id = normalizeText(firstDefined(item, ["tipp_id","tip_id"], ""));
+        const dated = !masterResultEventDay(item) && eventDates.has(id) ? Object.assign({},item,{event_at:eventDates.get(id)}) : item;
+        return masterResultWithContext(dated, context);
+      }).filter(function (item) {
         return normalizeText(firstDefined(item, ["listen_status", "list_status"], "AKTIV")).toUpperCase() !== "ARCHIVIERT";
       });
       const sources = new Map();
@@ -5122,15 +5273,39 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const visibleResults = masterResultView(latestTipResults, {
         tipster: value("masterResultTipster"), source: value("masterResultSource"),
         status: value("masterResultStatus"), proof: value("masterResultProof"),
-        sort: value("masterResultSort"), search: value("masterResultSearch")
+        sort: value("masterResultSort"), search: value("masterResultSearch"),
+        period: value("masterResultPeriod"), day: value("masterResultDay"), quickView: masterResultQuickView
       });
       document.getElementById("masterResultCount").textContent = visibleResults.length + " / " + latestTipResults.length + " · " + visibleResults.filter(masterResultPending).length + " offen / unbestätigt";
+      const today = masterResultBerlinDay(new Date());
+      const pending = latestTipResults.filter(masterResultPending);
+      document.getElementById("masterResultPendingTotal").textContent = pending.length;
+      document.getElementById("masterResultReadyTotal").textContent = pending.filter(masterResultProposalReady).length;
+      document.getElementById("masterResultFinalTotal").textContent = pending.filter(masterResultProposalFinal).length;
+      document.getElementById("masterResultEvidenceTotal").textContent = pending.filter(x => !masterResultProposalReady(x)).length;
+      for (const [id,kind] of [["masterResultPastTotal","PAST"],["masterResultUpcomingTotal","UPCOMING"],["masterResultUnknownTotal","UNKNOWN"]]) {
+        document.getElementById(id).textContent = pending.filter(x => masterResultSchedule(x,today) === kind).length;
+      }
+      document.getElementById("masterResultConfirmedTotal").textContent = latestTipResults.length-pending.length;
+      document.querySelectorAll("#masterResultOverview [data-result-view]").forEach(btn => {
+        const selected = btn.dataset.resultView === masterResultQuickView;
+        btn.setAttribute("aria-pressed",String(selected));
+        btn.classList.toggle("button-primary",selected);
+        btn.classList.toggle("button-neutral",!selected);
+      });
       if (!visibleResults.length) {
         masterResultsTableBody.innerHTML = '<tr><td colspan="10"><div class="empty-state">' + (latestTipResults.length ? "Keine Tipps entsprechen den Filtern." : "Noch keine Ergebnisdaten geladen.") + '</div></td></tr>';
         return;
       }
 
-      masterResultsTableBody.innerHTML = visibleResults.map(function (item) {
+      const groups = new Map();
+      visibleResults.forEach(item => {
+        const key = masterResultGroupKey(item);
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(item);
+      });
+      const ordered = Array.from(groups.values()).flatMap(group => group.map((item,index) => ({item,group,index})));
+      masterResultsTableBody.innerHTML = ordered.map(function ({item,group,index}) {
         const resultId = normalizeText(firstDefined(item, ["ergebnis_id", "result_id"]));
         const tipId = normalizeText(firstDefined(item, ["tipp_id", "tip_id"]));
         const screenshot = normalizeText(firstDefined(item, ["screenshot_url", "proof_url"]));
@@ -5152,15 +5327,32 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         const statusButton = function (status, text, cls) {
           return '<button class="button button-small result-status-button ' + cls + (selectedStatus === status ? ' selected' : '') + '" type="button" data-tip-id="' + escapeHtml(tipId) + '" data-status="' + status + '" ' + (tipId ? '' : 'disabled') + '>' + text + '</button>';
         };
-        return `<tr>
+        const eventDay = masterResultEventDay(item);
+        const time = normalizeText(firstDefined(item, ["anpfiff","kickoff"], ""));
+        const score = normalizeText(firstDefined(item, ["endergebnis","final_score"], ""));
+        const processing = masterResultProcessingLabels(item.result_review_context);
+        const proposal = masterResultCurrentProposal(item);
+        const proposalLabel = proposal ? ({GEWONNEN:"Gewonnen",VERLOREN:"Verloren",VOID:"Void",ABGESAGT:"Abgesagt",HALB_GEWONNEN:"Halb gewonnen",HALB_VERLOREN:"Halb verloren",UNKLAR:"Unklar"})[proposal.proposed_status] : "";
+        const eventLabel = proposal ? ({FINAL:"Endstatus laut Quelle",CANCELLED:"Absage laut Quelle",LIVE:"Laufend laut Quelle",SCHEDULED:"Geplant laut Quelle",UNKNOWN:"Unbekannt"})[proposal.event_status] : "";
+        const proposalHtml = proposal ? `<details open style="margin-top:8px"><summary><strong>KI-Vorschlag: ${escapeHtml(proposalLabel)}</strong></summary>
+          <div class="route-hint">${escapeHtml(eventLabel)}${proposal.score ? " · " + escapeHtml(proposal.score) : ""}</div>
+          <div class="route-hint">${escapeHtml(proposal.reason)}</div>
+          <div class="route-hint">Geprüft: ${escapeHtml(proposal.checked_at)}</div>
+          ${proposal.evidence.map(x => '<div class="route-hint"><a target="_blank" rel="noopener noreferrer" href="' + escapeHtml(x.url) + '">' + escapeHtml(x.label) + '</a> – ' + escapeHtml(x.observation) + '</div>').join("")}
+          ${masterResultProposalReady(item) && tipId ? '<button type="button" class="button button-small button-neutral result-proposal-select" data-tip-id="' + escapeHtml(tipId) + '">Vorschlag auswählen (noch nicht bestätigen)</button>' : '<div class="route-hint">Manuelle Prüfung erforderlich; keine automatische Übernahme.</div>'}
+          </details>` : (masterResultPending(item) ? '<div class="route-hint">Noch kein aktueller KI-Vorschlag</div>' : "");
+        const groupTitle = group.length > 1 && index === 0
+          ? '<tr><td colspan="10" style="padding:12px 10px;border-top:2px solid currentColor"><strong>' + escapeHtml(firstDefined(item,["spiel","event"],"–")) + '</strong> · ' + escapeHtml(eventDay) + ' · ' + group.length + ' Tipps – einzeln bewerten</td></tr>' : "";
+        return groupTitle + `<tr>
           <td><strong>${escapeHtml(sourceLabel)}</strong><div class="route-hint">${escapeHtml(masterResultTipsterName(item))} · ${escapeHtml(firstDefined(item, ["admin_id", "tippgeber_id"], "–"))}</div></td>
-          <td><strong>${escapeHtml(firstDefined(item, ["spiel", "event"], "–"))}</strong><div class="route-hint">${escapeHtml(tipId)}</div></td>
+          <td><strong>${escapeHtml(firstDefined(item, ["spiel", "event"], "–"))}</strong><div class="route-hint">${escapeHtml(eventDay || "Spieltag unbekannt")}${time ? " · " + escapeHtml(time) : ""}</div><div class="route-hint">${escapeHtml(firstDefined(item, ["liga", "league"], ""))}</div><div class="route-hint">Tipp-ID: ${escapeHtml(tipId)}</div>${score ? '<div class="route-hint">Hinterlegtes Ergebnis: <strong>' + escapeHtml(score) + '</strong></div>' : ""}</td>
           <td><strong>${escapeHtml(firstDefined(item, ["tipp", "selection"], "–"))}</strong><div class="route-hint">${escapeHtml(firstDefined(item, ["markt", "market"], "–"))}</div></td>
           <td>${escapeHtml(firstDefined(item, ["quote", "odds"], "–"))}</td>
           <td><span class="status-pill">${escapeHtml(firstDefined(item, ["preis_units", "units", "price_units"], "–"))} Units</span></td>
           <td><span class="status-pill">${tipUnlockCount(tipId)}×</span><div class="route-hint">Nutzer</div></td>
           <td>
             <span class="status-pill">${escapeHtml(resultStatusLabel(currentStatus))}</span>
+            ${proposalHtml}
             <div class="result-action-row" style="margin-top:7px">
               ${statusButton("GEWONNEN", "🟢 Gewonnen", "button-green")}
               ${statusButton("VERLOREN", "🔴 Verloren", "button-red")}
@@ -5176,6 +5368,13 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             <button class="button button-primary button-small result-confirm-button" type="button" data-tip-id="${escapeHtml(tipId)}" ${tipId && RESULT_SESSION_API_READY ? "" : "disabled"}>Ergebnis bestätigen</button>
             <button class="button button-small tip-maintenance-button ${canDeletePermanently ? "button-red" : "button-neutral"}" type="button" data-tip-id="${escapeHtml(tipId)}" data-action="${maintenanceAction}" ${tipId && TIP_MAINTENANCE_SESSION_API_READY ? "" : "disabled"}>${canDeletePermanently ? "🗑️ Testtipp löschen" : "📦 Archivieren"}</button>
             <div class="route-hint">${RESULT_SESSION_API_READY ? escapeHtml(label(review)) : "Make-Ergebnis-Schreibweg noch verbinden"}</div>
+            <details style="margin-top:8px"><summary>Weiterverarbeitung</summary>
+              <div class="route-hint">Google Sheets: ${escapeHtml(processing.sheet)}</div>
+              <div class="route-hint">Spielbericht: ${escapeHtml(processing.story)}</div>
+              <div class="route-hint">Redaktioneller Bericht: ${escapeHtml(processing.editorial)}</div>
+              <div class="route-hint">Statistik: ${masterResultPending(item) ? "Noch nicht bestätigt" : (normalizeText(item.qualitaetsrelevant).toUpperCase() === "JA" && visible === "JA" ? "Als qualitätsrelevant markiert" : "Nicht als öffentlich qualitätsrelevant belegt")}</div>
+              <div class="route-hint">Erstattung: Buchungsnachweis separat prüfen</div>
+            </details>
           </td>
         </tr>`;
       }).join("");
@@ -5185,11 +5384,42 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const tipId = String(button.dataset.tipId || "");
       const status = canonicalTipResultStatus(button.dataset.status || "OFFEN");
       if (!tipId) return;
+      masterResultProposalSelections.delete(tipId);
       pendingResultSelections.set(tipId, status);
       renderFilteredMasterResults();
     }
 
-    async function confirmTipResult(button) {
+    function selectMasterResultProposal(button) {
+      const id = normalizeText(button.dataset.tipId);
+      const item = latestTipResults.find(x => normalizeText(firstDefined(x,["tipp_id","tip_id"],"")) === id);
+      if (!item || !masterResultProposalReady(item)) return;
+      const p = masterResultCurrentProposal(item);
+      if (!p) return;
+      masterResultProposalSelections.set(id,masterResultProposalSignature(item));
+      pendingResultSelections.set(id,p.proposed_status);
+      renderFilteredMasterResults();
+    }
+
+    async function confirmReviewedTipResult(button) {
+      const id = normalizeText(button.dataset.tipId);
+      let reviewProposalId = "";
+      if (masterResultProposalSelections.has(id)) {
+        const item = latestTipResults.find(x => normalizeText(firstDefined(x,["tipp_id","tip_id"],"")) === id);
+        const signature = item ? masterResultProposalSignature(item) : "";
+        if (!signature || signature !== masterResultProposalSelections.get(id)) {
+          masterResultProposalSelections.delete(id);
+          pendingResultSelections.delete(id);
+          renderFilteredMasterResults();
+          setActionMessage(masterResultsMessage,"Der KI-Vorschlag ist nicht mehr aktuell. Bitte erneut prüfen und auswählen.","error");
+          return;
+        }
+        reviewProposalId = masterResultCurrentProposal(item).proposal_id;
+      }
+      await confirmTipResult(button, reviewProposalId);
+      if (!pendingResultSelections.has(id)) masterResultProposalSelections.delete(id);
+    }
+
+    async function confirmTipResult(button, reviewProposalId = "") {
       const tipId = String(button.dataset.tipId || "");
       if (!tipId) return;
       const item = latestTipResults.find(function (x) { return normalizeText(firstDefined(x, ["tipp_id", "tip_id"])) === tipId; });
@@ -5198,7 +5428,8 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       button.disabled = true;
       setActionMessage(masterResultsMessage, "", "error");
       try {
-        const result = await postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status });
+        const result = await postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status, ...(reviewProposalId ? {review_proposal_id:reviewProposalId} : {}) });
+        if (reviewProposalId && String(result.review_proposal_id || "") !== reviewProposalId) throw new Error("KI-Vorschlag wurde nicht eindeutig vom Server bestätigt. Bitte Daten neu laden und prüfen.");
         pendingResultSelections.delete(tipId);
         setActionMessage(masterResultsMessage, result.message || "Ergebnis wurde bestätigt.", "success");
         await loadBackofficeData();
@@ -5813,7 +6044,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         renderTipsterHistory();
         renderTipsterCards(tipsters);
         masterResultLegacyRoster = Array.isArray(tipsters) ? tipsters : [];
-        renderMasterResults(masterTipResults);
+        renderMasterResults(masterTipResults, parseJsonValue(data.master_result_review_context_v1, []));
         void refreshMasterResultContractRoster();
         renderMasterModel(master);
         // A missing master.company_reserve_eur is NOT proof of a zero company reserve.
@@ -6204,20 +6435,44 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const current = getCurrentAdmin();
       if (current.admin?.role === "owner" || String(current.session?.role || "").toUpperCase() === "MASTER") void refreshMasterResultContractRoster();
     });
+    document.getElementById("masterResultOverview").addEventListener("click", function(event) {
+      const button = event.target.closest("[data-result-view]");
+      if (!button) return;
+      masterResultQuickView = button.dataset.resultView;
+      document.getElementById("masterResultStatus").value = masterResultQuickView === "ALL" ? "" : masterResultQuickView === "CONFIRMED" ? "CONFIRMED" : "PENDING";
+      renderFilteredMasterResults();
+    });
+    document.getElementById("masterResultStatus").addEventListener("change",function(){
+      const status = this.value;
+      masterResultQuickView = status === "PENDING" ? "PENDING" : status === "CONFIRMED" ? "CONFIRMED" : "ALL";
+    });
+    document.getElementById("masterResultPeriod").addEventListener("change",function(){
+      document.getElementById("masterResultDay").value = "";
+      renderFilteredMasterResults();
+    });
+    document.getElementById("masterResultDay").addEventListener("change",function(){
+      document.getElementById("masterResultPeriod").value = "";
+      renderFilteredMasterResults();
+    });
     ["masterResultTipster","masterResultSource","masterResultStatus","masterResultProof","masterResultSort"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", renderFilteredMasterResults);
     });
     document.getElementById("masterResultSearch").addEventListener("input", renderFilteredMasterResults);
     document.getElementById("masterResultReset").addEventListener("click", function () {
       ["masterResultTipster","masterResultSource","masterResultStatus","masterResultProof","masterResultSearch"].forEach(function (id) { document.getElementById(id).value = ""; });
+      masterResultQuickView = "ALL";
+      document.getElementById("masterResultPeriod").value = "";
+      document.getElementById("masterResultDay").value = "";
       document.getElementById("masterResultSort").value = "NEWEST";
       renderFilteredMasterResults();
     });
     masterResultsTableBody.addEventListener("click", function (event) {
+      const proposalButton = event.target.closest(".result-proposal-select");
+      if (proposalButton) { selectMasterResultProposal(proposalButton); return; }
       const statusButton = event.target.closest(".result-status-button");
       if (statusButton) { chooseTipResultStatus(statusButton); return; }
       const confirmButton = event.target.closest(".result-confirm-button");
-      if (confirmButton) { confirmTipResult(confirmButton); return; }
+      if (confirmButton) { void confirmReviewedTipResult(confirmButton); return; }
       const maintenanceButton = event.target.closest(".tip-maintenance-button");
       if (maintenanceButton) maintainTip(maintenanceButton);
     });
