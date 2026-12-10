@@ -4,12 +4,16 @@ on:
     paths:
       - 'admin/backoffice/index-core-20260905.html'
       - 'tests/result-center-regression.test.cjs'
+      - 'tests/result-review-proposal.test.mjs'
+      - 'scripts/result-review-proposal.mjs'
       - '.github/workflows/result-center-regression.yml'
   push:
     branches: [main, feat/result-center-review-v1]
     paths:
       - 'admin/backoffice/index-core-20260905.html'
       - 'tests/result-center-regression.test.cjs'
+      - 'tests/result-review-proposal.test.mjs'
+      - 'scripts/result-review-proposal.mjs'
       - '.github/workflows/result-center-regression.yml'
 permissions:
   contents: read
@@ -23,3 +27,4 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/result-center-regression.test.cjs
+      - run: node tests/result-review-proposal.test.mjs
