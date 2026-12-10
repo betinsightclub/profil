@@ -29,7 +29,7 @@ function runResultCenterTests(html, assert) {
   const processing=f.masterResultProcessingLabels(enriched.result_review_context);
   const unknown=f.masterResultProcessingLabels(undefined);
   const now=Date.now();
-  const proposal={proposed_status:"GEWONNEN",event_status:"FINAL",score:"2:0",reason:"Auswahl stimmt mit Endstand überein",checked_at:new Date(now-60000).toISOString(),valid_until:new Date(now+3600000).toISOString(),evidence:[{url:"https://example.org/result",label:"Testquelle",observation:"Endstand 2:0"}]};
+  const proposal={proposal_id:"123",proposed_status:"GEWONNEN",event_status:"FINAL",score:"2:0",reason:"Auswahl stimmt mit Endstand überein",checked_at:new Date(now-60000).toISOString(),valid_until:new Date(now+3600000).toISOString(),evidence:[{url:"https://example.org/result",label:"Testquelle",observation:"Endstand 2:0"}]};
   const proposed={...a,result_review_context:{proposal}};
   const half={...a,result_review_context:{proposal:{...proposal,proposed_status:"HALB_GEWONNEN"}}};
   const live={...a,result_review_context:{proposal:{...proposal,proposed_status:"UNKLAR",event_status:"LIVE"}}};
@@ -37,6 +37,9 @@ function runResultCenterTests(html, assert) {
   const reviewFilter=quickView=>f.masterResultView(selectRows,{search:"",tipster:"",source:"",status:"PENDING",proof:"",sort:"NEWEST",period:"",day:"",quickView});
   const checks=[
     [f.masterResultProposalReady(proposed),"Verified full result suggestion selectable"],
+    [!f.masterResultProposalReady({...proposed,result_review_context:{proposal:{...proposal,proposal_id:""}}}),"No server-issued proposal ID cannot be accepted"],
+    [!f.masterResultProposalReady({...proposed,result_review_context:{proposal:{...proposal,proposal_id:"0"}}}),"Invalid proposal ID cannot be accepted"],
+    [f.masterResultProposal(proposal,now).proposal_id==="123","Proposal ID preserved"],
     [f.masterResultProposalFinal(proposed),"Verified final status"],
     [f.masterResultProposalFinal(half) && !f.masterResultProposalReady(half),"Partial outcome visible but not selectable"],
     [!f.masterResultProposalFinal(live) && !f.masterResultProposalReady(live),"Live game is not settled"],
@@ -54,7 +57,7 @@ function runResultCenterTests(html, assert) {
     [reviewFilter("REVIEW_READY").length===1,"Ready filter includes only selectable result"],
     [reviewFilter("VERIFIED_FINAL").length===2,"Final filter includes partial result"],
     [reviewFilter("NEEDS_EVIDENCE").length===2,"Manual review filter retains unsupported and live cases"],
-    [html.includes("await confirmTipResult(button);"),"Existing result writer still used"],
+    [html.includes("await confirmTipResult(button, reviewProposalId);"),"Existing result writer still used"],
     [!html.slice(html.indexOf("    function selectMasterResultProposal"),html.indexOf("    async function confirmReviewedTipResult")).includes("postBackofficeAction("),"Proposal selection does not book results"],
     [html.includes("signature !== masterResultProposalSelections.get(id)"),"Stale proposal confirmation guard"],
     [enriched.anpfiff==="18:45","Match kickoff enriched by exact ID"],
@@ -89,7 +92,7 @@ function runResultCenterTests(html, assert) {
     [ids(filter({status:"",quickView:"ALL"}))==="A,B,C,D,E,F","All tips"],
     [f.masterResultPending(g),"Unconfirmed result remains pending"],
     [f.masterResultSchedule(a,today)==="UPCOMING","Date is not proof of final whistle"],
-    [html.includes('postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status })'),"Existing per-tip confirmation"],
+    [html.includes('postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status,') && html.includes('review_proposal_id:reviewProposalId'),"Existing per-tip confirmation"],
     [html.includes("pendingResultSelections.set(tipId, status)"),"Separate pending selection by tip ID"],
     [html.includes("await loadBackofficeData();"),"Existing post-confirm reload"],
     [!html.slice(html.indexOf("    function renderFilteredMasterResults()"),html.indexOf("    function chooseTipResultStatus(button)")).includes("postBackofficeAction("),"Rendering cannot post results"],
