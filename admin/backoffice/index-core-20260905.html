@@ -4018,6 +4018,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             session_hash: sessionHash,
             tipp_id: String(payload.tipp_id || ""),
             ergebnis_status: canonicalTipResultStatus(payload.ergebnis_status || "OFFEN"),
+            ...(payload.review_proposal_id ? {review_proposal_id:String(payload.review_proposal_id)} : {}),
             request_id: requestId
           }
         : isTipMaintenanceAction
@@ -5084,6 +5085,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
 
     function masterResultProposal(raw, now = Date.now()) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const proposalId = normalizeText(raw.proposal_id);
       const proposed = normalizeText(raw.proposed_status).toUpperCase();
       const event = normalizeText(raw.event_status).toUpperCase();
       const checked = Date.parse(raw.checked_at);
@@ -5100,7 +5102,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       if (event === "FINAL" && !score) return null;
       if (proposed === "ABGESAGT" && event !== "CANCELLED") return null;
       if (["GEWONNEN","VERLOREN","VOID","HALB_GEWONNEN","HALB_VERLOREN"].includes(proposed) && event !== "FINAL") return null;
-      return {proposed_status:proposed,event_status:event,checked_at:new Date(checked).toISOString(),valid_until:new Date(expires).toISOString(),reason,score,evidence};
+      return {proposal_id:/^[1-9][0-9]{0,18}$/.test(proposalId)?proposalId:"",proposed_status:proposed,event_status:event,checked_at:new Date(checked).toISOString(),valid_until:new Date(expires).toISOString(),reason,score,evidence};
     }
 
     function masterResultCurrentProposal(item, now = Date.now()) {
@@ -5116,7 +5118,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
 
     function masterResultProposalReady(item) {
       const p = masterResultCurrentProposal(item);
-      return Boolean(p && ["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(p.proposed_status));
+      return Boolean(p && p.proposal_id && ["GEWONNEN","VERLOREN","VOID","ABGESAGT"].includes(p.proposed_status));
     }
 
     function masterResultProposalFinal(item) {
@@ -5400,6 +5402,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
 
     async function confirmReviewedTipResult(button) {
       const id = normalizeText(button.dataset.tipId);
+      let reviewProposalId = "";
       if (masterResultProposalSelections.has(id)) {
         const item = latestTipResults.find(x => normalizeText(firstDefined(x,["tipp_id","tip_id"],"")) === id);
         const signature = item ? masterResultProposalSignature(item) : "";
@@ -5410,12 +5413,13 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
           setActionMessage(masterResultsMessage,"Der KI-Vorschlag ist nicht mehr aktuell. Bitte erneut prüfen und auswählen.","error");
           return;
         }
+        reviewProposalId = masterResultCurrentProposal(item).proposal_id;
       }
-      await confirmTipResult(button);
+      await confirmTipResult(button, reviewProposalId);
       if (!pendingResultSelections.has(id)) masterResultProposalSelections.delete(id);
     }
 
-    async function confirmTipResult(button) {
+    async function confirmTipResult(button, reviewProposalId = "") {
       const tipId = String(button.dataset.tipId || "");
       if (!tipId) return;
       const item = latestTipResults.find(function (x) { return normalizeText(firstDefined(x, ["tipp_id", "tip_id"])) === tipId; });
@@ -5424,7 +5428,8 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       button.disabled = true;
       setActionMessage(masterResultsMessage, "", "error");
       try {
-        const result = await postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status });
+        const result = await postBackofficeAction("confirm_tip_result", { tipp_id: tipId, ergebnis_status: status, ...(reviewProposalId ? {review_proposal_id:reviewProposalId} : {}) });
+        if (reviewProposalId && String(result.review_proposal_id || "") !== reviewProposalId) throw new Error("KI-Vorschlag wurde nicht eindeutig vom Server bestätigt. Bitte Daten neu laden und prüfen.");
         pendingResultSelections.delete(tipId);
         setActionMessage(masterResultsMessage, result.message || "Ergebnis wurde bestätigt.", "success");
         await loadBackofficeData();
