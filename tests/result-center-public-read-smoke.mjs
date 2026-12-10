@@ -44,4 +44,20 @@ const unauthorized=await fetch(base+'betinsight-tips-api?action=unlock',{headers
 assert.equal(unauthorized.status,401);
 assert.equal((await unauthorized.json()).error,'TOKEN_REQUIRED');
 console.log('Missing-token unlock rejected before any charge');
+// Unauthenticated negative tests: no valid token, no production tip ID,
+ // no grade or other authenticated write can be accepted.
+const fake={action:'confirm_tip_result',session_hash:'0'.repeat(64),tipp_id:'CI-NONEXISTENT',ergebnis_status:'GEWONNEN',request_id:'result-center-live-denial-test'};
+for(const proposal of [{},{review_proposal_id:'1'},{review_proposal_id:'invalid'}]){
+ const response=await fetch(base+'betinsight-admin-tip-result',{method:'POST',headers:{Origin:appOrigin,'Content-Type':'application/json'},body:JSON.stringify({...fake,...proposal}),signal:AbortSignal.timeout(25000)});
+ const data=await response.json();
+ assert.equal(data.ok,false);
+ assert.ok([400,401,403].includes(response.status),'Unexpected denial HTTP '+response.status);
+ assert.ok(!('master_result_review_context_v1' in data)&&!('review_proposal_id' in data));
+ console.log('Admin result negative contract:',response.status,data.error);
+}
+const invalidSnapshot=await fetch(base+'betinsight-admin-backoffice',{method:'POST',headers:{Origin:appOrigin,'Content-Type':'application/json'},body:JSON.stringify({session_hash:'0'.repeat(64)}),signal:AbortSignal.timeout(25000)});
+const invalidData=await invalidSnapshot.json();
+assert.equal(invalidData.ok,false);
+assert.ok(!('master_result_review_context_v1' in invalidData));
+console.log('Invalid master snapshot has no review data');
 console.log('Public live read contracts passed; no changes or provider refreshes requested.');
