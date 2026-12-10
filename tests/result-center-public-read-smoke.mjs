@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+const base='https://lszlaglwlixejzytrurg.supabase.co/functions/v1/';
+const origin='https://betinsight.club';
+async function get(url){
+ const res=await fetch(url,{headers:{Origin:origin},cache:'no-store',signal:AbortSignal.timeout(25000)});
+ console.log('GET',new URL(url).pathname,'HTTP',res.status);
+ assert.equal(res.ok,true,'Public read endpoint not available');
+ return res;
+}
+const stats=await (await get(base+'betinsight-tip-performance?view=statistics-v2')).json();
+assert.equal(stats.ok,true);
+assert.equal(stats.version,2);
+assert.equal(stats.count,stats.results.length);
+assert.equal(new Set(stats.results.map(x=>x.tipp_id)).size,stats.results.length);
+assert.ok(stats.results.every(x=>x.bestaetigungsstatus==='BESTAETIGT'&&x.sichtbar_fuer_teilnehmer==='JA'&&x.qualitaetsrelevant==='JA'&&['GEWONNEN','VERLOREN'].includes(x.ergebnis_status)));
+assert.ok(stats.results.every(x=>!('master_result_review_context_v1' in x)&&!('proposal' in x)));
+const counts=new Map();
+for(const r of stats.results)counts.set(r.tippgeber_id,(counts.get(r.tippgeber_id)||0)+1);
+console.log('Public statistics confirmed count:',stats.count,'Distinct result owners:',counts.size,'Roster:',stats.tipsters.length);
+for(const id of ['ADM-002','ADM-003','ADM-004','ADM-005']){
+ assert.ok(counts.has(id),'Missing existing tipster '+id);
+ assert.ok(stats.tipsters.some(x=>x.id===id),'Missing dynamic roster entry '+id);
+}
+const legacy=await (await get(base+'betinsight-member-gateway?route=tip-results')).json();
+assert.ok(Array.isArray(legacy),'Existing report feed must be array');
+const legacyIds=new Set(legacy.filter(x=>x.qualitaetsrelevant==='JA'&&x.sichtbar_fuer_teilnehmer==='JA'&&['GEWONNEN','VERLOREN'].includes(x.ergebnis_status)).map(x=>x.tipp_id));
+const recent=stats.results.filter(x=>['ADM-002','ADM-003','ADM-004','ADM-005'].includes(x.tippgeber_id)).slice(0,8);
+assert.ok(recent.length>0);
+const missing=recent.filter(x=>!legacyIds.has(x.tipp_id));
+console.log('Recent public stats/report feed overlap:',recent.length-missing.length,'/',recent.length);
+assert.equal(missing.length,0,'Some recent confirmed results absent from report feed');
+const statsPage=await (await get(origin+'/de/statistik-vorschau/')).text();
+assert.match(statsPage,/stats-preview\.js/);
+const reportPage=await (await get(origin+'/de/tipps/bericht/')).text();
+assert.match(reportPage,/tip-report-live\.js/);
+console.log('Public live read contracts passed; no changes or provider refreshes requested.');
