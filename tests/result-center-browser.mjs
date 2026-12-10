@@ -17,8 +17,8 @@ const fixture={spiel:'Synthetic A – B',liga:'Test League',sportart:'Fußball',
 const a={...fixture,tipp_id:'CI-A',tippgeber:'Synthetic Martin',tippgeber_id:'ADM-002',tipp:'1X',markt:'Doppelte Chance'};
 const b={...fixture,tipp_id:'CI-B',tippgeber:'Synthetic Salem',tippgeber_id:'ADM-004',tipp:'über 1,5 Karten',markt:'Karten'};
 const c={...fixture,tipp_id:'CI-C',tippgeber:'Synthetic Antonio',tippgeber_id:'ADM-005',spiel:'Synthetic C – D',tipp:'Handicap -0,25',markt:'Handicap'};
-const proposal={proposed_status:'GEWONNEN',event_status:'FINAL',score:'2:0',reason:'Synthetic evidence only',checked_at:new Date(now-60000).toISOString(),valid_until:new Date(now+3600000).toISOString(),evidence:[{url:'https://example.org/synthetic',label:'Testquelle',observation:'2:0'}]};
-const metadata=[{tipp_id:'CI-A',anpfiff:'18:45',sheet_status:'PENDING',story_status:'READY',editorial_status:'FAILED',proposal},{tipp_id:'CI-B',anpfiff:'18:45'},{tipp_id:'CI-C',anpfiff:'21:00',proposal:{...proposal,proposed_status:'HALB_GEWONNEN'}}];
+const proposal={proposal_id:'123',proposed_status:'GEWONNEN',event_status:'FINAL',score:'2:0',reason:'Synthetic evidence only',checked_at:new Date(now-60000).toISOString(),valid_until:new Date(now+3600000).toISOString(),evidence:[{url:'https://example.org/synthetic',label:'Testquelle',observation:'2:0'}]};
+const metadata=[{tipp_id:'CI-A',anpfiff:'18:45',sheet_status:'PENDING',story_status:'READY',editorial_status:'FAILED',proposal},{tipp_id:'CI-B',anpfiff:'18:45'},{tipp_id:'CI-C',anpfiff:'21:00',proposal:{...proposal,proposal_id:'124',proposed_status:'HALB_GEWONNEN'}}];
 async function scenario(master){
   const page=await browser.newPage();
   const writes=[],errors=[],rows=[{...a},{...b},{...c}];
@@ -41,7 +41,7 @@ async function scenario(master){
       assert.ok(row);
       row.ergebnis_status=p.ergebnis_status;
       row.bestaetigungsstatus='BESTAETIGT';
-      body={ok:true,master_admin_id:admin_id,tipp_id:p.tipp_id,ergebnis_status:p.ergebnis_status,message:'Synthetic confirmed'};
+      body={ok:true,master_admin_id:admin_id,tipp_id:p.tipp_id,ergebnis_status:p.ergebnis_status,review_proposal_id:p.review_proposal_id,message:'Synthetic confirmed'};
     }
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
   });
@@ -71,6 +71,7 @@ async function scenario(master){
   assert.equal(writes.length,1);
   assert.equal(writes[0].tipp_id,'CI-A');
   assert.equal(writes[0].ergebnis_status,'GEWONNEN');
+  assert.equal(writes[0].review_proposal_id,'123');
   await page.locator('[data-result-view="CONFIRMED"]').click();
   assert.equal(await table.locator('.result-confirm-button[data-tip-id="CI-A"]').count(),1);
   await page.locator('[data-result-view="PENDING"]').click();
