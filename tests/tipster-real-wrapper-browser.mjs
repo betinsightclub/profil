@@ -128,29 +128,37 @@ try{
  assert.match(await page.locator('#quoteClassBox').textContent(),/1,60–2,00 · Tippgeber-Referenz 1\.92/);
  assert.equal(await page.locator('#quoteClassBox strong').getAttribute('data-bi-ui-copy'),null);
  console.log('Basketball DE/EN: quote range, premium explanation and unchanged source odds passed.');
- // All six customer-preview combinations, plus regeneration and language restoration.
+ // Both customer states and the local Telegram preview.
  await page.selectOption('#bi-tipster-language','en');
- for(const membership of ['basis','premium','plus']){
-   await page.selectOption('#previewMembership',membership);
+ assert.equal(await page.locator('#previewMembership').count(),0);
+ {
    await page.selectOption('#previewState','locked');await page.click('#customerPreviewBtn');
-   await page.waitForFunction(()=>document.querySelector('#customerPreview .customer-badge')?.textContent.includes('EXPERT PICK'));
+   await page.waitForFunction(()=>document.querySelector('#customerPreview .customer-badge')?.textContent.includes('ANALYSIS'));
    let preview=await page.locator('#customerPreview').textContent();
-   assert.match(preview,/Basketball/);assert.match(preview,/Tipster:/);assert.match(preview,/Visible after unlocking/);assert.match(preview,/Unlock pick for/);
+   assert.match(preview,/Basketball/);assert.match(preview,/Tipster/);assert.match(preview,/Visible after unlocking/);assert.match(preview,/Unlock pick for/);
    assert.doesNotMatch(preview,/EXPERTENTIPP|Fussball|Tippgeber:|Anpfiff:|Nach Freischaltung sichtbar|Begegnung:|Preis:|freischalten/);
    await page.selectOption('#previewState','unlocked');await page.click('#customerPreviewBtn');
    await page.waitForFunction(()=>document.querySelector('#customerPreview .customer-badge')?.textContent.includes('UNLOCKED PICK'));
    preview=await page.locator('#customerPreview').textContent();
    for(const word of ['Match:','League:','Market:','Pick:','Reference odds:','Start time:','Tipster:','Analysis:','No additional analysis.','Total points over / under','Full game including overtime','Over 160.5 points'])assert.ok(preview.includes(word),word+' missing in '+preview);
    assert.doesNotMatch(preview,/FREIGESCHALTETER|Gesamtpunkte|Verlängerung|Spiel:|Liga:|Markt:|Tipp:|Referenzquote:|Anpfiff:|Tippgeber:|Analyse:|Keine zusätzliche|Anbieter|Quote folgt|Direktlink/);
-   if(membership!=='basis'){assert.match(preview,/Odds & providers/);assert.match(preview,/Your provider 1/);assert.match(preview,/Odds pending/);}
+   assert.doesNotMatch(preview,/Odds & providers/);
  }
+ await page.selectOption('#previewState','telegram');await page.click('#customerPreviewBtn');
+ const telegram=await page.locator('#customerPreview .bi-telegram-preview').textContent();
+ assert.match(telegram,/BETINSIGHT LIVE ALERT/);
+ assert.match(telegram,/NEUER TIPP/);assert.match(telegram,/NEW PICK/);
+ assert.match(telegram,/Local integration test/);
+ assert.match(telegram,/🏀/);assert.match(telegram,/Jetzt entdecken \/ Discover now/);
+ assert.doesNotMatch(telegram,/Over 160.5 points|Über 160.5 Punkte|1\.92|1,92/);
+ await page.selectOption('#previewState','unlocked');await page.click('#customerPreviewBtn');
  await page.fill('#analyse','Eigener deutscher Analysetext');await page.click('#customerPreviewBtn');
  assert.match(await page.locator('#customerPreview').textContent(),/Eigener deutscher Analysetext/);await page.fill('#analyse','');
  await page.selectOption('#bi-tipster-language','de');await page.click('#customerPreviewBtn');
  await page.waitForFunction(()=>document.querySelector('#customerPreview .customer-badge')?.textContent.includes('FREIGESCHALTETER TIPP'));
  assert.match(await page.locator('#customerPreview').textContent(),/Gesamtpunkte Über \/ Unter/);
  assert.equal(await page.locator('#manualQuote').inputValue(),'1.92');
- console.log('All six basketball customer preview combinations, analysis preservation, refresh and DE/EN restoration passed.');
+ console.log('Both customer states and Telegram preview, analysis preservation and DE/EN restoration passed.');
  await page.fill('#biBasketLine','162.5');assert.equal(await page.locator('#manualQuote').inputValue(),'');
  await page.click('#biBasketMode');
  console.log('Basketball API mocked: league, teams, event, exact line/side odds and quote invalidation passed.');
