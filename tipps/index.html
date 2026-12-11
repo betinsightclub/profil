@@ -84,7 +84,7 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .demo-list{background:#071f2b;border:1px solid #365567;border-radius:11px;padding:7px 13px}
 .demo-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #284454;padding:9px 0;color:#d3e7f1;font-size:12px}
 .demo-row:last-child{border-bottom:0}
-.demo-row strong{color:#fff}
+.demo-row strong{color:#fff;white-space:pre-line;overflow-wrap:anywhere;max-width:100%;text-align:right}
 .demo-info{font-size:12px;color:#ffdfa3;line-height:1.55}
 .demo-action{border:1px solid #36b3e9;border-radius:11px;background:#0e7dad;color:#fff;padding:12px 15px;font-size:13px;font-weight:900}
 .demo-feedback{font-size:12px;font-weight:800;color:#f9d9a6;line-height:1.5}
@@ -363,7 +363,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
       </details>
     </section>
     </details>
-    <div class="section-top"><div><h2 id="feedTitle">Neue Tipps von Martin</h2><p class="lead" data-bi-i18n="tipsCenter.feedLead">Nur noch nicht angepfiffene Tipps. Begegnung, Markt und Auswahl bleiben vor der Freischaltung geschützt.</p></div></div>
+    <div class="section-top"><div><h2 id="feedTitle">Neue Tipps von Martin</h2><p class="lead" data-bi-i18n="tipsCenter.feedLead">Nur noch nicht angepfiffene Tipps. Die Begegnung ist sichtbar; Markt und Auswahl bleiben bis zur Freischaltung geschützt.</p></div></div>
     <div class="tips-stack" id="newFeed"><div class="alert" data-bi-i18n="tipsCenter.feedLoading">Neue Tipps werden geladen …</div></div>
     <p class="note" data-bi-i18n="tipsCenter.memberNote">Echte Tipps werden über den geschützten BetInsight-Mitgliederzugang freigeschaltet. Der Webinar-Platzhalter bucht niemals Units ab.</p>
   </section>
@@ -639,7 +639,7 @@ function newCard(r){
    [tr("kickoff","🕒 Anpfiff"),str(r.anpfiff||"–")],
    [tr("oddsRange","📊 Quotenbereich"),str(r.quote_bereich||tr("afterUnlock","Nach Freischaltung sichtbar"))],
    [tr("market","🎯 Markt"),tr("afterUnlock","Nach Freischaltung sichtbar")],
-   [tr("fixture","⚔️ Begegnung"),"████████ – ████████"],
+   [tr("fixture","⚔️ Begegnung"),str(r.spiel)&&!str(r.spiel).includes("█")?str(r.spiel).split(/\s+\+\s+/).join("\n"):tr("afterUnlock","Nach Freischaltung sichtbar")],
    [tr("selection","✅ Auswahl"),tr("afterUnlock","Nach Freischaltung sichtbar")]
   ];
   var list=ele("div","demo-list");
@@ -651,7 +651,7 @@ function newCard(r){
   });
   c.appendChild(list);
  }else{
-  // Gleiche detaillierte Vorschau wie bei Schulungstipps; keine echten Tippdaten offenlegen.
+  // Public fixture only; market, selection, exact odds and analysis stay protected.
   var rows=[
    [tr("sport","⚽ Sport"),str(r.sportart||tr("football","Fußball"))],
    [tr("betType","🎟️ Wettart"),typeText?typeText.replace(/^⚽\s*/,""):tr("notSpecified","Nicht angegeben")],
@@ -661,7 +661,7 @@ function newCard(r){
    [tr("kickoff","🕒 Anpfiff"),str(r.anpfiff||"–")],
    [tr("oddsRange","📊 Quotenbereich"),str(r.quote_bereich||tr("afterUnlock","Nach Freischaltung sichtbar"))],
    [tr("market","🎯 Markt"),tr("afterUnlock","Nach Freischaltung sichtbar")],
-   [tr("fixture","⚔️ Begegnung"),"████████ – ████████"],
+   [tr("fixture","⚔️ Begegnung"),str(r.spiel)&&!str(r.spiel).includes("█")?str(r.spiel).split(/\s+\+\s+/).join("\n"):tr("afterUnlock","Nach Freischaltung sichtbar")],
    [tr("selection","✅ Auswahl"),tr("afterUnlock","Nach Freischaltung sichtbar")]
   ];
   var list=ele("div","demo-list");
