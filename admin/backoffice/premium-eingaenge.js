@@ -583,13 +583,21 @@ Sicherheitsprinzip:
     lastPremiumData = data || {};
 
     removeOldEmbeddedCard();
+    // Only the server-confirmed master receives the Premium management interface.
+    const role = String(data?.role || "").toUpperCase();
+    const isMaster = data?.ok !== false && role === "MASTER";
+    if (!isMaster) {
+      const button = document.getElementById(PREMIUM_TAB_ID);
+      const panel = document.getElementById(PREMIUM_PANEL_ID);
+      if (panel?.classList.contains("active") && typeof window.activateTab === "function") window.activateTab("overview");
+      button?.remove();
+      panel?.remove();
+      return;
+    }
     ensureStyles();
     ensurePremiumTab();
     const panel = ensurePremiumPanel();
     if (!panel) return;
-
-    const role = String(data?.role || "").toUpperCase();
-    const isMaster = role === "MASTER";
     const rows = parsePremiumRows(data?.premium_eingaenge_raw, isMaster);
     const rules = isMaster ? parseAllocationRules(data?.premium_zuteilungsregeln_raw) : [];
 
@@ -701,10 +709,7 @@ Sicherheitsprinzip:
 
   function install() {
     removeOldEmbeddedCard();
-    ensureStyles();
-    ensurePremiumTab();
-    ensurePremiumPanel();
-
+    // Do not create any Premium UI until applyData confirms MASTER.
     const originalApplyData = window.applyData;
     if (typeof originalApplyData !== "function") {
       console.warn("BetInsight Premium: applyData wurde nicht gefunden.");
