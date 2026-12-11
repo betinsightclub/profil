@@ -131,11 +131,14 @@
   }
 
   function render(data) {
+    const isMaster = data?.ok !== false && String(data?.role || "").toUpperCase() === "MASTER";
+    if (!isMaster) {
+      document.getElementById(BLOCK_ID)?.remove();
+      return;
+    }
     ensureStyles();
     const block = ensureBlock();
     if (!block) return;
-
-    const isMaster = String(data?.role || "").toUpperCase() === "MASTER";
     const allRows = parseRows(data?.premium_eingaenge_raw, isMaster);
     const rows = allRows.filter((row) => {
       if (num(row.assigned) <= 0) return false;
@@ -200,8 +203,7 @@
   }
 
   function install() {
-    ensureStyles();
-    ensureBlock();
+    // Render only after the server response confirms MASTER.
     const originalApplyData = window.applyData;
     if (typeof originalApplyData !== "function") {
       console.warn("BetInsight Premium-Provisionen: applyData wurde nicht gefunden.");
