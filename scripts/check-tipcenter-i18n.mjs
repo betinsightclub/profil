@@ -26,7 +26,7 @@ else{
  for(const tag of tags){
   const re=new RegExp('<span class="[^"]*\\b'+tag+'\\b[^"]*"([^>]*)>([^<]+)<\\/span>','g');
   for(const m of grid.matchAll(re)){
-   if(tag==="pro-name"&&["Martin","Frank","Money of the Line","Oltre il Mercato"].includes(m[2].trim()))continue;
+   if(tag==="pro-name"&&["Martin","VOLLTREFFER","Money of the Line","Oltre il Mercato"].includes(m[2].trim()))continue;
    if(!m[1].includes("data-bi-i18n="))errors.push('Untranslated card label: '+m[2].trim());
   }
  }
