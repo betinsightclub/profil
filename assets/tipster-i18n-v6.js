@@ -188,7 +188,9 @@
   }
   // Customer preview is generated dynamically by the legacy renderer.
   // Translate only its display nodes, never the payload, source odds or user-authored analysis.
+  Object.assign(dict,{"Telegram-Live-Alarm":"Telegram live alert","Wähle die Kundenansicht vor oder nach der Freischaltung oder die Telegram-Nachricht. Die Vorschau versendet nichts.":"Choose the customer view before or after unlocking, or the Telegram message. The preview sends nothing."});
   const previewLabels={
+    'Nur Vorschau – keine Telegram-Nachricht wird gesendet.':'Preview only – no Telegram message is sent.',
     '🔒 ANALYSE':'🔒 ANALYSIS','EINZELWETTE':'SINGLE BET','KOMBIWETTE':'ACCUMULATOR','⚽ Sport':'⚽ Sport','🎟️ Wettart':'🎟️ Bet type','🏟️ Liga':'🏟️ League','👤 Tippgeber':'👤 Tipster','📅 Datum':'📅 Date','🕒 Anpfiff':'🕒 Start time','📊 Quotenbereich':'📊 Odds range','🎯 Markt':'🎯 Market','⚔️ Begegnung':'⚔️ Match','✅ Auswahl':'✅ Selection','Neue Sportanalyse von':'New sports analysis by','Fussball':'Football','Fußball':'Football',
     '🔒 BETINSIGHT EXPERTENTIPP':'🔒 BETINSIGHT EXPERT PICK',
     '✅ FREIGESCHALTETER TIPP':'✅ UNLOCKED PICK',
