@@ -2,7 +2,7 @@
 const storageKey="betinsight_admin_session_v1";
 let session;try{session=JSON.parse(sessionStorage.getItem(storageKey)||"null")}catch{return}
 const id=String(session?.adminId||"");
-if(id!=="ADM-003"&&id!=="ADM-001")return;
+if(id!=="ADM-001")return;
 function addScoreTestLink(){
   const actions=document.querySelector(".top-actions");
   if(!actions||document.getElementById("frankScoreTestQuickLink"))return;
