@@ -189,6 +189,7 @@
   // Customer preview is generated dynamically by the legacy renderer.
   // Translate only its display nodes, never the payload, source odds or user-authored analysis.
   const previewLabels={
+    '🔒 ANALYSE':'🔒 ANALYSIS','EINZELWETTE':'SINGLE BET','KOMBIWETTE':'ACCUMULATOR','⚽ Sport':'⚽ Sport','🎟️ Wettart':'🎟️ Bet type','🏟️ Liga':'🏟️ League','👤 Tippgeber':'👤 Tipster','📅 Datum':'📅 Date','🕒 Anpfiff':'🕒 Start time','📊 Quotenbereich':'📊 Odds range','🎯 Markt':'🎯 Market','⚔️ Begegnung':'⚔️ Match','✅ Auswahl':'✅ Selection','Neue Sportanalyse von':'New sports analysis by','Fussball':'Football','Fußball':'Football',
     '🔒 BETINSIGHT EXPERTENTIPP':'🔒 BETINSIGHT EXPERT PICK',
     '✅ FREIGESCHALTETER TIPP':'✅ UNLOCKED PICK',
     'Spiel:':'Match:', 'Liga:':'League:', 'Markt:':'Market:', 'Tipp:':'Pick:',
@@ -235,8 +236,8 @@
   const previewExact=s=>previewLabels[s]||exact(s);
   function customerPreviewLanguage(){
     const root=document.getElementById('customerPreview');if(!root)return;
-    for(const el of root.querySelectorAll('.customer-badge, .customer-row strong, .customer-row span, .customer-unlock-box p > strong, .customer-analysis strong, .customer-provider-head strong, .customer-provider-panel .hint, .customer-provider-slot span, .customer-provider-slot a, .muted')){
-      previewLeaf(el,s=>previewExact(s).replace(/^Anbieter (\d+)$/,'Provider $1'));
+    for(const el of root.querySelectorAll('.customer-badge, .bi-customer-heading span, .customer-row strong, .customer-row span, .customer-unlock-box p > strong, .customer-analysis strong, .customer-provider-head strong, .customer-provider-panel .hint, .customer-provider-slot span, .customer-provider-slot a, .muted')){
+      previewLeaf(el,s=>previewExact(s).replace(/^KOMBIWETTE · (\d+) AUSWAHLEN$/,'ACCUMULATOR · $1 SELECTIONS').replace(/^Anbieter (\d+)$/,'Provider $1'));
     }
     for(const el of root.querySelectorAll('.customer-provider-slot.active strong'))previewLeaf(el,s=>s.replace(/^Dein Anbieter (\d+)$/,'Your provider $1'));
     for(const el of root.querySelectorAll('.customer-meta span'))previewLeaf(el,s=>s.startsWith('📊 ')?'📊 '+previewMarket(s.slice(3)):s.replace(/^📈 Quote /,'📈 Odds '));
@@ -259,7 +260,7 @@
       for(const el of root.querySelectorAll('.customer-analysis'))for(const n of el.childNodes)if(n.nodeType===3)previewNode(n,previewExact);
     }
     for(const el of root.querySelectorAll('.customer-price'))previewLeaf(el,s=>s.replace(/^Preis:/,'Price:'));
-    for(const el of root.querySelectorAll('button'))previewLeaf(el,s=>s.replace(/^🔓 Tipp für (.+) Units freischalten$/,'🔓 Unlock pick for $1 Units'));
+    for(const el of root.querySelectorAll('button'))previewLeaf(el,s=>s.replace(/^🔓 Tipp für (.+) (Unit|Units) freischalten$/,'🔓 Unlock pick for $1 $2'));
     for(const el of root.querySelectorAll('.customer-live'))for(const n of el.childNodes)if(n.nodeType===3)previewNode(n,s=>s.replace(/^Spielstand /,'Score ').replace(/\. Minute · gültig /,' min · valid '));
   }
   function apply(){
