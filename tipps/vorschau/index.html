@@ -141,7 +141,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
     <div class="brand"><img src="../../logo_betisight.club.png" alt="BetInsight Club"><small>DATEN. ANALYSEN. TRANSPARENZ.</small></div>
     <div class="top-links"><span class="preview-tag">VORSCHAU · NICHT LIVE VERLINKT</span><a class="linkbtn" href="../../">← Mein Profil</a></div>
   </header>
-  <section class="hero"><p class="eyebrow">Dein BetInsight Tipp-Center</p><h1>Tipps. Ergebnisse.<br><span style="color:#69d8fb">Klare Performance.</span></h1><p>Entdecke neue Tipps von <b>Martin</b> und <b>Frank</b>, behalte deine persönlich freigeschalteten Tipps im Blick und prüfe vergangene Ergebnisse. Jeder Tippgeber hat seine eigene Statistik.</p></section>
+  <section class="hero"><p class="eyebrow">Dein BetInsight Tipp-Center</p><h1>Tipps. Ergebnisse.<br><span style="color:#69d8fb">Klare Performance.</span></h1><p>Entdecke neue Tipps von <b>Martin</b> und <b>VOLLTREFFER</b>, behalte deine persönlich freigeschalteten Tipps im Blick und prüfe vergangene Ergebnisse. Jeder Tippgeber hat seine eigene Statistik.</p></section>
   <div class="livebar"><span><span class="dot"></span><span id="dataInfo">Bestätigte Ergebnisse werden geladen …</span></span><button type="button" class="refresh" id="reload">⟳ Jetzt aktualisieren</button></div>
   <nav class="nav-tabs" aria-label="Tipp-Center Bereiche">
     <button type="button" class="navtab selected" data-tab="neu" aria-current="page"><span class="tab-icon">🔥</span><span class="tab-text">Neue Tipps<span class="tab-desc">Tippgeber und aktuelle Analysen</span></span></button>
@@ -153,7 +153,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
     <div class="section-top"><div><h2>Wähle deinen Tippgeber</h2><p class="lead">Jede Kategorie zeigt ausschließlich die zugehörigen neuen Tipps.</p></div></div>
     <div class="provider-grid">
       <button type="button" class="provider selected" data-provider="Martin" aria-pressed="true"><span class="pro-top"><span class="pro-icon">⚽</span><span class="pill">TIPPGEBER</span></span><span class="pro-name">Martin</span><span class="pro-sub">Fußballanalysen und individuelle Tipps</span><span class="pro-stat" id="martinMini">Letzte 10 und Gesamt werden geladen …</span></button>
-      <button type="button" class="provider" data-provider="Frank" aria-pressed="false"><span class="pro-top"><span class="pro-icon">📈</span><span class="pill">TIPPGEBER</span></span><span class="pro-name">Frank</span><span class="pro-sub">Analysen und aktuelle Sporttipps</span><span class="pro-stat" id="frankMini">Letzte 10 und Gesamt werden geladen …</span></button>
+      <button type="button" class="provider" data-provider="VOLLTREFFER" aria-pressed="false"><span class="pro-top"><span class="pro-icon">📈</span><span class="pill">TIPPGEBER</span></span><span class="pro-name">VOLLTREFFER</span><span class="pro-sub">Neustart am 11.12.2026 · Statistik beginnt neu; frühere Ergebnisse nicht enthalten.</span><span class="pro-stat" id="frankMini">Letzte 10 und Gesamt werden geladen …</span></button>
       <button type="button" class="provider" data-provider="Schulung" aria-pressed="false"><span class="pro-top"><span class="pro-icon">🎓</span><span class="pill">LERNBEREICH</span></span><span class="pro-name">Schulungstipps</span><span class="pro-sub">Schulungsbeispiele und Demonstrationen</span><span class="pro-stat">Nur Schulungstipps ansehen</span></button>
       <button type="button" class="provider" disabled aria-disabled="true"><span class="pro-top"><span class="pro-icon">📋</span><span class="pill">IN VORBEREITUNG</span></span><span class="pro-name">Weitere Tipps</span><span class="pro-sub">Externe Analysen, Testtipps und zusätzliche Sportprognosen</span><span class="disabled-label">Demnächst verfügbar</span></button>
     </div>
@@ -183,7 +183,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 
   <section class="area" id="area-archiv">
     <div class="section-top"><div><h2>Vergangene Tipps & Ergebnisse</h2><p class="lead">Alle öffentlich bestätigten Ergebnisse, unabhängig davon, ob du diesen Tipp freigeschaltet hast.</p></div></div>
-    <div class="filter-row" role="group" aria-label="Ergebnisfilter"><button type="button" class="selected" data-archive="Alle">Alle Ergebnisse</button><button type="button" data-archive="Martin">Martin</button><button type="button" data-archive="Frank">Frank</button><button type="button" data-archive="Schulung">Schulungstipps</button></div>
+    <div class="filter-row" role="group" aria-label="Ergebnisfilter"><button type="button" class="selected" data-archive="Alle">Alle Ergebnisse</button><button type="button" data-archive="Martin">Martin</button><button type="button" data-archive="VOLLTREFFER">VOLLTREFFER</button><button type="button" data-archive="Schulung">Schulungstipps</button></div>
     <p id="archiveCount" class="status-line"></p><div class="tips-stack" id="archiveFeed"><div class="alert">Ergebnisse werden geladen …</div></div>
   </section>
   <footer>BetInsight.club · Geschützter Testentwurf der Benutzeroberfläche · Keine Änderungen an Konten, Units oder Freischaltungen</footer>
@@ -219,8 +219,8 @@ function token(){var s=window.BetInsightSession;if(!s)return"";return s.getDashb
 function latest(rows){var map=new Map();rows.slice().sort(sortNew).forEach(function(r){var id=str(r.tipp_id||r.ergebnis_id);if(id&&!map.has(id))map.set(id,r)});return Array.from(map.values()).sort(sortNew)}
 function decided(who){return latest(state.performanceResults.filter(function(r){return belongs(r,who)&&["won","lost"].includes(status(r.ergebnis_status))}))}
 function stats(who,period){var all=decided(who),use=period==="5"?all.slice(0,5):period==="10"?all.slice(0,10):all;var w=use.filter(function(r){return status(r.ergebnis_status)==="won"}).length,l=use.length-w;var missing=use.some(function(r){return !(numeric(r.quote)>1)}),profit=use.reduce(function(acc,r){var q=numeric(r.quote);return acc+(status(r.ergebnis_status)==="won"?(Number.isFinite(q)?q-1:0):-1)},0);return{rows:use,w:w,l:l,total:all.length,hit:use.length?w/use.length*100:null,roi:use.length&&!missing?profit/use.length*100:null,missing:missing}}
-function mini(){["Martin","Frank"].forEach(function(w){
- var el=$(w.toLowerCase()+"Mini");el.replaceChildren();
+function mini(){["Martin","VOLLTREFFER"].forEach(function(w){
+ var el=$(w==="VOLLTREFFER"?"frankMini":w.toLowerCase()+"Mini");el.replaceChildren();
  if(!state.performanceLoaded){el.textContent="Performance derzeit nicht verfügbar";return}
  var a=stats(w,"10"),b=stats(w,"all");
  var container=ele("span","mini-stats");
