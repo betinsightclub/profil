@@ -249,7 +249,7 @@ else if(r.tipp)c.appendChild(ele("p","","Tipp: "+str(r.tipp)));
 var b=ele("div","card-bottom");b.appendChild(ele("span","meta",numeric(r.quote)>1?"Quote: "+str(r.quote):"Quote: –"));b.appendChild(ele("span","meta",str(r.endergebnis)?("Endstand: "+str(r.endergebnis)):(personal?"Persönlicher Zugang":"Bestätigter Tipp")));c.appendChild(b);return c}
 function newCard(r){var c=ele("article","tip"),meta=ele("div","meta");meta.appendChild(ele("span","pill",training(r)?"🎓 SCHULUNGSTIPP":"🔒 ANALYSE"));meta.appendChild(ele("span","",shortDate(r.spiel_datum)+" · "+str(r.anpfiff)));c.appendChild(meta);
 c.appendChild(ele("h3","","Neue Sportanalyse"));c.appendChild(ele("p","",str(r.tippgeber||"BetInsight")+" · "+str(r.sportart||"Sport")+" · "+str(r.liga)));
-c.appendChild(ele("p","","Begegnung, Tippauswahl und konkrete Quote siehst du nach deiner Freischaltung."));
+c.appendChild(ele("p","",str(r.spiel)&&!str(r.spiel).includes("█")?str(r.spiel):"Begegnung nach Freischaltung sichtbar"));c.appendChild(ele("p","","Tippauswahl und konkrete Quote siehst du nach deiner Freischaltung."));
 var bottom=ele("div","card-bottom");bottom.appendChild(ele("span","pill",str(r.preis_units)+" Units"));var a=ele("a","small-button","Zur Tippfreischaltung →");a.href=liveUrl();bottom.appendChild(a);c.appendChild(bottom);return c}
 function expired(r){if(r.expired===true||r.expired==="true"||r.expired===1)return true;var d=str(r.spiel_datum),hm=str(r.anpfiff);var match=d.match(/^(\d{4})-(\d{2})-(\d{2})/);var day=match?match[3]+"."+match[2]+"."+match[1]:d;var v=time(day+" "+(hm||"00:00"));return v>0&&v<=Date.now()}
 function trainingDemoCard(){
@@ -265,7 +265,7 @@ function trainingDemoCard(){
     ["🕒 Anpfiff","–:–"],
     ["📊 Quote","1,60–2,00 (Beispiel)"],
     ["🎯 Markt","Nach Freischaltung sichtbar"],
-    ["⚔️ Begegnung","██████████ – ██████████"]
+    ["⚔️ Begegnung","Beispiel-Heimteam – Beispiel-Auswärtsteam"]
   ];
   var list=ele("div","demo-list");
   rows.forEach(function(kv){var line=ele("div","demo-row");line.appendChild(ele("span","",kv[0]));line.appendChild(ele("strong","",kv[1]));list.appendChild(line)});
