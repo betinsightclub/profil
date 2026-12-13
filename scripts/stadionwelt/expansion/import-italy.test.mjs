@@ -26,3 +26,29 @@ test('official first batch can be regenerated with unique keys without publicati
  assert.equal(new Set(report.venues.map(v=>v.source_key)).size,39);
  assert.ok(report.venues.every(v=>v.is_published===false));
 });
+
+test('Bologna venue details include linked attribution and adapted notice in eight languages',()=>{
+ const html=fs.readFileSync(new URL('../../../stadionwelt/index.html',import.meta.url),'utf8');
+ const source=html.match(/const VENUE_CREDIT_NOTES=[\s\S]+?(?=function detailHTML\()/)?.[0];
+ assert.ok(source);
+ const credit=new Function('lang','esc',source+'\nreturn venueDataCreditHTML;');
+ const rows=JSON.parse(fs.readFileSync(new URL('./italy-import-reviewed.json',import.meta.url))).venues;
+ const extra=rows.filter(x=>x.sport!=='football');
+ assert.equal(extra.length,14);
+ for(const lang of ['de','en','es','pt','it','fr','nl','zh']){
+  const render=credit(lang,String);
+  const notes=new Set();
+  for(const venue of extra){
+   const result=render(venue);
+   if(venue.source_name==='Comune di Bologna'){
+    assert.match(result,/Comune di Bologna/);
+    assert.ok(result.includes('https://opendata.comune.bologna.it/explore/dataset/impianti_sportivi_comunali/'));
+    assert.ok(result.includes('https://creativecommons.org/licenses/by/4.0/'));
+    notes.add(result);
+   } else assert.equal(result,'');
+  }
+  assert.equal(notes.size,1);
+  assert.equal(render({source_key:'comune-bologna:<img onerror=x>'}),'');
+ }
+ assert.match(credit('de',String)(extra.find(v=>v.source_name==='Comune di Bologna')),/Für BetInsight aufbereitet\./);
+});
