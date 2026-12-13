@@ -6,7 +6,10 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'../..');
 const football={id:101,name:'Football fixture',city:'Roma',country:'Italy',latitude:42,longitude:12,capacity:70000};
 const pilot=require('./pilot-italy.json');
-const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,id:201+i}]]));
+const expansion=require('./expansion/italy-import-reviewed.json').venues.filter(venue=>venue.sport!=='football');
+assert.equal(expansion.length,14);
+const fixtures=[...pilot,...expansion].map((venue,i)=>({...venue,id:201+i}));
+const inArea=(v,b)=>v.latitude>=b.south&&v.latitude<=b.north&&(b.west<b.east?(v.longitude>=b.west&&v.longitude<=b.east):(v.longitude>=b.west||v.longitude<=b.east));
 (async()=>{
  const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://localhost');
@@ -32,7 +35,7 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
     if(!body){await route.fulfill({status:204,headers});return}
     calls.push(body);
     await route.fulfill({headers,json:body.action==='public_catalog'?{ok:true,public:true,stadiums:[football]}:
-     body.action==='public_venues'?{ok:true,venues:fixtures[body.sport],truncated:false}:{ok:true,visits:[]}});
+     body.action==='public_venues'?{ok:true,venues:fixtures.filter(v=>v.sport===body.sport&&inArea(v,body)),truncated:false}:{ok:true,visits:[]}});
    });
    await page.goto('http://127.0.0.1:'+server.address().port+'/stadionwelt/',{waitUntil:'domcontentloaded'});
    const button=s=>page.locator('button[data-sport="'+s+'"]');
@@ -48,7 +51,14 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
    assert.ok(request.south<request.north && request.north-request.south<180);
    assert.equal(Object.hasOwn(request,'member_token'),false);
    await button('basketball').click();await waitRow('PalaDozza');
-   assert.deepEqual(new Set(await rows()),new Set(['Football fixture','Stadio Centrale del Tennis','PalaDozza']));
+   for(const name of ['Football fixture','Stadio Centrale del Tennis','PalaDozza'])assert.ok((await rows()).includes(name));
+   const bologna=expansion.find(v=>v.sport==='basketball');
+   await page.locator('#stadiumList button[data-id="'+fixtures.find(v=>v.source_key===bologna.source_key&&v.sport===bologna.sport).id+'"]').click();
+   const credit=page.locator('#rightBody .venue-source');
+   assert.match(await credit.innerText(),/Comune di Bologna.*CC BY 4\.0/);
+   assert.equal(await credit.getByText('CC BY 4.0').getAttribute('href'),'https://creativecommons.org/licenses/by/4.0/');
+   await page.locator('#language').selectOption('it');
+   assert.match(await credit.innerText(),/Adattati da BetInsight/);
    await button('football').click();assert.ok(!(await rows()).includes('Football fixture'));
    await button('tennis').click();assert.ok(!(await rows()).includes('Stadio Centrale del Tennis'));
    await button('harness_racing').click();await waitRow('Ippodromo di Agnano');
@@ -63,6 +73,7 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
    await page.locator('#stadiumList button').filter({hasText:'Ippodromo di Agnano'}).click();
    await page.locator('#language').selectOption('it');
    assert.equal(await button('harness_racing').textContent(),'Corse al trotto');
+   assert.equal(await page.locator('#rightBody .venue-source').count(),0);
    await button('harness_racing').click();
    await page.waitForFunction(()=>!document.querySelector('#rightBody h3')?.textContent.includes('Ippodromo di Agnano'));
    await page.reload({waitUntil:'domcontentloaded'});await waitRow('Football fixture');
