@@ -73,7 +73,7 @@
    const band=opts.capacityBand?.(s.capacity)??-1;
    const marker=L.circleMarker([lat,lng],{
     renderer:canvas,radius:band<0?3:4+band*.6,weight:1,color:"#123142",
-    fillColor:opts.stadiumColor?.(s.capacity)||"#67b8f2",fillOpacity:.9,bubblingMouseEvents:false
+    fillColor:opts.venueColor?.(s)||opts.stadiumColor?.(s.capacity)||"#67b8f2",fillOpacity:.9,bubblingMouseEvents:false
    });
    marker.bindTooltip([s.name,s.city,s.country].filter(Boolean).map(html).join(" · "));
    marker.on("click",()=>opts.onSelect?.(Number(s.id)));marker.addTo(dots);
@@ -147,5 +147,5 @@
  function zoom(delta){if(map)map.setZoom(Math.max(1,Math.min(opts.mode==="satellite"?13:20,map.getZoom()+delta)))}
  function reset(){if(map)map.setView([21,9],2)}
  function getCenter(){return map?.getCenter()||null}
- window.BetInsightLeaflet2D={show,update,focus,zoom,reset,getCenter,active:()=>!!map};
+ window.BetInsightLeaflet2D={show,update,focus,zoom,reset,getCenter,getBounds:()=>map?.getBounds()||null,active:()=>!!map};
 })();

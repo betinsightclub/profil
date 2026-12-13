@@ -1,0 +1,16 @@
+// Read-only action for the existing Stadium World Edge Function.
+const categories = new Set(["tennis", "basketball", "harness_racing"]);
+export async function publicVenues(db, body) {
+ const {sport,south,north,west,east}=body;
+ if(!categories.has(sport)||![south,north,west,east].every(Number.isFinite)
+  || south < -90 || north > 90 || south >= north
+  || west < -180 || west > 180 || east < -180 || east > 180 || west === east) return null;
+ let q=db.from("stadium_world_stadiums")
+  .select("id,name,city,country,latitude,longitude,sport")
+  .eq("sport",sport).eq("is_published",true).eq("is_verified",true)
+  .gte("latitude",south).lte("latitude",north);
+ q=west<east?q.gte("longitude",west).lte("longitude",east):q.or(`longitude.gte.${west},longitude.lte.${east}`);
+ const {data,error}=await q.order("id",{ascending:true}).limit(501);
+ if(error)throw error;
+ return {ok:true,venues:(data||[]).slice(0,500),truncated:(data||[]).length>500};
+}

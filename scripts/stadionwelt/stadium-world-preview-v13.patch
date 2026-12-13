@@ -1,0 +1,23 @@
+--- a/index.ts
++++ b/index.ts
+@@ -1,3 +1,4 @@
++import { publicVenues } from "./venue-catalog.mjs";
+ import { inspectMemberImage } from "./image-upload-guard.mjs";
+ 
+ import { createClient } from "npm:@supabase/supabase-js@2.95.0";
+@@ -73,10 +74,14 @@
+   }
+   // Public, read-only globe catalogue. Imported records are deliberately not represented as verified.
+   // Never expose internal stadium details, submissions, administrative queues or personal data.
++  if(action==="public_venues"){
++   const result=await publicVenues(db,p);
++   return result?reply(result,200,origin):err("INVALID_VENUE_FILTER",origin);
++  }
+   if(action==="public_catalog"){
+    const page=(offset:number)=>db.from("stadium_world_stadiums")
+      .select("id,name,city,country,latitude,longitude,capacity,is_verified,source_name")
+-     .order("id",{ascending:true}).range(offset,offset+999);
++     .eq("sport","football").order("id",{ascending:true}).range(offset,offset+999);
+    const batches=await Promise.all([page(0),page(1000),page(2000),page(3000)]);
+    for(const result of batches)if(result.error)throw result.error;
+    const stadiums=batches.flatMap(result=>result.data||[])
