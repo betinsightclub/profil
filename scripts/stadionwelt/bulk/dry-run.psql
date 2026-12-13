@@ -1,0 +1,9 @@
+-- Run only on an isolated database. It ALWAYS rolls the transaction back.
+\set ON_ERROR_STOP on
+BEGIN;
+\ir stage.sql
+\copy venue_import_stage(id,source_key,name,city,country,latitude,longitude,sport,source_name,source_url,source_license,is_verified,is_published,details) FROM 'venue-batch.csv' WITH (FORMAT csv, HEADER true)
+\ir apply-draft.sql
+SELECT sport,count(*) AS draft_count FROM public.stadium_world_stadiums
+ WHERE details->>'batch'='global-2026-12-13' AND NOT is_published GROUP BY sport ORDER BY sport;
+ROLLBACK;

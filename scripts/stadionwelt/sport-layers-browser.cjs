@@ -8,7 +8,8 @@ const football={id:101,name:'Football fixture',city:'Roma',country:'Italy',latit
 const pilot=require('./pilot-italy.json');
 const expansion=require('./expansion/italy-import-reviewed.json').venues.filter(venue=>venue.sport!=='football');
 assert.equal(expansion.length,14);
-const fixtures=[...pilot,...expansion].map((venue,i)=>({...venue,id:201+i}));
+const france={"name":"CARREAU DU TEMPLE","city":"Paris 3e Arrondissement","country":"France","source_key":"dataes-fr:I751030001:tennis","sport":"tennis","latitude":48.86397,"longitude":2.36208,"layouts":["indoor"],"source_version":"2026-12-13"};
+const fixtures=[...pilot,...expansion,france].map((venue,i)=>({...venue,id:201+i}));
 const inArea=(v,b)=>v.latitude>=b.south&&v.latitude<=b.north&&(b.west<b.east?(v.longitude>=b.west&&v.longitude<=b.east):(v.longitude>=b.west||v.longitude<=b.east));
 (async()=>{
  const server=http.createServer(async(req,res)=>{
@@ -46,6 +47,12 @@ const inArea=(v,b)=>v.latitude>=b.south&&v.latitude<=b.north&&(b.west<b.east?(v.
    assert.deepEqual(calls.filter(x=>x.action==='public_venues'),[]);
    await button('tennis').click();await waitRow('Stadio Centrale del Tennis');
    assert.equal(photos.length,0);
+   await page.locator('#stadiumList button').filter({hasText:france.name}).click();
+   assert.equal(await page.locator('#rightBody .venue-layout').innerText(),'Indoor');
+   assert.match(await page.locator('#rightBody .venue-source').innerText(),/Data ES.*Etalab 2\.0.*2026-12-13/);
+   await page.locator('#language').selectOption('de');
+   assert.equal(await page.locator('#rightBody .venue-layout').innerText(),'Halle');
+   await page.locator('#language').selectOption('en');
    const request=calls.find(x=>x.action==='public_venues');
    assert.equal(request.sport,'tennis');
    assert.ok(request.south<request.north && request.north-request.south<180);
