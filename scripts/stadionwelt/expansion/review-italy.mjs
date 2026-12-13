@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const raw=JSON.parse(fs.readFileSync(new URL('./italy-import-dry-run.json',import.meta.url)));
+const hold=new Set(['comune-bologna:5b9c32358c39d53808d3d800','comune-bologna:a5dd7a7e365a18f22d5a6afc']);
+const review=raw.venues.filter(v=>hold.has(v.source_key)).map(v=>({source_key:v.source_key,name:v.name,sport:v.sport,reason:'possible_existing_football_site'}));
+assert.equal(review.length,hold.size);
+const venues=raw.venues.filter(v=>!hold.has(v.source_key));
+const counts=Object.fromEntries(Object.keys(raw.counts).map(s=>[s,venues.filter(v=>v.sport===s).length]));
+assert.equal(venues.length,37);
+assert.ok(venues.every(v=>v.is_published===false));
+fs.writeFileSync(new URL('./italy-import-reviewed.json',import.meta.url),JSON.stringify({count:venues.length,counts,review,venues},null,2)+'\n');
+console.log({counts,review});
