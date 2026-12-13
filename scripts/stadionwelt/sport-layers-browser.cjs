@@ -14,7 +14,7 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
   let file=path.resolve(root,'.'+u.pathname);
   if(u.pathname.endsWith('/'))file=path.join(file,'index.html');
   if(!file.startsWith(path.join(root,'stadionwelt')+path.sep)){res.writeHead(404).end();return}
-  try{const body=await fs.readFile(file),type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(file)];
+  try{const body=await fs.readFile(file),type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp'}[path.extname(file)];
     res.writeHead(200,{'Content-Type':(type||'application/octet-stream')+'; charset=utf-8'}).end(body);
   }catch{res.writeHead(404).end()}
  });
@@ -23,7 +23,8 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
  try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader']});
   for(const viewport of [{width:1366,height:900},{width:390,height:844}]){
-   const page=await browser.newPage({viewport}),calls=[],errors=[];
+   const page=await browser.newPage({viewport}),calls=[],errors=[],photos=[];
+   page.on('request',r=>{if(r.url().includes('/venue-photos/'))photos.push(r.url())});
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/functions/v1/stadium-world-preview',async route=>{
     const req=route.request(),body=req.method()==='POST'?req.postDataJSON():null;
@@ -41,6 +42,7 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
    assert.equal(await button('football').getAttribute('aria-pressed'),'true');
    assert.deepEqual(calls.filter(x=>x.action==='public_venues'),[]);
    await button('tennis').click();await waitRow('Stadio Centrale del Tennis');
+   assert.equal(photos.length,0);
    const request=calls.find(x=>x.action==='public_venues');
    assert.equal(request.sport,'tennis');
    assert.ok(request.south<request.north && request.north-request.south<180);
@@ -52,6 +54,13 @@ const fixtures=Object.fromEntries(pilot.map((venue,i)=>[venue.sport,[{...venue,i
    await button('harness_racing').click();await waitRow('Ippodromo di Agnano');
    await page.locator('#stadiumList button').filter({hasText:'Ippodromo di Agnano'}).click();
    await page.locator('#rightBody h3').filter({hasText:'Ippodromo di Agnano'}).waitFor();
+   for(const [name,file,license] of [['Ippodromo di Agnano','q11355193.webp','CC BY-SA 3.0'],['PalaDozza','q367126.webp','CC BY-SA 4.0'],['Stadio Centrale del Tennis','q3967935.webp','CC BY 3.0']]){
+    if(name==='Stadio Centrale del Tennis'){await button('tennis').click();await waitRow(name)}
+    await page.locator('#stadiumList button').filter({hasText:name}).click();
+    await page.waitForFunction(s=>{const img=document.querySelector('#rightBody .venue-photo img');return img?.src.endsWith(s)&&img.complete&&img.naturalWidth>0},file);
+    assert.ok((await page.locator('#rightBody .venue-photo figcaption').textContent()).includes(license));
+   }
+   await page.locator('#stadiumList button').filter({hasText:'Ippodromo di Agnano'}).click();
    await page.locator('#language').selectOption('it');
    assert.equal(await button('harness_racing').textContent(),'Corse al trotto');
    await button('harness_racing').click();

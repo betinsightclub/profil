@@ -13,7 +13,7 @@ test('category, verification, publication, coordinates, and output cap are enfor
  const {q,calls}=stub({data:Array.from({length:501},(_,id)=>({id}))});
  const data=await publicVenues(q,area);
  assert.equal(data.venues.length,500);assert.equal(data.truncated,true);
- assert.deepEqual(calls,[['from','stadium_world_stadiums'],['select','id,name,city,country,latitude,longitude,sport'],
+ assert.deepEqual(calls,[['from','stadium_world_stadiums'],['select','id,name,city,country,latitude,longitude,sport,source_key'],
   ['eq','sport','tennis'],['eq','is_published',true],['eq','is_verified',true],['gte','latitude',35],['lte','latitude',49],
   ['gte','longitude',5],['lte','longitude',20],['order','id',{ascending:true}],['limit',501]]);
 });
