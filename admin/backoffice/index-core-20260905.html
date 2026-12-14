@@ -5331,6 +5331,9 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         const currentStatus = canonicalTipResultStatus(firstDefined(item, ["ergebnis_status", "result_status"], "OFFEN"));
         const selectedStatus = pendingResultSelections.get(tipId) || currentStatus;
         const statusButton = function (status, text, cls) {
+          const partial = ["HALB_GEWONNEN","HALB_VERLOREN"].includes(status);
+          const partialBlocked = partial && (Number(tipUnlockCount(tipId)) !== 0 || !["OFFEN","HALB_GEWONNEN","HALB_VERLOREN"].includes(currentStatus));
+          if (partialBlocked) return '<button class="button button-small result-status-button ' + cls + '" type="button" disabled title="Teilbewertung derzeit nur für offene Tipps ohne Freischaltungen verfügbar">' + text + '</button>';
           return '<button class="button button-small result-status-button ' + cls + (selectedStatus === status ? ' selected' : '') + '" type="button" data-tip-id="' + escapeHtml(tipId) + '" data-status="' + status + '" ' + (tipId ? '' : 'disabled') + '>' + text + '</button>';
         };
         const eventDay = masterResultEventDay(item);
