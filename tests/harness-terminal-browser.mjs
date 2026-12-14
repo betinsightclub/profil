@@ -51,6 +51,16 @@ try{
  const sport=page.locator('[data-bi-sport-btn="Trabrennen"]');await sport.waitFor({state:'visible'});
  assert.match(await sport.textContent(),/Trabrennen Italien/);
  await sport.click();
+ await page.waitForFunction(()=>document.getElementById('biRaceCourseList')?.options.length===23);
+ await page.selectOption('#bi-tipster-language','en');
+ await page.waitForFunction(()=>document.querySelector('[data-bi-sport-btn="Trabrennen"]').textContent.includes('Italian harness racing'));
+ assert.equal(await page.locator('#biRaceMarket option[value="win"]').textContent(),'Win');
+ assert.match(await page.locator('#biRaceStatus').textContent(),/Only single ordered bets/);
+ const meeting=page.locator('#biRaceMeeting option').nth(1);
+ if(await meeting.count()){const val=await meeting.getAttribute('value');await page.selectOption('#biRaceMeeting',val);assert.equal(await page.locator('#biRaceDate').inputValue(),val.split('|')[0]);assert.notEqual(await page.locator('#biRaceTrack').inputValue(),'');}
+ await page.selectOption('#bi-tipster-language','de');
+ await page.waitForFunction(()=>document.querySelector('[data-bi-sport-btn="Trabrennen"]').textContent.includes('Trabrennen Italien'));
+ assert.equal(await page.locator('#biRaceMarket option[value="win"]').textContent(),'Sieg');
  const future=new Date(Date.now()+86400000*3).toISOString().slice(0,10);
  await page.fill('#biRaceTrack','Napoli');
  await page.fill('#biRaceNumber','4');
