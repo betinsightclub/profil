@@ -130,15 +130,19 @@ jobs:
           assert(journey.includes('Number(cfg.rotationDuration?.())'),'Stadium tour waits for active view duration');
           const src=html.slice(html.indexOf('function selectStadium('),html.indexOf('function renderRight(',html.indexOf('function selectStadium(')));
           assert(src.startsWith('function selectStadium('),'Selection function missing');
+          const visibility=html.split('\n').find(line=>line.startsWith('function visibleStadiums('));
+          assert(visibility,'Visible venue selection missing');
           const context={
             selected:null,all:[{id:1,latitude:40,longitude:15}],mapMode:'map',tab:'details',
             streetMap:null,globe:null,
             window:{BetInsightStadiumJourney:{stop(){}},BetInsightLeaflet2D:{active(){return false}}},
+            sportLayers:{active:sport=>sport==='football',items:()=>[]},
+            venueSport:venue=>venue.sport||'football',syncStadiumAddress(){},
             renderList(){},renderRight(){},renderDots(){},
             renderStreetVisitFlags(){},renderStreetSelectionMarker(){},updateSatLink(){},
             stadiumMapTravelDurationMs:mode=>mode==='satellite'?6000:5000
           };
-          const select=new Function('scope','with(scope){'+src+'return selectStadium;}')(context);
+          const select=new Function('scope','with(scope){'+visibility+'\n'+src+'return selectStadium;}')(context);
           const flights=[];
           context.streetMap={stop(){},flyTo(opts){flights.push(opts)}};
           select(1);
