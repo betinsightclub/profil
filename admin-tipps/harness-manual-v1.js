@@ -27,6 +27,23 @@ function spec(){const m=$('biRaceMarket').value;return normalize({race_country_c
 function status(de,en){lastStatus=[de,en];$('biRaceStatus').textContent=tr(de,en)}
 function clear(){applied=null;root.__biClearManualEvent?.();for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');set('markt','','change');set('customMarketName','');set('customSelectionName','')}
 function invalidate(){if(!active)return;clear();status('Geändert – erneut übernehmen.','Changed – apply again.')}
+function renderAppliedLabels(){
+ if(!active||!applied)return;
+ const {track,race,league,date,time}=applied;
+ const raceName=tr('Rennen ','Race ')+race;
+ const matchup=track+' – '+raceName;
+ const option=$('awayTeam')?.selectedOptions[0];
+ if(option)option.textContent=raceName; // Keep the canonical option value unchanged.
+ const leagueOption=$('liga')?.querySelector('option[data-bi-manual-league="1"]');
+ if(leagueOption)leagueOption.textContent='📝 '+league+tr(' (manuell)',' (manual)');
+ const confirmation=$('confirmedEvent');
+ const strong=confirmation?.querySelector('strong');
+ const detail=confirmation?.querySelector('br')?.nextSibling;
+ if(strong)strong.textContent=matchup;
+ if(detail?.nodeType===3)detail.nodeValue=league+' · '+tr('Trabrennen','Harness racing')+' · '+date+' '+time+tr(' Uhr','');
+ const summary=$('gameSummary');
+ if(summary)summary.textContent=matchup+' · '+league;
+}
 function render(){
  const count=markets[$('biRaceMarket').value]?.size||1;
  for(let i=2;i<=3;i++)$('biRaceHorseWrap'+i).hidden=i>count;
@@ -38,6 +55,7 @@ function render(){
  const labels={win:['Sieg','Win'],exacta:['Zweierwette','Exacta'],trifecta:['Dreierwette','Trifecta']};
  for(const opt of $('biRaceMarket').options)if(labels[opt.value])opt.textContent=tr(...labels[opt.value]);
  renderCalendar();
+ renderAppliedLabels();
 }
 function renderCalendar(){
  const sel=$('biRaceMeeting'),msg=$('biRaceCalendarStatus');
@@ -78,7 +96,7 @@ function chooseMeeting(){
 function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='function'){clear();status('Bitte gültige Renndaten und unterschiedliche Pferdenummern eingeben.','Enter valid race data and distinct horse numbers.');return}
  clear();const slug=s.track.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').slice(0,40);
  root.__biUseManualEvent({manual_event_id:'BI-HARNESS-IT-'+s.date.replaceAll('-','')+'-'+slug+'-'+s.race,api_event_id:'',sport_key:'harness_racing_manual',race_country_code:s.race_country_code,event_source:'MANUAL_HARNESS_RACING',spielart:'Trabrennen',sportart:'Trabrennen',wettbewerb:s.league,home_team:s.track,away_team:'Rennen '+s.race,spiel_datum:s.date,anpfiff:s.time});
- set('sportart','Trabrennen');set('markt','Eigener Markt','change');set('referenceMode','own','change');set('customMarketName',s.marketLabel);set('customSelectionName',s.pick);applied=s;status('Übernommen. Bitte Buchmacher und feste Originalquote erfassen.','Applied. Enter bookmaker and fixed original odds.');
+ set('sportart','Trabrennen');set('markt','Eigener Markt','change');set('referenceMode','own','change');set('customMarketName',s.marketLabel);set('customSelectionName',s.pick);applied=s;renderAppliedLabels();status('Übernommen. Bitte Buchmacher und feste Originalquote erfassen.','Applied. Enter bookmaker and fixed original odds.');
 }
 function enter(){active=true;applied=null;panel.hidden=false;document.body.classList.add('bi-harness-active');const sport=$('sportart');if(sport?.tagName==='SELECT'&&![...sport.options].some(o=>o.value==='Trabrennen'))sport.add(new Option('Trabrennen','Trabrennen'));if($('liveAlarmToggle')?.getAttribute('aria-pressed')==='true')$('liveAlarmToggle').click();for(const id of ['markt','selection','line','customMarketName','customSelectionName','referenceMode','liveAlarmToggle']){const e=$(id);if(e){locked.push([e,e.disabled]);e.disabled=true}}for(const id of ['markt','selection','line','referenceMode'])$(id)?.parentElement?.classList.add('bi-harness-native');clear();set('sportart','Trabrennen');render();loadCalendar();status('Nur einzelne, geordnete Wetten mit fester Quote.','Only single ordered bets with fixed odds.')}
 function leave(){if(!active)return;active=false;clear();panel.hidden=true;document.body.classList.remove('bi-harness-active');for(const [e,d] of locked)e.disabled=d;locked=[];document.querySelectorAll('.bi-harness-native').forEach(e=>e.classList.remove('bi-harness-native'));set('sportart','Fussball')}
