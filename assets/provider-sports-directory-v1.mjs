@@ -12,6 +12,8 @@ export function eligibleSportOffers(rows, context) {
 export function verifiedEventOffers(rows,context) {
   if (!context?.event_key || !context?.market_key || !Number.isFinite(Date.parse(context?.now || ""))) return [];
   const now = Date.parse(context.now);
-  const valid = (Array.isArray(rows)?rows:[]).filter(r=>r && r.event_key===context.event_key && r.market_key===context.market_key && r.event_status==="confirmed" && Date.parse(r.event_valid_until)>now);
+  const isHarness = context.sport_key === "harness-racing";
+  if (isHarness && context.race_country_code !== "IT") return [];
+  const valid = (Array.isArray(rows)?rows:[]).filter(r=>r && (!isHarness || r.race_country_code === context.race_country_code) && r.event_key===context.event_key && r.market_key===context.market_key && r.event_status==="confirmed" && Date.parse(r.event_valid_until)>now);
   return eligibleSportOffers(valid,context);
 }
