@@ -1150,8 +1150,7 @@ body.bi-social-v2 .dashboard-header .logo{margin:0 auto 0 0;max-width:min(160px,
 #biSocialProfileTop{font-size:19px;width:40px;padding:6px}
 #biSocialAlerts{font-size:18px;width:40px;padding:6px}
 body.bi-social-v2:not(.bi-member) #headerUnitsBox{display:none!important}
-body.bi-social-v2 #headerUnitsBox .clash-mini-row{display:none}
-body.bi-social-v2.bi-dashboard-open #headerUnitsBox .clash-mini-row{display:flex}
+body.bi-social-v2 #headerUnitsBox .clash-mini-row{display:grid}
 #biSocialNav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
 .bi-social-button{border:1px solid #35546a;border-radius:999px;padding:9px 13px;background:#0b2130;color:#e8f6ff;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
 .bi-social-button:focus-visible{outline:2px solid #8bdcff;outline-offset:3px}
@@ -1183,6 +1182,7 @@ body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
 #biLoginClose{float:right}
 @media(max-width:600px){body.bi-social-v2 .page{width:100%;padding-inline:10px}#biSocialNav{gap:6px}.bi-social-button{padding:8px 11px;font-size:12px}body.bi-social-v2 #dashboardFeedList{padding:6px}#biSocialFloat{right:12px}}
 </style>
+<link rel="stylesheet" href="assets/social-feed/polish.css?v=20261214-2">
 </head>
 
 <body class="bi-social-v2">
@@ -1199,8 +1199,7 @@ body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
     </div>
   </div>
   <div id="headerUnitsBox" class="header-balance">
-    <span class="header-balance-label">Gesamte verfügbare Units</span>
-    <span id="units">0,00</span><span>Units</span><button class="bi-social-button" type="button" onclick="goBuyUnits()">Units aufladen</button><div class="clash-mini-row"><div class="clash-mini has-topup"><span class="clash-mini-label">⚡ Clash Token</span><strong id="headerClashTokens" class="clash-mini-value clash-token-value">0</strong><a class="clash-topup" href="clash-token-tausch/" aria-label="ClashToken mit Units aufladen">＋ Aufladen</a></div><div class="clash-mini"><span class="clash-mini-label">🏆 Clash Points</span><strong id="headerClashPoints" class="clash-mini-value clash-points-value">0</strong></div></div>
+    <div class="bi-wallet-units"><span class="header-balance-label">Verfügbare Units</span><strong id="units">0,00</strong><button class="bi-social-button" type="button" onclick="goBuyUnits()">Units aufladen</button></div><div class="clash-mini-row"><div class="clash-mini has-topup"><span class="clash-mini-label">⚡ Clash Token</span><strong id="headerClashTokens" class="clash-mini-value clash-token-value">0</strong><a class="clash-topup" href="clash-token-tausch/" aria-label="ClashToken mit Units aufladen">＋ Aufladen</a></div><div class="clash-mini"><span class="clash-mini-label">🏆 Clash Points</span><strong id="headerClashPoints" class="clash-mini-value clash-points-value">0</strong></div></div>
   </div>
   <a id="biSocialAlerts" class="bi-social-button" href="tipps/" data-bi-member aria-label="Tipp-Meldungen" title="Tipp-Meldungen">🔔</a><a id="biSocialProfileTop" class="bi-social-button" href="trainer/" data-bi-member aria-label="Mein Profil" title="Mein Profil">♙</a>
   <button id="biSocialLogin" class="bi-social-button" type="button" data-bi-guest>Anmelden</button>
@@ -1214,6 +1213,11 @@ body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
   <a class="bi-social-button" href="stadionwelt/">◎ Stadionwelt</a>
 </nav>
 <button id="biSocialFloat" class="bi-social-button bi-social-primary" type="button" data-bi-member hidden>▦ Dashboard</button>
+<section id="biQuickComposer" class="bi-quick-composer" data-bi-member>
+  <div id="biQuickLaunch"><span class="bi-composer-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><button id="biQuickStart" class="bi-quick-prompt" type="button">Was bewegt dich heute?</button><button id="biQuickPhoto" class="bi-quick-photo" type="button" aria-label="Bild hinzufügen" title="Bild hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 16-5-5L5 21"/></svg></button></div>
+  <div id="biQuickEditor" hidden><div class="bi-quick-editor-head"><strong>Beitrag erstellen</strong><button id="biQuickClose" type="button" aria-label="Schließen">×</button></div><iframe id="biQuickFrame" title="Beitrag erstellen" loading="lazy" referrerpolicy="same-origin"></iframe></div>
+</section>
+<aside id="biSocialRail" aria-label="Entdecken"><section><h2>Entdecken</h2><a href="tipps/">Tippgeber <span>›</span></a><a href="trainer-feed/">Trainer-Community <span>›</span></a><a href="meldungen/">BetInsight Radar <span>›</span></a></section><section><h2>Deine Sportwelt</h2><a href="time-clash/">TimeClash <span>›</span></a><a href="stadionwelt/">Stadionwelt <span>›</span></a><a href="stadionwelt/#passport" data-bi-member>Mein Stadionpass <span>›</span></a></section></aside>
 <section id="dashboardCommunityFeed" class="dashboard-feed-module" aria-label="Aktuelles">
   <section id="dashboardOfficialSection" class="dashboard-feed-section dashboard-official-section" aria-label="Aktuelle offizielle BetInsight-Meldungen" hidden>
     <div class="dashboard-feed-head">
@@ -1231,7 +1235,7 @@ body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
         <h2 class="dashboard-feed-title">Aktuelles</h2>
         <p class="dashboard-feed-subtitle">Neueste zuerst</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <div class="bi-feed-legacy-links" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
         <a id="dashboardAllFeeds" class="dashboard-feed-open" href="trainer-feed/">Alle Community-Beiträge →</a>
         <a id="dashboardMyTrainerProfile" class="dashboard-feed-open" href="trainer/">Mein Profil →</a>
         <a id="dashboardMyStadiumPassport" class="dashboard-feed-open" href="stadionwelt/#passport">🚩 Mein Stadionpass →</a>
@@ -1955,6 +1959,7 @@ function biSocialOpenLogin(){
  if(!d.open)d.showModal();
 }
 function biSocialInit(){
+ biQuickInit();
  document.getElementById("dashboardCommunityFeed").classList.add("show");
  document.getElementById("biSocialLogin").addEventListener("click",biSocialOpenLogin);
  document.getElementById("biLoginClose").addEventListener("click",()=>document.getElementById("biLoginDialog").close());
@@ -1967,6 +1972,26 @@ function biSocialInit(){
  dashboardOfficialBindActions();
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")biSocialRefresh()});
  setInterval(()=>{if(document.visibilityState==="visible")biSocialRefresh()},60000);
+}
+function biQuickInit(){
+ const frame=document.getElementById("biQuickFrame"),editor=document.getElementById("biQuickEditor"),launch=document.getElementById("biQuickLaunch");
+ function open(photo){
+  if(!document.body.classList.contains("bi-member")){biSocialOpenLogin();return}
+  launch.hidden=true;editor.hidden=false;
+  if(!frame.getAttribute("src")){
+   let lang="de";try{lang=localStorage.getItem("betinsight_language")||"de"}catch(e){}
+   frame.src="trainer/?compose=1&lang="+encodeURIComponent(lang)+(photo?"&photo=1":"");
+  }else{try{frame.contentWindow.document.getElementById("postText")?.focus()}catch(e){}}
+ }
+ document.getElementById("biQuickStart").addEventListener("click",()=>open(false));
+ document.getElementById("biQuickPhoto").addEventListener("click",()=>open(true));
+ document.getElementById("biQuickClose").addEventListener("click",()=>{editor.hidden=true;launch.hidden=false});
+ window.addEventListener("message",event=>{
+  if(event.origin!==location.origin||event.source!==frame.contentWindow||!event.data)return;
+  if(event.data.type==="bi-compose-size"){const h=Number(event.data.height);if(Number.isFinite(h))frame.style.height=Math.min(1600,Math.max(180,h+8))+"px"}
+  if(event.data.type==="bi-compose-posted"){biSocialRefresh();refreshLiveUnitBalance();if(event.data.scope==="GLOBAL"&&event.data.published===true){editor.hidden=true;launch.hidden=false;}}
+ });
+ window.addEventListener("bi:languagechange",()=>{if(editor.hidden)frame.removeAttribute("src")});
 }
 function biSocialTime(value){
  if(!value)return 0;
@@ -2010,13 +2035,16 @@ function biSocialSportPicture(sport){
 }
 function biSocialTipHtml(row){
  const e=dashboardFeedEsc;
+ const result=row.kind==="result";
+ const state=row.status==="Gewonnen"||row.status==="Halb gewonnen"?"won":row.status==="Verloren"||row.status==="Halb verloren"?"lost":"neutral";
+ const initials=String(row.author||"BI").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
  const img=biSocialSportPicture(row.sport);
- const heading=row.kind==="result"?"Ergebnis: "+row.status:"Neue Sportanalyse";
- return '<article class="bi-social-tip"><div class="dashboard-feed-author-copy"><strong>'+e(row.author)+'</strong><small>'+e(row.sport)+' · '+e(dashboardFeedDate(new Date(row.ts).toISOString()))+'</small></div><h3>'+e(heading)+'</h3>'+
- (row.fixture?'<p><strong>'+e(row.fixture)+'</strong></p>':'')+
- (row.league?'<p>'+e(row.league)+'</p>':'')+
- (row.kind==="tip"?'<div class="bi-social-tip-visual" aria-label="Sportart-Symbolbild">'+img+'</div><p>'+(row.expired?"Die Veranstaltung ist bereits gestartet.":"Eine Analyse wurde veröffentlicht. Details bleiben bis zur Freischaltung geschützt.")+'</p>':'')+
- '<div class="bi-social-tip-footer"><span>'+e(row.kind==="tip"?[row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "):row.status)+'</span><a class="bi-social-button" href="tipps/?feed_tip='+encodeURIComponent(row.tipId)+'&amp;feed_result='+(row.kind==="result"?"1":"0")+'">'+(row.kind==="tip"?(row.expired?"Zum Tipp-Center":"Analyse ansehen"):"Statistik ansehen")+'</a></div></article>';
+ const href="tipps/?feed_tip="+encodeURIComponent(row.tipId)+"&amp;feed_result="+(result?"1":"0");
+ const status=result?'<span class="bi-result-state '+state+'">'+(state==="won"?"✓ ":state==="lost"?"× ":"– ")+e(row.status)+'</span>':'';
+ return '<article class="bi-social-tip '+(result?"bi-compact-result":"bi-full-tip")+'"><div class="bi-post-head"><span class="bi-post-avatar" aria-hidden="true">'+e(initials)+'</span><div class="dashboard-feed-author-copy"><strong>'+e(row.author)+'</strong><small>'+e([row.league||row.sport,dashboardFeedDate(new Date(row.ts).toISOString())].filter(Boolean).join(" · "))+'</small></div>'+status+'</div>'+
+ '<div class="bi-post-body">'+(result?'':'<h3>Neue Sportanalyse</h3>')+(row.fixture?'<h3 class="bi-fixture">'+e(row.fixture)+'</h3>':'')+
+ (result?'':'<div class="bi-social-tip-visual">'+img+'</div><p>'+(row.expired?"Die Veranstaltung ist bereits gestartet.":"Eine Analyse wurde veröffentlicht. Details bleiben bis zur Freischaltung geschützt.")+'</p>')+
+ '<div class="bi-social-tip-footer">'+(result?'':'<span>'+e([row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "))+'</span>')+'<a class="bi-social-button" href="'+href+'">'+(result?"Ergebnis ansehen":row.expired?"Zum Tipp-Center":"Analyse ansehen")+'</a></div></div></article>';
 }
 async function biSocialRead(url){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
