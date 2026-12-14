@@ -646,6 +646,27 @@
   </style>
 <link rel="stylesheet" href="../assets/app-navigation.css?v=20260930-headerfix-1">
 <script src="../assets/app-navigation-v2.js?v=20261013-social-split-1" defer></script>
+<script>if(window.parent!==window&&new URLSearchParams(location.search).get("compose")==="1")document.documentElement.classList.add("bi-embedded-compose")</script>
+<style>
+html.bi-embedded-compose,html.bi-embedded-compose body{background:transparent!important;min-height:0!important;margin:0!important;padding:0!important;overflow-x:hidden!important}
+html.bi-embedded-compose body>.appbar,html.bi-embedded-compose body>.bi-nav-sidebar,html.bi-embedded-compose body>.bi-nav-mobile-toggle,html.bi-embedded-compose body>.bi-nav-overlay,html.bi-embedded-compose .preview-label,html.bi-embedded-compose .bi-social-footer{display:none!important}
+html.bi-embedded-compose .shell{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+html.bi-embedded-compose .shell>:not(#tabPosts),html.bi-embedded-compose #tabPosts>:not(.center-col),html.bi-embedded-compose #tabPosts .center-col>:not(#composerCard):not(#biEmbedStatus){display:none!important}
+html.bi-embedded-compose #tabPosts,html.bi-embedded-compose #tabPosts .center-col{display:block!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
+html.bi-embedded-compose #composerCard{display:none!important}
+html.bi-embedded-compose.bi-compose-ready #composerCard{display:block!important;background:#17232f!important;border:0!important;box-shadow:none!important;border-radius:10px!important;margin:0!important;padding:7px!important}
+html.bi-embedded-compose #biEmbedStatus{display:block;padding:12px;color:#d7e7f2;font-size:13px}
+html.bi-embedded-compose.bi-compose-ready #biEmbedStatus{display:none!important}
+html.bi-embedded-compose #composerCard textarea{width:100%;min-height:105px;background:#101b25;border-color:#304354}
+html.bi-embedded-compose #reportBtn{display:none!important}
+html.bi-embedded-compose #composerCard .composer-top{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px}
+html.bi-embedded-compose #composerCard .post-scope{margin-left:0}
+html.bi-embedded-compose .toast{position:relative;left:auto;bottom:auto;transform:none!important;margin:4px 0;text-align:center;display:none}
+html.bi-embedded-compose .toast.show{display:block}
+html.bi-embedded-compose .post-scope-btn{min-width:0;white-space:normal}
+html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
+</style>
+<script src="../assets/social-feed/words.js?v=20261214-2"></script>
 </head>
 <body>
   <header class="appbar">
@@ -801,7 +822,7 @@
       </aside>
 
       <section class="column center-col">
-        <article class="card composer owner-only" id="composerCard">
+        <div id="biEmbedStatus" role="status">Profil wird geladen …</div><article class="card composer owner-only" id="composerCard">
           <div class="composer-top">
             <div class="mini-avatar"><span id="composerInitials">BI</span></div>
             <textarea id="postText" maxlength="5000" aria-describedby="postTextCounter" placeholder="Was möchtest du mit deiner Trainer-Community teilen?"></textarea>
@@ -1019,6 +1040,7 @@
       "use strict";
 
       var params = new URLSearchParams(location.search);
+      var embeddedComposer=window.parent!==window&&params.get("compose")==="1",composePosting=false;
       var TRAINER_LANGUAGES = {
         de:{flag:"🇩🇪",code:"DE"}, en:{flag:"🇬🇧",code:"EN"}, es:{flag:"🇪🇸",code:"ES"},
         fr:{flag:"🇫🇷",code:"FR"}, it:{flag:"🇮🇹",code:"IT"}, pt:{flag:"🇵🇹",code:"PT"}
@@ -1195,9 +1217,13 @@
           "Ausführlichen Bericht öffnen →":"Abrir relatório completo →","Bericht wird noch vorbereitet.":"O relatório ainda está a ser preparado.","Noch keine Beiträge veröffentlicht.":"Ainda não existem publicações.","Gefällt mir":"Gosto","Antworten":"Responder","Kommentare":"Comentários","Teilen":"Partilhar","gerade eben":"agora mesmo"
         }
       };
+      if(embeddedComposer&&window.BiSocialWords){
+        TRAINER_LANGUAGES.nl={flag:"🇳🇱",code:"NL"};TRAINER_LANGUAGES["zh-tw"]={flag:"🇹🇼",code:"ZH"};
+        for(var lang of Object.keys(window.BiSocialWords))TRAINER_TEXT[lang]=Object.assign({},TRAINER_TEXT[lang]||{},window.BiSocialWords[lang]);
+      }
       var trainerOriginalText=new WeakMap(),trainerLastText=new WeakMap(),trainerObserver=null;
       function trainerLocale(){
-        return ({de:"de-DE",en:"en-GB",es:"es-ES",fr:"fr-FR",it:"it-IT",pt:"pt-PT"})[trainerLanguage]||"de-DE";
+        return ({de:"de-DE",en:"en-GB",es:"es-ES",fr:"fr-FR",it:"it-IT",pt:"pt-PT",nl:"nl-NL","zh-tw":"zh-TW"})[trainerLanguage]||"de-DE";
       }
       function trainerTranslateCore(source){
         if(trainerLanguage==="de") return source;
@@ -1282,7 +1308,7 @@
       }
       var trainerLanguage=preferredTrainerLanguage();
       document.documentElement.lang=trainerLanguage;
-      try{localStorage.setItem("betinsight_language",trainerLanguage);}catch(_e){}
+      try{if(!embeddedComposer)localStorage.setItem("betinsight_language",trainerLanguage);}catch(_e){}
       var publicSlug = clean(params.get("p") || params.get("slug") || "");
       var requestedClubId = clean(params.get("club_id") || "");
       var coachSlug = publicSlug;
@@ -1452,7 +1478,7 @@
 
       function showToast(message){
         var el = document.getElementById("toast");
-        el.textContent = message;
+        el.textContent = embeddedComposer?trainerTranslateText(message):message;
         el.classList.add("show");
         clearTimeout(showToast.timer);
         showToast.timer = setTimeout(function(){el.classList.remove("show");},1900);
@@ -1543,6 +1569,15 @@
           : selectedDistributionScope==="GLOBAL"&&globalPricingState
           ? "Global posten · "+unitLabel(globalPricingState.pricing.unit_cost)
           : "Posten";
+        if(embeddedComposer&&globalPricingState){
+          var pt=globalPricingState.pricing||{},mt=globalPricingState.membership||{};
+          if(!isRadarEditor()){
+            var reduced=pt.monthly_limit==null?trainerTranslateText("Basispreis"):(Number(pt.remaining||0)>0?Number(pt.remaining||0)+" "+trainerTranslateText("vergünstigte Posts in diesem Monat verbleibend"):trainerTranslateText("Vergünstigtes Monatskontingent aufgebraucht · danach 0,5 Units"));
+            price.textContent=unitLabel(pt.unit_cost)+" · "+trainerTranslateText(tierLabel(mt.effectiveTier||mt.effective_tier))+" · "+reduced;
+            hint.textContent=trainerTranslateText("Tarif")+": "+trainerTranslateText(tierLabel(mt.effectiveTier||mt.effective_tier))+" · "+unitLabel(pt.unit_cost)+" "+trainerTranslateText("pro Beitrag. Links nur über das separate Link-Feld.");
+            if(submit)submit.textContent=selectedDistributionScope==="GLOBAL"?trainerTranslateText("Global posten")+" · "+unitLabel(pt.unit_cost):trainerTranslateText("Posten");
+          }else if(submit)submit.textContent=trainerTranslateText(selectedDistributionScope==="GLOBAL"?"Radar-Nachricht global veröffentlichen":"Radar-Nachricht veröffentlichen");
+        }
         renderLinkOption();
       }
       async function loadPostPricing(){
@@ -2146,9 +2181,9 @@
         const firstPaint=performance.now();
         setTimeout(function(){
           if(currentProfile?.club_id!==profile.club_id)return;
-          loadServerFeed(feedMode);
+          if(!embeddedComposer)loadServerFeed(feedMode);
           if(ownerView)loadPostPricing();
-          scheduleCurrentCoachPortrait(profile);
+          if(!embeddedComposer)scheduleCurrentCoachPortrait(profile);
           console.info("[BetInsight Performance] Trainer-Profil: Nebenabfragen gestartet nach "+Math.round(performance.now()-firstPaint)+" ms");
         },0);
       }
@@ -3476,6 +3511,20 @@
         btn.classList.toggle("active",btn.dataset.feedMode===feedMode);
       });
       loadProfileContext().then(function(){
+        if(embeddedComposer){
+          var status=document.getElementById("biEmbedStatus");
+          if(isOwner&&serverMode){
+            document.documentElement.classList.add("bi-compose-ready");
+            document.getElementById("postText").dataset.trainerSourcePlaceholder="Was bewegt dich heute?";document.getElementById("postText").placeholder=trainerTranslateText("Was bewegt dich heute?");
+            if(params.get("photo")==="1")document.getElementById("photoBtn").focus();
+            else document.getElementById("postText").focus({preventScroll:true});
+          }else{
+            status.textContent=trainerTranslateText("Dein Trainerprofil ist noch nicht verfügbar.");
+            var link=document.createElement("a");link.href="../trainer/";link.target="_top";link.textContent=trainerTranslateText("Trainerprofil öffnen");link.style.cssText="display:block;margin-top:8px;color:#83c9f4";
+            status.appendChild(link);
+          }
+          return;
+        }
         if(feedMode==="global"){
           setTimeout(function(){
             document.getElementById("feedSwitch")?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -3658,15 +3707,18 @@
         var count=postField.value.length,maxLen=isRadarEditor()?15000:5000;
         postField.maxLength=maxLen;
         var counter=document.getElementById("postTextCounter");
-        if(counter)counter.textContent=count.toLocaleString("de-DE")+" / "+maxLen.toLocaleString("de-DE")+" Zeichen";
+        if(counter)counter.textContent=count.toLocaleString(embeddedComposer?trainerLocale():"de-DE")+" / "+maxLen.toLocaleString(embeddedComposer?trainerLocale():"de-DE")+" "+(embeddedComposer?trainerTranslateText("Zeichen"):"Zeichen");
         var counterWrap=document.getElementById("postCharCounter");
         if(counterWrap)counterWrap.classList.toggle("at-limit",count>=maxLen);
         var hasText = postField.value.trim().length > 0;
-        document.getElementById("publishPostBtn").disabled = postImagePreparing || count>maxLen || !(hasText || selectedImageFile || selectedImageData || selectedEmotion);
+        document.getElementById("publishPostBtn").disabled = (embeddedComposer&&(!isOwner||!serverMode||composePosting)) || postImagePreparing || count>maxLen || !(hasText || selectedImageFile || selectedImageData || selectedEmotion);
       }
       document.getElementById("postText").addEventListener("input",updatePublishState);
 
       document.getElementById("publishPostBtn").addEventListener("click",async function(){
+        if(embeddedComposer&&(!isOwner||!serverMode||composePosting))return;
+        if(embeddedComposer){composePosting=true;updatePublishState()}
+        try{
         if(isMember&&!serverMode){
           try{await loadProfileContext();}catch(_e){}
           if(!serverMode){
@@ -3701,7 +3753,7 @@
               var confirmText=postLinkEnabled
                 ? "Diesen Link-Beitrag global veröffentlichen? Kosten: "+unitLabel(gp.unit_cost)+"."
                 : "Diesen Beitrag im Trainer Feed und auf allen Profilen veröffentlichen? Kosten: "+unitLabel(gp.unit_cost)+".";
-              var ok=confirm(confirmText);
+              var ok=confirm(embeddedComposer?trainerTranslateText(postLinkEnabled?"Diesen Link-Beitrag global veröffentlichen? Kosten:":"Diesen Beitrag im Trainer Feed und auf allen Profilen veröffentlichen? Kosten:")+" "+unitLabel(gp.unit_cost)+".":confirmText);
               if(!ok)return;
             }
             var mediaId=null;
@@ -3762,8 +3814,9 @@
             }else{
               showToast("Beitrag kostenlos auf deinem Profil veröffentlicht.");
             }
+            if(embeddedComposer)window.parent.postMessage({type:"bi-compose-posted",scope:selectedDistributionScope,published:saved.moderation?.status!=="PENDING_REVIEW"},location.origin);
             if(selectedDistributionScope==="GLOBAL"&&!isRadarEditor())await loadPostPricing();
-            loadServerFeed(feedMode);
+            if(!embeddedComposer)loadServerFeed(feedMode);
             return;
           }catch(error){
             if(error.data && error.data.flags)showToast(moderationMessage(error.data.flags));
@@ -3821,8 +3874,18 @@
         updatePublishState();
         renderPosts();
         showToast("Beitrag im Prototyp veröffentlicht");
+        }finally{if(embeddedComposer){composePosting=false;updatePublishState()}}
       });
 
+      if(embeddedComposer){
+        var sendComposeSize=function(){
+          var composer=document.getElementById("composerCard"),status=document.getElementById("biEmbedStatus"),toast=document.getElementById("toast");
+          var target=document.documentElement.classList.contains("bi-compose-ready")?composer:status;
+          window.parent.postMessage({type:"bi-compose-size",height:Math.ceil(target.getBoundingClientRect().height+(toast.classList.contains("show")?toast.getBoundingClientRect().height:0)+14)},location.origin);
+        };
+        if("ResizeObserver" in window){var composeObserver=new ResizeObserver(sendComposeSize);["composerCard","biEmbedStatus","toast"].forEach(function(id){composeObserver.observe(document.getElementById(id))})}
+        window.addEventListener("load",sendComposeSize);sendComposeSize();
+      }
       selectPostScope("PROFILE");
             document.getElementById("newPostTopBtn").addEventListener("click",function(){
         document.getElementById("composerCard").scrollIntoView({behavior:"smooth",block:"center"});
