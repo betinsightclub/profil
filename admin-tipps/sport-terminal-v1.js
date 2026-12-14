@@ -715,7 +715,7 @@ function setMode(mode){
   if(sportMode==='Trabrennen'){
     clearTennis();const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
     setFootballControlsDisabled(true);showFootballSection(false);
-    $('biSportNote').textContent='Trabrennen / Harness racing · manuell / manual';
+    $('biSportNote').textContent='Trabrennen Italien / Harness racing Italy · manuell / manual';
     window.BetInsightHarness.enter();return;
   }
   if(sportMode==='Basketball'){
@@ -752,7 +752,7 @@ function mount(){
       '<button type="button" data-bi-sport-btn="FussballFrauen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Frauen</button>'+
       '<button type="button" data-bi-sport-btn="Tennis" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🎾 Tennis</button>'+
       (window.BetInsightBasketball?'<button type="button" data-bi-sport-btn="Basketball" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏀 Basketball</button>':'')+
-      (window.BetInsightHarness?'<button type="button" data-bi-sport-btn="Trabrennen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏇 Trabrennen / Harness racing</button>':'')+
+      (window.BetInsightHarness?'<button type="button" data-bi-sport-btn="Trabrennen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏇 Trabrennen Italien</button>':'')+
     '</div>'+
     '<div id="biSportNote" style="margin-top:9px;color:#b9d8e8;font-size:13px">⚽ Herrenfußball: bisheriger Ablauf bleibt unverändert.</div>'+
     '<div id="biTennisPanel" hidden style="margin-top:15px;padding-top:15px;border-top:1px solid rgba(255,255,255,.12)">'+
