@@ -1923,6 +1923,7 @@ async function loadDashboardCommunityFeed(){return biSocialRefresh()}
 /* Social feed v2. Read-only public sources; no write or charging endpoints. */
 let biSocialRows=[],biSocialShown=0,biSocialPending=null,biSocialBusy=false,biSocialLoaded=false;
 const biSocialCache=new Map();
+let biSocialActive=null,biSocialPageBusy=false;
 const biSocialList=()=>document.getElementById("dashboardFeedList");
 function biSocialAuth(member){
  document.body.classList.toggle("bi-member",member);
@@ -2014,11 +2015,31 @@ function biSocialMerge(groups){
  for(const row of groups.flat())if(row&&!map.has(row.id))map.set(row.id,row);
  return [...map.values()].sort((a,b)=>b.ts-a.ts||a.id.localeCompare(b.id));
 }
+function biSocialCommunityPage(data){
+ if(data?.ok!==true||!Array.isArray(data.posts))throw Error("INVALID_FEED_PAGE");
+ const rows=data.posts.filter(p=>p.id&&p.distribution_scope==="GLOBAL"&&dashboardPostTimestamp(p)>0)
+  .map(p=>({id:"community:"+p.id,ts:dashboardPostTimestamp(p),kind:p.is_official===true?"official":"community",post:p}));
+ const next=data.next_cursor;
+ if(next!=null&&(!next.before||!next.before_id||!biSocialTime(next.before)))throw Error("INVALID_FEED_CURSOR");
+ return {rows,next:next||null};
+}
+function biSocialSnapshotRows(snapshot){
+ const rows=biSocialMerge([snapshot.community,snapshot.tips,snapshot.results]);
+ if(!snapshot.next)return rows;
+ // A later community page may contain entries with the same publication time.
+ // Hold back the boundary until that page is read, keeping the prefix stable.
+ const cutoff=biSocialTime(snapshot.next.before);
+ return rows.filter(r=>r.ts>cutoff);
+}
+function biSocialSignature(snapshot){
+ return JSON.stringify([snapshot.community.map(r=>[r.id,r.ts,r.post.body,r.post.external_url,r.post.media?.id]),
+ snapshot.tips.map(r=>[r.id,r.ts,r.expired,r.price,r.fixture]),snapshot.results.map(r=>[r.id,r.ts,r.status,r.fixture])]);
+}
 async function biSocialRefresh(){
  if(biSocialBusy)return;biSocialBusy=true;
  try{
   const results=await Promise.allSettled([
-   biSocialRead(DASHBOARD_COMMUNITY_API+"?action=feed&scope=global"),
+   biSocialRead(DASHBOARD_COMMUNITY_API+"?action=feed&scope=social"),
    biSocialRead("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tips-api?action=list"),
    biSocialRead("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tip-performance")
   ]);
@@ -2027,34 +2048,61 @@ async function biSocialRefresh(){
    const result=results[i];
    if(result.status!=="fulfilled"){errors++;continue}
    const data=result.value;
-   if(i===0&&data?.ok===true&&Array.isArray(data.posts)){
-    biSocialCache.set(i,data.posts.filter(p=>p.id&&p.distribution_scope==="GLOBAL"&&dashboardPostTimestamp(p)>0).map(p=>({id:"community:"+p.id,ts:dashboardPostTimestamp(p),kind:p.is_official===true?"official":"community",post:p})));
-   }else if(i===1&&Array.isArray(data)){
-    biSocialCache.set(i,data.map(r=>biSocialTipEntry(r,"tip")).filter(Boolean));
-   }else if(i===2&&data?.ok&&Array.isArray(data.results)){
-    biSocialCache.set(i,data.results.map(r=>biSocialTipEntry(r,"result")).filter(Boolean));
-   }else errors++;
+   try{
+    if(i===0){biSocialCache.set(i,biSocialCommunityPage(data))}
+    else if(i===1&&Array.isArray(data)){biSocialCache.set(i,data.map(r=>biSocialTipEntry(r,"tip")).filter(Boolean))}
+    else if(i===2&&data?.ok&&Array.isArray(data.results)){biSocialCache.set(i,data.results.map(r=>biSocialTipEntry(r,"result")).filter(Boolean))}
+    else throw Error("INVALID_FEED_SOURCE");
+   }catch(error){errors++}
   }
-  const rows=biSocialMerge([...biSocialCache.values()]);
-  document.getElementById("biSocialStatus").textContent=errors?"Einzelne Meldungsquellen sind derzeit nicht verfügbar.":rows.length?"":"Zurzeit keine öffentlichen Beiträge.";
-  if(!biSocialLoaded){biSocialApply(rows);return}
-  const old=new Set(biSocialRows.map(r=>r.id));
-  const current=rows.map(r=>r.id+":"+r.ts).join("|"),previous=biSocialRows.map(r=>r.id+":"+r.ts).join("|");
-  if(current===previous)return;
+  const page=biSocialCache.get(0)||{rows:[],next:null};
+  const snapshot={community:page.rows,tips:biSocialCache.get(1)||[],results:biSocialCache.get(2)||[],next:page.next};
+  snapshot.signature=biSocialSignature(snapshot);
+  const rows=biSocialSnapshotRows(snapshot);
+  document.getElementById("biSocialStatus").textContent=errors?"Einzelne Meldungsquellen sind derzeit nicht verfügbar.":rows.length||snapshot.next?"":"Zurzeit keine öffentlichen Beiträge.";
+  if(!biSocialLoaded){biSocialApply(snapshot);return}
+  if(snapshot.signature===biSocialActive.signature){
+   biSocialPending=null;document.getElementById("biSocialNew").hidden=true;return;
+  }
+  if(biSocialPending?.signature===snapshot.signature)return;
+  const old=new Set(biSocialMerge([biSocialActive.community,biSocialActive.tips,biSocialActive.results]).map(r=>r.id));
   const count=rows.filter(r=>!old.has(r.id)).length;
-  if(window.scrollY<180&&!document.body.classList.contains("bi-dashboard-open")&&!biSocialList().contains(document.activeElement)){biSocialApply(rows)}
-  else{biSocialPending=rows;const button=document.getElementById("biSocialNew");button.hidden=false;button.textContent=count?"↑ "+count+" neue Beiträge":"↑ Feed aktualisieren"}
+  if(window.scrollY<180&&!document.body.classList.contains("bi-dashboard-open")&&!biSocialList().contains(document.activeElement)){biSocialApply(snapshot)}
+  else{biSocialPending=snapshot;const button=document.getElementById("biSocialNew");button.hidden=false;button.textContent=count?"↑ "+count+" neue Beiträge":"↑ Feed aktualisieren"}
  }finally{biSocialBusy=false}
 }
-function biSocialApply(rows){
- biSocialRows=rows;biSocialPending=null;biSocialLoaded=true;
+function biSocialApply(snapshot){
+ biSocialActive=snapshot;biSocialRows=biSocialSnapshotRows(snapshot);biSocialPending=null;biSocialLoaded=true;
  document.getElementById("biSocialNew").hidden=true;
  biSocialShown=0;biSocialList().replaceChildren();
- window.__biDashboardFeedPosts=new Map(rows.filter(r=>r.post).map(r=>[r.post.id,r.post]));
+ window.__biDashboardFeedPosts=new Map(biSocialRows.filter(r=>r.post).map(r=>[r.post.id,r.post]));
+ biSocialAppend();
+}
+async function biSocialLoadOlder(){
+ if(biSocialPageBusy||!biSocialActive?.next)return;
+ const snapshot=biSocialActive,cursor=snapshot.next,button=document.getElementById("biSocialMore");
+ biSocialPageBusy=true;button.hidden=false;button.disabled=true;button.textContent="Beiträge werden geladen …";
+ try{
+  const params=new URLSearchParams({action:"feed",scope:"social",before:cursor.before,before_id:cursor.before_id});
+  const page=biSocialCommunityPage(await biSocialRead(DASHBOARD_COMMUNITY_API+"?"+params.toString()));
+  if(page.next&&page.next.before===cursor.before&&page.next.before_id===cursor.before_id)throw Error("REPEATED_FEED_CURSOR");
+  if(biSocialActive!==snapshot)return;
+  const next={...snapshot,community:biSocialMerge([snapshot.community,page.rows]),next:page.next};
+  const rows=biSocialSnapshotRows(next);
+  if(biSocialRows.slice(0,biSocialShown).some((r,i)=>rows[i]?.id!==r.id))throw Error("FEED_PREFIX_CHANGED");
+  biSocialActive=next;biSocialRows=rows;
+  for(const row of rows)if(row.post)window.__biDashboardFeedPosts.set(row.post.id,row.post);
+ }catch(error){
+  if(biSocialActive===snapshot){button.textContent="Weitere Beiträge – erneut versuchen";document.getElementById("biSocialStatus").textContent="Ältere Beiträge konnten gerade nicht geladen werden.";}
+  return;
+ }finally{biSocialPageBusy=false;button.disabled=false}
+ button.textContent="Weitere Beiträge";
  biSocialAppend();
 }
 function biSocialAppend(){
- if(!biSocialLoaded||biSocialShown>=biSocialRows.length){document.getElementById("biSocialMore").hidden=true;return}
+ const button=document.getElementById("biSocialMore");
+ if(!biSocialLoaded){button.hidden=true;return}
+ if(biSocialShown>=biSocialRows.length){button.hidden=!biSocialActive?.next;if(!button.hidden)biSocialLoadOlder();return}
  const batch=biSocialRows.slice(biSocialShown,biSocialShown+12);
  const list=biSocialList();
  list.insertAdjacentHTML("beforeend",batch.map(r=>r.kind==="official"?dashboardOfficialTileHtml(r.post):r.kind==="community"?dashboardFeedPostHtml(r.post):biSocialTipHtml(r)).join(""));
@@ -2063,7 +2111,8 @@ function biSocialAppend(){
   node.dataset.previewRequested="true";node.innerHTML=dashboardFeedLinkHtml(node.getAttribute("data-url")||"",null);
  }
  dashboardOfficialLoadSelections(batch.filter(r=>r.kind==="official").map(r=>r.post));
- document.getElementById("biSocialMore").hidden=biSocialShown>=biSocialRows.length;
+ button.hidden=biSocialShown>=biSocialRows.length&&!biSocialActive?.next;
+ button.textContent="Weitere Beiträge";
 }
 
 // Unit-Salden bei Rueckkehr in den Tab und auch bei laenger offenem Dashboard live abgleichen.
