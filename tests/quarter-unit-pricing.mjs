@@ -30,7 +30,8 @@ const mock={
 };
 const context={sessionStorage:{getItem:()=>JSON.stringify({adminId:'ADM-003'})},document:{querySelectorAll:sel=>sel==='input,select'?[mock]:[],getElementById:()=>null,createElement:()=>({style:{}}),addEventListener:(k,fn)=>callbacks[k]=fn,readyState:'complete',documentElement:{}},MutationObserver:class{observe(){}},Option:class{constructor(text,value){this.text=text;this.value=value;}},requestAnimationFrame:fn=>fn()};
 vm.runInNewContext(frank,context);
-assert.deepEqual(Array.from(mock.options,o=>o.value),['0.25','0.5','0.75','1']);
-assert.equal(mock.value,'1');mock.value='0.5';callbacks.change({target:mock});assert.equal(mock.value,'0.5');
-mock.value='1.25';callbacks.change({target:mock});assert.equal(mock.value,'1');
-console.log('Frank: maximum 1 Unit, selected valid fraction retained, invalid value reset');
+// Frank/VOLLTREFFER's temporary one-unit restriction was retired on 2026-12-11.
+assert.deepEqual(Array.from(mock.options,o=>o.value),expected.map(String));
+assert.equal(mock.value,'3');
+assert.equal(callbacks.change,undefined);
+console.log('Frank: retired restriction stays inert; standard 25 unit options and default preserved');
