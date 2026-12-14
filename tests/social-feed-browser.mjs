@@ -7,7 +7,7 @@ posts.push({id:"private",distribution_scope:"PROFILE",published_at:ts(45),body:"
 const tip={tipp_id:"BI-TESTFIXTURE-001",veroeffentlicht_am:ts(42),spiel:"Team A – Team B",sportart:"Fußball",liga:"Test-Liga",tippgeber:"Test-Tippgeber",preis_units:"3",expired:false,markt:"PRIVATE_MARKET",tipp:"PRIVATE_SELECTION",analyse:"PRIVATE_ANALYSIS",quote:99};
 tip.tipp_id="BI-SMOKE-001";
 const result={...tip,tipp_id:"BI-SMOKE-002",bestaetigt_am:ts(41),ergebnis_status:"HALB GEWONNEN"};
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,channel:"chrome"});
 try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
@@ -34,7 +34,8 @@ try{
  assert.match(await page.locator("#dashboardFeedList > article").nth(1).innerText(),/Halb gewonnen/);
  assert.equal(await page.locator("#dashboardFeedList").innerText().then(s=>/PRIVATE_/.test(s)),false);
  assert.equal(await page.locator("#dashboardFeedList").innerText().then(s=>s.includes("PRIVATE CONTENT")),false);
- assert.equal(await page.locator(".bi-social-tip img").first().evaluate(e=>e.complete&&e.naturalWidth>0),true);
+ await page.locator(".bi-social-tip img").first().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const e=document.querySelector(".bi-social-tip img");return e?.complete&&e.naturalWidth>0});
  await page.locator("#biSocialLogin").click();
  assert.equal(await page.locator("#biLoginDialog").isVisible(),true);
  await page.locator("#biLoginClose").click();
