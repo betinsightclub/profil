@@ -12,7 +12,8 @@ try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
  const page=await context.newPage();
- const pageErrors=[];page.on("pageerror",err=>pageErrors.push(err.message));
+ await page.addLocatorHandler(page.locator("#biTipPopupOverlay"),async()=>{await page.locator("#biTipPopupOverlay .bi-tip-popup-later").click();});
+ const pageErrors=[];page.on("pageerror",err=>pageErrors.push(err.message));page.setDefaultTimeout(12000);
  await page.route("https://**/*",async route=>{
   const url=new URL(route.request().url());
   const action=url.searchParams.get("action");
