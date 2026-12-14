@@ -20,3 +20,16 @@ jobs:
       - run: |
           python3 -m http.server 8765 >/tmp/social-feed-http.log 2>&1 &
           node tests/social-feed-browser.mjs
+      - name: Verify deployed public feed APIs
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const root='https://lszlaglwlixejzytrurg.supabase.co/functions/v1/';
+          async function get(path){const r=await fetch(root+path,{headers:{origin:'https://app.betinsight.club'},signal:AbortSignal.timeout(25000)});assert.equal(r.status,200,path);return r.json();}
+          const first=await get('community-api?action=feed&scope=social');
+          assert.equal(first.ok,true);assert.ok(Array.isArray(first.posts));assert.ok(first.posts.every(p=>p.distribution_scope==='GLOBAL'));
+          if(first.next_cursor){const q=new URLSearchParams({action:'feed',scope:'social',before:first.next_cursor.before,before_id:first.next_cursor.before_id});const next=await get('community-api?'+q);assert.equal(next.ok,true);const ids=new Set(first.posts.map(p=>p.id));assert.ok(next.posts.every(p=>!ids.has(p.id)&&p.distribution_scope==='GLOBAL'));}
+          const tips=await get('betinsight-tips-api?action=list');assert.ok(Array.isArray(tips)&&tips.length>0);assert.ok(tips.some(t=>Date.parse(t.veroeffentlicht_am)>0));assert.ok(tips.every(t=>!Object.hasOwn(t,'tipp')&&!Object.hasOwn(t,'analyse')));
+          const results=await get('betinsight-tip-performance');assert.equal(results.ok,true);assert.ok(Array.isArray(results.results));
+          console.log('Live public API checks passed',first.posts.length,tips.length,results.results.length);
+          JS
