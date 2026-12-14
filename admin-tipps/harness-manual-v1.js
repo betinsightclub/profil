@@ -25,7 +25,7 @@ const set=(id,v,event='input')=>{const e=$(id);if(e){e.value=String(v);e.dispatc
 function nowBerlin(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const o=Object.fromEntries(p.map(x=>[x.type,x.value]));return o.year+'-'+o.month+'-'+o.day+'T'+o.hour+':'+o.minute}
 function spec(){const m=$('biRaceMarket').value;return normalize({race_country_code:'IT',track:$('biRaceTrack').value,race:$('biRaceNumber').value,date:$('biRaceDate').value,time:$('biRaceTime').value,market:m,horses:['1','2','3'].slice(0,markets[m]?.size||0).map(n=>$('biRaceHorse'+n).value)},nowBerlin())}
 function status(de,en){$('biRaceStatus').textContent=tr(de,en)}
-function clear(){applied=null;root.__biClearManualEvent?.();for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');set('markt','','change')}
+function clear(){applied=null;root.__biClearManualEvent?.();for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');set('markt','','change');set('customMarketName','');set('customSelectionName','')}
 function invalidate(){if(!active)return;clear();status('Geändert – erneut übernehmen.','Changed – apply again.')}
 function render(){const count=markets[$('biRaceMarket').value]?.size||1;for(let i=2;i<=3;i++)$('biRaceHorseWrap'+i).hidden=i>count;for(const e of panel.querySelectorAll('[data-de]'))e.textContent=tr(e.dataset.de,e.dataset.en)}
 function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='function'){clear();status('Bitte gültige Renndaten und unterschiedliche Pferdenummern eingeben.','Enter valid race data and distinct horse numbers.');return}
