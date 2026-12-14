@@ -1155,6 +1155,7 @@ body.bi-social-v2.bi-dashboard-open #headerUnitsBox .clash-mini-row{display:flex
 body.bi-social-v2:not(.bi-member) [data-bi-member],body.bi-social-v2.bi-member [data-bi-guest]{display:none!important}
 body.bi-social-v2:not(.bi-dashboard-open) #profileBox,body.bi-social-v2:not(.bi-dashboard-open) #referralSection{display:none!important}
 body.bi-social-v2.bi-dashboard-open #dashboardCommunityFeed{display:none!important}
+body.bi-social-v2:not(.bi-dashboard-open) #bi-assist-switch-card{display:none!important}
 body.bi-social-v2 #dashboardOfficialSection{display:none!important}
 body.bi-social-v2 #dashboardFeedList{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;max-height:none!important;overflow:visible!important;padding:12px}
 body.bi-social-v2 #dashboardFeedList>article{width:100%;min-width:0;max-width:none;margin:0;overflow:visible;border:1px solid #254658;border-radius:14px}
@@ -1917,63 +1918,7 @@ function dashboardSetupLazyPreviews(){
     }
   });
 }
-async function loadDashboardCommunityFeed(){
-  const box=document.getElementById("dashboardCommunityFeed");
-  const officialSection=document.getElementById("dashboardOfficialSection");
-  const officialList=document.getElementById("dashboardOfficialList");
-  const list=document.getElementById("dashboardFeedList");
-  const allFeeds=document.getElementById("dashboardAllFeeds");
-  const myProfile=document.getElementById("dashboardMyTrainerProfile");
-  if(!box||!list)return;
-  box.classList.add("show");
-  dashboardSetupLazyPreviews();
-  const feedStartedAt=performance.now();
-  try{
-    const response=await fetch(DASHBOARD_COMMUNITY_API+"?action=feed&scope=dashboard",{method:"GET",cache:"no-store",credentials:"omit"});
-    const data=await response.json();
-    if(!response.ok||data.ok!==true||!Array.isArray(data.posts))throw new Error("feed");
-    const all=data.posts.filter(p=>p.distribution_scope==="GLOBAL");
-    const newest=(a,b)=>dashboardPostTimestamp(b)-dashboardPostTimestamp(a);
-    const now=Date.now();
-    // Show only news from the last 7 days; never keep old announcements at the top.
-    const official=all.filter(p=>p.is_official===true&&dashboardPostTimestamp(p)>=now-7*86400000)
-      .sort(newest).slice(0,3);
-    if(officialSection&&officialList){
-      officialSection.hidden=official.length===0;
-      dashboardOfficialBindActions();
-      officialList.innerHTML=official.map(dashboardOfficialTileHtml).join("");
-      dashboardOfficialLoadSelections(official);
-    }
-    const memberPosts=all.filter(p=>p.is_official!==true).sort(newest);
-    // Paid placement is limited to two member cards for only 48h after publication.
-    const promoted=memberPosts.filter(p=>p.unit_charge_status==="PAID"
-        &&dashboardPostTimestamp(p)>=now-48*3600000
-        &&dashboardPostTimestamp(p)<=now+5*60000).slice(0,2);
-    const reserved=new Set(promoted.map(p=>p.id));
-    const posts=[...promoted,...memberPosts.filter(p=>!reserved.has(p.id))].slice(0,6);
-    window.__biDashboardFeedPosts=new Map([...official,...posts].map(p=>[p.id,p]));
-    if(!posts.length){
-      list.innerHTML='<div class="dashboard-feed-empty">Zurzeit sind keine Community-Beiträge vorhanden.</div>';
-    }else{
-      list.innerHTML=posts.map(dashboardFeedPostHtml).join("");
-      // Render a working link immediately; fetch third-party preview
-      // metadata only if the reader expands the relevant post.
-      list.querySelectorAll(".dashboard-feed-link-slot").forEach(el=>{
-        const url=el.getAttribute("data-url")||"";
-        el.innerHTML=dashboardFeedLinkHtml(url,null);
-      });
-    }
-    const token=getConfirmedDashboardToken()||getActiveToken()||"";
-    if(myProfile)myProfile.href="trainer/"+(token?"?token="+encodeURIComponent(token):"");
-    if(allFeeds)allFeeds.href="trainer-feed/";
-    console.info("[BetInsight Performance] Dashboard-Feed bereit in "+Math.round(performance.now()-feedStartedAt)+" ms; "+data.posts.length+" Beiträge vom Server.");
-  }catch(error){
-    console.error("Community-Feed konnte nicht geladen werden:",error);
-    if(officialSection)officialSection.hidden=true;
-    list.innerHTML='<div class="dashboard-feed-empty">Die Beiträge konnten gerade nicht geladen werden. <a href="trainer-feed/" style="color:#65bfff">Feed direkt öffnen</a></div>';
-  }
-}
-
+async function loadDashboardCommunityFeed(){return biSocialRefresh()}
 
 /* Social feed v2. Read-only public sources; no write or charging endpoints. */
 let biSocialRows=[],biSocialShown=0,biSocialPending=null,biSocialBusy=false,biSocialLoaded=false;
@@ -2014,7 +1959,7 @@ function biSocialInit(){
  if("IntersectionObserver" in window)new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&!document.body.classList.contains("bi-dashboard-open"))biSocialAppend()},{rootMargin:"250px"}).observe(document.getElementById("biSocialSentinel"));
  dashboardOfficialBindActions();
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")biSocialRefresh()});
- setInterval(()=>{if(document.visibilityState==="visible")biSocialRefresh()},30000);
+ setInterval(()=>{if(document.visibilityState==="visible")biSocialRefresh()},60000);
 }
 function biSocialTime(value){
  if(!value)return 0;
@@ -2039,16 +1984,16 @@ function biSocialResultLabel(v){
 }
 function biSocialTipEntry(r,kind){
  const id=String(r.tipp_id||"").trim();
- if(!id)return null;
+ if(!id||/^P15-|DEMO|TEST/i.test(id))return null;
  const src=String(r.tipp_quelle||r.quelle||"").toUpperCase();
  if(r.schulungstipp===true||/SCHULUNG|TESTPHASE|SPEZIAL|WOCHEN/.test(src)||/^BI-(?:SP|WS)-/i.test(id))return null;
- const ts=biSocialTime(kind==="result"?(r.bewertet_am||r.ergebnis_am||r.bestaetigt_am||r.datum):r.bestaetigt_am);
+ const ts=biSocialTime(kind==="result"?(r.bestaetigt_am):r.veroeffentlicht_am);
  if(!ts||ts>Date.now()+60000)return null;
  const status=kind==="result"?biSocialResultLabel(r.ergebnis_status):"";
  if(kind==="result"&&!status)return null;
  // Only the fields already presented by the existing public Tipp-Center preview.
  const fixture=String(r.spiel||"");
- return {id:kind+":"+id,ts,kind,author:String(r.tippgeber||r.ersteller||"BetInsight"),sport:String(r.sportart||""),fixture:fixture.includes("█")?"":fixture,league:String(r.liga||""),date:String(r.spiel_datum||""),kickoff:String(r.anpfiff||""),price:String(r.preis_units??""),status};
+ return {id:kind+":"+id,ts,kind,author:String(r.tippgeber||r.ersteller||"BetInsight"),sport:String(r.sportart||""),fixture:fixture.includes("█")?"":fixture,league:String(r.liga||""),date:String(r.spiel_datum||""),kickoff:String(r.anpfiff||""),price:String(r.preis_units??""),expired:r.expired===true,status};
 }
 function biSocialTipHtml(row){
  const e=dashboardFeedEsc;
@@ -2057,8 +2002,8 @@ function biSocialTipHtml(row){
  return '<article class="bi-social-tip"><div class="dashboard-feed-author-copy"><strong>'+e(row.author)+'</strong><small>'+e(row.sport)+' · '+e(dashboardFeedDate(new Date(row.ts).toISOString()))+'</small></div><h3>'+e(heading)+'</h3>'+
  (row.fixture?'<p><strong>'+e(row.fixture)+'</strong></p>':'')+
  (row.league?'<p>'+e(row.league)+'</p>':'')+
- (row.kind==="tip"?'<div class="bi-social-tip-visual" aria-label="Sportart-Symbolbild">'+img+'</div><p>Eine neue Analyse ist verfügbar. Details bleiben bis zur Freischaltung geschützt.</p>':'')+
- '<div class="bi-social-tip-footer"><span>'+e(row.kind==="tip"?[row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "):row.status)+'</span><a class="bi-social-button" href="tipps/">'+(row.kind==="tip"?"Analyse ansehen":"Statistik ansehen")+'</a></div></article>';
+ (row.kind==="tip"?'<div class="bi-social-tip-visual" aria-label="Sportart-Symbolbild">'+img+'</div><p>'+(row.expired?"Die Veranstaltung ist bereits gestartet.":"Eine Analyse wurde veröffentlicht. Details bleiben bis zur Freischaltung geschützt.")+'</p>':'')+
+ '<div class="bi-social-tip-footer"><span>'+e(row.kind==="tip"?[row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "):row.status)+'</span><a class="bi-social-button" href="tipps/">'+(row.kind==="tip"?(row.expired?"Zum Tipp-Center":"Analyse ansehen"):"Statistik ansehen")+'</a></div></article>';
 }
 async function biSocialRead(url){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
