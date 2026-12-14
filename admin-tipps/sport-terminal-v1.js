@@ -697,11 +697,12 @@ function clearTennis(){
   try{if(typeof window.__biClearManualEvent==='function')window.__biClearManualEvent()}catch(e){}
 }
 function setMode(mode){
-  const next=mode==='Basketball'&&window.BetInsightBasketball?'Basketball':mode==='Tennis'?'Tennis':mode==='FussballFrauen'?'FussballFrauen':'Fussball';
+  const next=mode==='Trabrennen'&&window.BetInsightHarness?'Trabrennen':mode==='Basketball'&&window.BetInsightBasketball?'Basketball':mode==='Tennis'?'Tennis':mode==='FussballFrauen'?'FussballFrauen':'Fussball';
   const wasWomen=sportMode==='FussballFrauen';
   const willWomen=next==='FussballFrauen';
   if(wasWomen!==willWomen){window.__biFootballGender=willWomen?'women':'men';document.documentElement.dataset.biFootballGender=window.__biFootballGender;resetFootballGenderSelection();}
-  if(sportMode==='Basketball'&&next==='Basketball')return;
+  if((sportMode==='Basketball'&&next==='Basketball')||(sportMode==='Trabrennen'&&next==='Trabrennen'))return;
+  if(sportMode==='Trabrennen')window.BetInsightHarness.leave();
   if(sportMode==='Basketball')window.BetInsightBasketball.leave();
   sportMode=next;
   $('biTennisPanel').hidden=sportMode!=='Tennis';
@@ -711,6 +712,12 @@ function setMode(mode){
     btn.style.borderColor=active?'rgba(0,218,255,.95)':'rgba(255,255,255,.18)';
     btn.style.background=active?'rgba(0,168,245,.22)':'rgba(255,255,255,.05)';
   });
+  if(sportMode==='Trabrennen'){
+    clearTennis();const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
+    setFootballControlsDisabled(true);showFootballSection(false);
+    $('biSportNote').textContent='Trabrennen Italien / Harness racing Italy · manuell / manual';
+    window.BetInsightHarness.enter();return;
+  }
   if(sportMode==='Basketball'){
     clearTennis();
     const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
@@ -745,6 +752,7 @@ function mount(){
       '<button type="button" data-bi-sport-btn="FussballFrauen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Frauen</button>'+
       '<button type="button" data-bi-sport-btn="Tennis" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🎾 Tennis</button>'+
       (window.BetInsightBasketball?'<button type="button" data-bi-sport-btn="Basketball" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏀 Basketball</button>':'')+
+      (window.BetInsightHarness?'<button type="button" data-bi-sport-btn="Trabrennen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏇 Trabrennen Italien</button>':'')+
     '</div>'+
     '<div id="biSportNote" style="margin-top:9px;color:#b9d8e8;font-size:13px">⚽ Herrenfußball: bisheriger Ablauf bleibt unverändert.</div>'+
     '<div id="biTennisPanel" hidden style="margin-top:15px;padding-top:15px;border-top:1px solid rgba(255,255,255,.12)">'+
@@ -762,12 +770,13 @@ function mount(){
         '<input id="biTennisDate" type="date" style="padding:12px;border-radius:10px;background:#061d2a;color:#fff;border:1px solid rgba(255,186,73,.35)">'+
         '<input id="biTennisTime" type="time" style="padding:12px;border-radius:10px;background:#061d2a;color:#fff;border:1px solid rgba(255,186,73,.35)">'+
       '</div><button id="biTennisApplyManual" type="button" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#a66b13;color:#fff;font-weight:900;cursor:pointer">✓ Manuelles Match übernehmen</button></div>'+
-    '</div><div id="biBasketballPanel" hidden></div>';
+    '</div><div id="biBasketballPanel" hidden></div><div id="biHarnessPanel" hidden></div>';
   anchor.insertAdjacentElement('beforebegin',wrap);
   const genderStyle=document.createElement('style');genderStyle.textContent='html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #biManualGameWrap,html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #lookupBtn{display:none!important}';document.head.appendChild(genderStyle);
   syncFootballGender();
   new MutationObserver(syncFootballGender).observe(document.body,{childList:true,subtree:true});
   if(window.BetInsightBasketball)window.BetInsightBasketball.mount($('biBasketballPanel'));
+  if(window.BetInsightHarness)window.BetInsightHarness.mount($('biHarnessPanel'));
   wrap.querySelectorAll('[data-bi-sport-btn]').forEach(btn=>btn.addEventListener('click',()=>setMode(btn.dataset.biSportBtn)));
   $('biTennisTournamentSelect').addEventListener('change',loadEvents);
   $('biTennisEventSelect').addEventListener('change',chooseEvent);
