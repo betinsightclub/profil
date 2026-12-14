@@ -2909,7 +2909,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultDay">Genauer Spieltag</label><input id="masterResultDay" type="date"></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultTipster">Tippgeber</label><select id="masterResultTipster"><option value="">Alle Tippgeber</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultSource">Quelle</label><select id="masterResultSource"><option value="">Alle Quellen</option></select></div>
-            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultStatus">Ergebnis / Bewertung</label><select id="masterResultStatus"><option value="">Alle</option><option value="PENDING" selected>Noch nicht bewertet</option><option value="OFFEN">Offen</option><option value="GEWONNEN">Gewonnen</option><option value="VERLOREN">Verloren</option><option value="VOID">Void</option><option value="ABGESAGT">Abgesagt</option><option value="CONFIRMED">Bestätigt</option></select></div>
+            <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultStatus">Ergebnis / Bewertung</label><select id="masterResultStatus"><option value="">Alle</option><option value="PENDING" selected>Noch nicht bewertet</option><option value="OFFEN">Offen</option><option value="GEWONNEN">Gewonnen</option><option value="VERLOREN">Verloren</option><option value="HALB_GEWONNEN">Halb gewonnen</option><option value="HALB_VERLOREN">Halb verloren</option><option value="VOID">Void</option><option value="ABGESAGT">Abgesagt</option><option value="CONFIRMED">Bestätigt</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultProof">Nachweis</label><select id="masterResultProof"><option value="">Alle</option><option value="MISSING">Nachweis fehlt</option><option value="PRESENT">Nachweis vorhanden</option></select></div>
             <div class="field" style="flex:1 1 160px;min-width:0"><label for="masterResultSort">Sortierung</label><select id="masterResultSort"><option value="NEWEST">Neueste zuerst</option><option value="OLDEST">Älteste zuerst</option><option value="PENDING">Unbewertete zuerst</option></select></div>
             <div class="field" style="flex:2 1 200px;min-width:0"><label for="masterResultSearch">Suche</label><input id="masterResultSearch" type="search" placeholder="Spiel, Tipp oder Tipp-ID" autocomplete="off"></div>
@@ -3539,6 +3539,8 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
 
     function canonicalTipResultStatus(value) {
       const status = normalizeText(value).toUpperCase();
+      if (["HALB_GEWONNEN", "HALF_WON", "HALF_WIN"].includes(status)) return "HALB_GEWONNEN";
+      if (["HALB_VERLOREN", "HALF_LOST", "HALF_LOSS"].includes(status)) return "HALB_VERLOREN";
       if (["GEWONNEN", "WON", "WIN", "GREEN"].includes(status)) return "GEWONNEN";
       if (["VERLOREN", "LOST", "LOSS", "RED"].includes(status)) return "VERLOREN";
       if (["ABGESAGT", "CANCELLED", "CANCELED", "ABGEBROCHEN"].includes(status)) return "ABGESAGT";
@@ -3684,8 +3686,8 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const real = (Array.isArray(items) ? items : []).filter(function (item) {
         return item && !item.display_only;
       });
-      const won = real.filter(function (item) { return item.result_status === "GEWONNEN"; }).length;
-      const lost = real.filter(function (item) { return item.result_status === "VERLOREN"; }).length;
+      const won = real.filter(item => item.result_status === "GEWONNEN").length + 0.5 * real.filter(item => item.result_status === "HALB_GEWONNEN").length;
+      const lost = real.filter(item => item.result_status === "VERLOREN").length + 0.5 * real.filter(item => item.result_status === "HALB_VERLOREN").length;
       const decided = won + lost;
       const rate = decided > 0 ? (won / decided * 100) : null;
       const tips = deliveredFallback === undefined || deliveredFallback === null
@@ -3748,12 +3750,16 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
       const lost = items.filter(function (x) { return x.result_status === "VERLOREN"; }).length;
       const voided = items.filter(function (x) { return x.result_status === "VOID"; }).length;
       const cancelled = items.filter(function (x) { return x.result_status === "ABGESAGT"; }).length;
-      const open = Math.max(0, Math.max(Math.floor(num(deliveredCount)), items.length) - won - lost - voided - cancelled);
-      const decided = won + lost;
-      const rate = decided > 0 ? (won / decided * 100) : null;
+      const halfWon = items.filter(x => x.result_status === "HALB_GEWONNEN").length;
+      const halfLost = items.filter(x => x.result_status === "HALB_VERLOREN").length;
+      const open = Math.max(0, Math.max(Math.floor(num(deliveredCount)), items.length) - won - lost - voided - cancelled - halfWon - halfLost);
+      const decided = won + lost + (halfWon + halfLost) / 2;
+      const rate = decided > 0 ? ((won + halfWon / 2) / decided * 100) : null;
       return '<div class="result-led-summary">' +
         '<span class="won-text">Gewonnen: <strong>' + won + '</strong></span>' +
         '<span class="lost-text">Verloren: <strong>' + lost + '</strong></span>' +
+        '<span class="won-text">Halb gewonnen: <strong>' + halfWon + '</strong></span>' +
+        '<span class="lost-text">Halb verloren: <strong>' + halfLost + '</strong></span>' +
         '<span class="void-text">Void: <strong>' + voided + '</strong></span>' +
         '<span class="cancelled-text">Abgesagt: <strong>' + cancelled + '</strong></span>' +
         '<span>Offen: <strong>' + open + '</strong></span>' +
@@ -3794,7 +3800,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
         const delivered = Boolean(actualItem) || tip <= completed;
         const result = actualItem ? canonicalTipResultStatus(actualItem.result_status) : "OFFEN";
         const resultOn = delivered && result !== "OFFEN";
-        const resultClass = result === "GEWONNEN" ? "result-won" : result === "VERLOREN" ? "result-lost" : result === "VOID" ? "result-void" : result === "ABGESAGT" ? "result-cancelled" : "result-open";
+        const resultClass = result === "HALB_GEWONNEN" || result === "GEWONNEN" ? "result-won" : result === "HALB_VERLOREN" || result === "VERLOREN" ? "result-lost" : result === "VOID" ? "result-void" : result === "ABGESAGT" ? "result-cancelled" : "result-open";
         const pairClass = (tip === max ? 'led-pair bonus-target' : 'led-pair') + (previewItem && !actualItem ? ' preview-label' : '');
         const tipId = actualItem ? actualItem.tip_id : '';
         const label = labelItem ? (labelItem.tip_label || labelItem.tip_id) : ('Tipp ' + tip);
@@ -5000,7 +5006,7 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
 
     function resultStatusLabel(status) {
       const s = canonicalTipResultStatus(status);
-      return s === "GEWONNEN" ? "Gewonnen" : s === "VERLOREN" ? "Verloren" : s === "VOID" ? "Void" : s === "ABGESAGT" ? "Abgesagt" : "Offen";
+      return s === "HALB_GEWONNEN" ? "Halb gewonnen" : s === "HALB_VERLOREN" ? "Halb verloren" : s === "GEWONNEN" ? "Gewonnen" : s === "VERLOREN" ? "Verloren" : s === "VOID" ? "Void" : s === "ABGESAGT" ? "Abgesagt" : "Offen";
     }
 
     function masterResultTipsterKey(item) {
@@ -5355,7 +5361,9 @@ Hinweis: Master-Steuerung mit 40/60-Chargenmodell, 10/10/10-Tippgebermodell, pro
             ${proposalHtml}
             <div class="result-action-row" style="margin-top:7px">
               ${statusButton("GEWONNEN", "🟢 Gewonnen", "button-green")}
+              ${statusButton("HALB_GEWONNEN", "◐ Halb gewonnen", "button-green")}
               ${statusButton("VERLOREN", "🔴 Verloren", "button-red")}
+              ${statusButton("HALB_VERLOREN", "◐ Halb verloren", "button-red")}
               ${statusButton("VOID", "🟡 Void", "button-neutral")}
               ${statusButton("ABGESAGT", "🟠 Abgesagt", "button-neutral")}
               ${statusButton("OFFEN", "⚫ Offen", "button-neutral")}
