@@ -1569,6 +1569,15 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
           : selectedDistributionScope==="GLOBAL"&&globalPricingState
           ? "Global posten · "+unitLabel(globalPricingState.pricing.unit_cost)
           : "Posten";
+        if(embeddedComposer&&globalPricingState){
+          var pt=globalPricingState.pricing||{},mt=globalPricingState.membership||{};
+          if(!isRadarEditor()){
+            var reduced=pt.monthly_limit==null?trainerTranslateText("Basispreis"):(Number(pt.remaining||0)>0?Number(pt.remaining||0)+" "+trainerTranslateText("vergünstigte Posts in diesem Monat verbleibend"):trainerTranslateText("Vergünstigtes Monatskontingent aufgebraucht · danach 0,5 Units"));
+            price.textContent=unitLabel(pt.unit_cost)+" · "+trainerTranslateText(tierLabel(mt.effectiveTier||mt.effective_tier))+" · "+reduced;
+            hint.textContent=trainerTranslateText("Tarif")+": "+trainerTranslateText(tierLabel(mt.effectiveTier||mt.effective_tier))+" · "+unitLabel(pt.unit_cost)+" "+trainerTranslateText("pro Beitrag. Links nur über das separate Link-Feld.");
+            if(submit)submit.textContent=selectedDistributionScope==="GLOBAL"?trainerTranslateText("Global posten")+" · "+unitLabel(pt.unit_cost):trainerTranslateText("Posten");
+          }else if(submit)submit.textContent=trainerTranslateText(selectedDistributionScope==="GLOBAL"?"Radar-Nachricht global veröffentlichen":"Radar-Nachricht veröffentlichen");
+        }
         renderLinkOption();
       }
       async function loadPostPricing(){
@@ -2172,9 +2181,9 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         const firstPaint=performance.now();
         setTimeout(function(){
           if(currentProfile?.club_id!==profile.club_id)return;
-          loadServerFeed(feedMode);
+          if(!embeddedComposer)loadServerFeed(feedMode);
           if(ownerView)loadPostPricing();
-          scheduleCurrentCoachPortrait(profile);
+          if(!embeddedComposer)scheduleCurrentCoachPortrait(profile);
           console.info("[BetInsight Performance] Trainer-Profil: Nebenabfragen gestartet nach "+Math.round(performance.now()-firstPaint)+" ms");
         },0);
       }
@@ -3506,7 +3515,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
           var status=document.getElementById("biEmbedStatus");
           if(isOwner&&serverMode){
             document.documentElement.classList.add("bi-compose-ready");
-            document.getElementById("postText").placeholder=trainerTranslateText("Was bewegt dich heute?");
+            document.getElementById("postText").dataset.trainerSourcePlaceholder="Was bewegt dich heute?";document.getElementById("postText").placeholder=trainerTranslateText("Was bewegt dich heute?");
             if(params.get("photo")==="1")document.getElementById("photoBtn").focus();
             else document.getElementById("postText").focus({preventScroll:true});
           }else{
@@ -3698,7 +3707,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         var count=postField.value.length,maxLen=isRadarEditor()?15000:5000;
         postField.maxLength=maxLen;
         var counter=document.getElementById("postTextCounter");
-        if(counter)counter.textContent=count.toLocaleString("de-DE")+" / "+maxLen.toLocaleString("de-DE")+" Zeichen";
+        if(counter)counter.textContent=count.toLocaleString(embeddedComposer?trainerLocale():"de-DE")+" / "+maxLen.toLocaleString(embeddedComposer?trainerLocale():"de-DE")+" "+(embeddedComposer?trainerTranslateText("Zeichen"):"Zeichen");
         var counterWrap=document.getElementById("postCharCounter");
         if(counterWrap)counterWrap.classList.toggle("at-limit",count>=maxLen);
         var hasText = postField.value.trim().length > 0;
