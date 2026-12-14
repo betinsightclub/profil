@@ -1,0 +1,22 @@
+name: Social Feed browser checks
+on:
+  push:
+    branches: [dev/social-feed-20261214]
+  pull_request:
+    paths: [index.html, tipps/index.html, "assets/social-feed/**", "tests/social-feed-browser.mjs", ".github/workflows/social-feed-browser.yml"]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/tmp/social-feed-http.log 2>&1 &
+          node tests/social-feed-browser.mjs
