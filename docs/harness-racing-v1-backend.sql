@@ -11,7 +11,9 @@ DECLARE
       else null end;$new$;
   anchor text := $anchor$  if upper(source_type)='BETINSIGHT_WOCHEN_SPEZIAL' and units_v<>1 then$anchor$;
   guard text := $guard$  if lower(btrim(sport))='trabrennen' then
-    if historical or live_alarm<>'NEIN' or upper(coalesce(p_payload->>'kombi','NEIN'))<>'NEIN'
+    if coalesce(p_payload->>'race_country_code','')<>'IT'
+       or not exists (select 1 from betinsight_provider_directory.racing_scopes where sport_key='harness-racing' and race_country_code='IT' and integration_enabled)
+       or historical or live_alarm<>'NEIN' or upper(coalesce(p_payload->>'kombi','NEIN'))<>'NEIN'
        or coalesce(p_payload->>'event_source','')<>'MANUAL_HARNESS_RACING'
        or quote_v::text in ('NaN','Infinity','-Infinity') or units_v::text in ('NaN','Infinity','-Infinity')
        or quote_v not between 1.01 and 1000000 or units_v not between 0.25 and 8
