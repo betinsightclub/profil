@@ -1144,7 +1144,11 @@ input{width:100%;min-height:47px;padding:12px 14px;border:2px solid var(--blue);
 body.bi-social-v2 .page{max-width:850px;margin-inline:auto}
 body.bi-social-v2 .dashboard-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 body.bi-social-v2 .dashboard-header .header-main{display:none}
-body.bi-social-v2 .dashboard-header .header-balance{width:100%;text-align:left;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body.bi-social-v2 .dashboard-header .header-balance{order:2;width:100%;text-align:left;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body.bi-social-v2 .dashboard-header .header-balance-label{width:100%}
+body.bi-social-v2 .dashboard-header .logo{margin:0 auto 0 0;max-width:min(160px,40vw)}
+#biSocialProfileTop{font-size:19px;width:40px;padding:6px}
+#biSocialAlerts{font-size:18px;width:40px;padding:6px}
 body.bi-social-v2:not(.bi-member) #headerUnitsBox{display:none!important}
 body.bi-social-v2 #headerUnitsBox .clash-mini-row{display:none}
 body.bi-social-v2.bi-dashboard-open #headerUnitsBox .clash-mini-row{display:flex}
@@ -1168,7 +1172,8 @@ body.bi-social-v2 #dashboardFeedList .dashboard-official-main{padding:15px}
 .bi-social-tip-visual img{width:100%;max-height:240px;object-fit:cover;border-radius:10px}
 .bi-social-tip-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 #biSocialFloat{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));z-index:75;box-shadow:0 4px 20px #0008}
-#biSocialNew{position:sticky;top:10px;z-index:30;margin:8px auto}
+#biSocialNew{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;box-shadow:0 3px 14px #0008}
+body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
 #biSocialNew[hidden],#biSocialMore[hidden],#biSocialFloat[hidden]{display:none!important}
 #biSocialMore{display:block;margin:12px auto}
 #biLoginDialog{width:min(92vw,650px);max-height:90dvh;overflow:auto;color:#e8f6ff;background:#071d2a;border:1px solid #35546a;border-radius:18px;padding:16px}
@@ -1197,6 +1202,7 @@ body.bi-social-v2 #dashboardFeedList .dashboard-official-main{padding:15px}
     <span class="header-balance-label">Gesamte verfügbare Units</span>
     <span id="units">0,00</span><span>Units</span><button class="bi-social-button" type="button" onclick="goBuyUnits()">Units aufladen</button><div class="clash-mini-row"><div class="clash-mini has-topup"><span class="clash-mini-label">⚡ Clash Token</span><strong id="headerClashTokens" class="clash-mini-value clash-token-value">0</strong><a class="clash-topup" href="clash-token-tausch/" aria-label="ClashToken mit Units aufladen">＋ Aufladen</a></div><div class="clash-mini"><span class="clash-mini-label">🏆 Clash Points</span><strong id="headerClashPoints" class="clash-mini-value clash-points-value">0</strong></div></div>
   </div>
+  <a id="biSocialAlerts" class="bi-social-button" href="tipps/" data-bi-member aria-label="Tipp-Meldungen" title="Tipp-Meldungen">🔔</a><a id="biSocialProfileTop" class="bi-social-button" href="trainer/" data-bi-member aria-label="Mein Profil" title="Mein Profil">♙</a>
   <button id="biSocialLogin" class="bi-social-button" type="button" data-bi-guest>Anmelden</button>
   <a id="biSocialRegister" class="bi-social-button bi-social-primary" href="https://betinsight.systeme.io/registrierung?ref=POOL" data-bi-guest>Registrieren</a>
 </header>
@@ -1928,7 +1934,7 @@ const biSocialList=()=>document.getElementById("dashboardFeedList");
 function biSocialAuth(member){
  document.body.classList.toggle("bi-member",member);
  document.getElementById("biSocialFloat").hidden=!member;
- if(!member)document.body.classList.remove("bi-dashboard-open");
+ if(!member){biSocialDashboard(false,false);document.getElementById("biSocialFloat").hidden=true;}
  if(member){
   if(["premium","netzwerk"].includes(getDeepLinkTarget()))biSocialDashboard(true,false);
   const d=document.getElementById("biLoginDialog");
@@ -1994,17 +2000,23 @@ function biSocialTipEntry(r,kind){
  if(kind==="result"&&!status)return null;
  // Only the fields already presented by the existing public Tipp-Center preview.
  const fixture=String(r.spiel||"");
- return {id:kind+":"+id,ts,kind,author:String(r.tippgeber||r.ersteller||"BetInsight"),sport:String(r.sportart||""),fixture:fixture.includes("█")?"":fixture,league:String(r.liga||""),date:String(r.spiel_datum||""),kickoff:String(r.anpfiff||""),price:String(r.preis_units??""),expired:r.expired===true,status};
+ return {id:kind+":"+id,tipId:id,ts,kind,author:String(r.tippgeber||r.ersteller||"BetInsight"),sport:String(r.sportart||""),fixture:fixture.includes("█")?"":fixture,league:String(r.liga||""),date:String(r.spiel_datum||""),kickoff:String(r.anpfiff||""),price:String(r.preis_units??""),expired:r.expired===true,status};
+}
+function biSocialSportPicture(sport){
+ const symbol=biSocialSport(sport);
+ const images={"⚽":"football","🎾":"tennis","🏀":"basketball","🐎":"harness","🏟️":"general"};
+ const src=images[symbol]||"general";
+ return '<img loading="lazy" decoding="async" alt="Sportart – Symbolbild" src="assets/social-feed/'+src+'.svg">';
 }
 function biSocialTipHtml(row){
  const e=dashboardFeedEsc;
- const img=biSocialSport(row.sport)==="⚽"?'<img loading="lazy" alt="Fußball – Symbolbild" src="https://betinsight.club/assets/hero-fussball-dunkel.png">':e(biSocialSport(row.sport));
+ const img=biSocialSportPicture(row.sport);
  const heading=row.kind==="result"?"Ergebnis: "+row.status:"Neue Sportanalyse";
  return '<article class="bi-social-tip"><div class="dashboard-feed-author-copy"><strong>'+e(row.author)+'</strong><small>'+e(row.sport)+' · '+e(dashboardFeedDate(new Date(row.ts).toISOString()))+'</small></div><h3>'+e(heading)+'</h3>'+
  (row.fixture?'<p><strong>'+e(row.fixture)+'</strong></p>':'')+
  (row.league?'<p>'+e(row.league)+'</p>':'')+
  (row.kind==="tip"?'<div class="bi-social-tip-visual" aria-label="Sportart-Symbolbild">'+img+'</div><p>'+(row.expired?"Die Veranstaltung ist bereits gestartet.":"Eine Analyse wurde veröffentlicht. Details bleiben bis zur Freischaltung geschützt.")+'</p>':'')+
- '<div class="bi-social-tip-footer"><span>'+e(row.kind==="tip"?[row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "):row.status)+'</span><a class="bi-social-button" href="tipps/">'+(row.kind==="tip"?(row.expired?"Zum Tipp-Center":"Analyse ansehen"):"Statistik ansehen")+'</a></div></article>';
+ '<div class="bi-social-tip-footer"><span>'+e(row.kind==="tip"?[row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "):row.status)+'</span><a class="bi-social-button" href="tipps/?feed_tip='+encodeURIComponent(row.tipId)+'&amp;feed_result='+(row.kind==="result"?"1":"0")+'">'+(row.kind==="tip"?(row.expired?"Zum Tipp-Center":"Analyse ansehen"):"Statistik ansehen")+'</a></div></article>';
 }
 async function biSocialRead(url){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
