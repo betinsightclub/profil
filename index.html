@@ -1140,9 +1140,52 @@ input{width:100%;min-height:47px;padding:12px 14px;border:2px solid var(--blue);
 }
 
 </style>
+<style id="bi-social-layout-v2">
+body.bi-social-v2 .page{max-width:850px;margin-inline:auto}
+body.bi-social-v2 .dashboard-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+body.bi-social-v2 .dashboard-header .header-main{display:none}
+body.bi-social-v2 .dashboard-header .header-balance{order:2;width:100%;text-align:left;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body.bi-social-v2 .dashboard-header .header-balance-label{width:100%}
+body.bi-social-v2 .dashboard-header .logo{margin:0 auto 0 0;max-width:min(160px,40vw)}
+#biSocialProfileTop{font-size:19px;width:40px;padding:6px}
+#biSocialAlerts{font-size:18px;width:40px;padding:6px}
+body.bi-social-v2:not(.bi-member) #headerUnitsBox{display:none!important}
+body.bi-social-v2 #headerUnitsBox .clash-mini-row{display:none}
+body.bi-social-v2.bi-dashboard-open #headerUnitsBox .clash-mini-row{display:flex}
+#biSocialNav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
+.bi-social-button{border:1px solid #35546a;border-radius:999px;padding:9px 13px;background:#0b2130;color:#e8f6ff;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+.bi-social-button:focus-visible{outline:2px solid #8bdcff;outline-offset:3px}
+.bi-social-primary{background:#176596;border-color:#4389b4}
+body.bi-social-v2:not(.bi-member) [data-bi-member],body.bi-social-v2.bi-member [data-bi-guest]{display:none!important}
+body.bi-social-v2:not(.bi-dashboard-open) #profileBox,body.bi-social-v2:not(.bi-dashboard-open) #referralSection{display:none!important}
+body.bi-social-v2.bi-dashboard-open #dashboardCommunityFeed{display:none!important}
+body.bi-social-v2:not(.bi-dashboard-open) #bi-assist-switch-card{display:none!important}
+body.bi-social-v2 #dashboardOfficialSection{display:none!important}
+body.bi-social-v2 #dashboardFeedList{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;max-height:none!important;overflow:visible!important;padding:12px}
+body.bi-social-v2 #dashboardFeedList>article{width:100%;min-width:0;max-width:none;margin:0;overflow:visible;border:1px solid #254658;border-radius:14px}
+body.bi-social-v2 #dashboardFeedList .dashboard-feed-image{max-height:360px;width:100%;object-fit:contain;background:#071923}
+body.bi-social-v2 #dashboardFeedList .dashboard-official-main{padding:15px}
+.bi-social-tip{padding:15px;background:#0a202e;box-sizing:border-box}
+.bi-social-tip h3{margin:10px 0;font-size:18px}
+.bi-social-tip p{margin:7px 0;line-height:1.5;overflow-wrap:anywhere}
+.bi-social-tip-visual{display:flex;align-items:center;justify-content:center;min-height:130px;border-radius:10px;background:linear-gradient(135deg,#0b3554,#173c39);margin:10px 0;font-size:56px}
+.bi-social-tip-visual img{width:100%;max-height:240px;object-fit:cover;border-radius:10px}
+.bi-social-tip-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+#biSocialFloat{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));z-index:75;box-shadow:0 4px 20px #0008}
+#biSocialNew{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;box-shadow:0 3px 14px #0008}
+body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
+#biSocialNew[hidden],#biSocialMore[hidden],#biSocialFloat[hidden]{display:none!important}
+#biSocialMore{display:block;margin:12px auto}
+#biLoginDialog{width:min(92vw,650px);max-height:90dvh;overflow:auto;color:#e8f6ff;background:#071d2a;border:1px solid #35546a;border-radius:18px;padding:16px}
+#biLoginDialog::backdrop{background:#000b}
+#biLoginDialog #requestBox{width:100%;margin:0}
+#biLoginDialog .request-grid{grid-template-columns:1fr}
+#biLoginClose{float:right}
+@media(max-width:600px){body.bi-social-v2 .page{width:100%;padding-inline:10px}#biSocialNav{gap:6px}.bi-social-button{padding:8px 11px;font-size:12px}body.bi-social-v2 #dashboardFeedList{padding:6px}#biSocialFloat{right:12px}}
+</style>
 </head>
 
-<body>
+<body class="bi-social-v2">
 
 <main class="page">
 
@@ -1157,11 +1200,21 @@ input{width:100%;min-height:47px;padding:12px 14px;border:2px solid var(--blue);
   </div>
   <div id="headerUnitsBox" class="header-balance">
     <span class="header-balance-label">Gesamte verfügbare Units</span>
-    <span id="units">0,00</span><div class="clash-mini-row"><div class="clash-mini has-topup"><span class="clash-mini-label">⚡ Clash Token</span><strong id="headerClashTokens" class="clash-mini-value clash-token-value">0</strong><a class="clash-topup" href="clash-token-tausch/" aria-label="ClashToken mit Units aufladen">＋ Aufladen</a></div><div class="clash-mini"><span class="clash-mini-label">🏆 Clash Points</span><strong id="headerClashPoints" class="clash-mini-value clash-points-value">0</strong></div></div>
+    <span id="units">0,00</span><span>Units</span><button class="bi-social-button" type="button" onclick="goBuyUnits()">Units aufladen</button><div class="clash-mini-row"><div class="clash-mini has-topup"><span class="clash-mini-label">⚡ Clash Token</span><strong id="headerClashTokens" class="clash-mini-value clash-token-value">0</strong><a class="clash-topup" href="clash-token-tausch/" aria-label="ClashToken mit Units aufladen">＋ Aufladen</a></div><div class="clash-mini"><span class="clash-mini-label">🏆 Clash Points</span><strong id="headerClashPoints" class="clash-mini-value clash-points-value">0</strong></div></div>
   </div>
+  <a id="biSocialAlerts" class="bi-social-button" href="tipps/" data-bi-member aria-label="Tipp-Meldungen" title="Tipp-Meldungen">🔔</a><a id="biSocialProfileTop" class="bi-social-button" href="trainer/" data-bi-member aria-label="Mein Profil" title="Mein Profil">♙</a>
+  <button id="biSocialLogin" class="bi-social-button" type="button" data-bi-guest>Anmelden</button>
+  <a id="biSocialRegister" class="bi-social-button bi-social-primary" href="https://betinsight.systeme.io/registrierung?ref=POOL" data-bi-guest>Registrieren</a>
 </header>
-
-<section id="dashboardCommunityFeed" class="dashboard-feed-module" aria-label="Community Feed Vorschau">
+<nav id="biSocialNav" aria-label="Schnellnavigation">
+  <button class="bi-social-button" type="button" id="biSocialDashboard" data-bi-member>▦ Dashboard</button>
+  <a class="bi-social-button" id="biSocialProfile" href="trainer/" data-bi-member>♙ Mein Profil</a>
+  <a class="bi-social-button" href="tipps/">♧ Tippgeber</a>
+  <a class="bi-social-button" href="time-clash/">◷ TimeClash</a>
+  <a class="bi-social-button" href="stadionwelt/">◎ Stadionwelt</a>
+</nav>
+<button id="biSocialFloat" class="bi-social-button bi-social-primary" type="button" data-bi-member hidden>▦ Dashboard</button>
+<section id="dashboardCommunityFeed" class="dashboard-feed-module" aria-label="Aktuelles">
   <section id="dashboardOfficialSection" class="dashboard-feed-section dashboard-official-section" aria-label="Aktuelle offizielle BetInsight-Meldungen" hidden>
     <div class="dashboard-feed-head">
       <div>
@@ -1175,8 +1228,8 @@ input{width:100%;min-height:47px;padding:12px 14px;border:2px solid var(--blue);
   <section class="dashboard-feed-section dashboard-community-section" aria-label="Community-Beiträge">
     <div class="dashboard-feed-head">
       <div>
-        <h2 class="dashboard-feed-title">🌍 Aus unserer Community</h2>
-        <p class="dashboard-feed-subtitle">Sechs aktuelle Beiträge unserer Mitglieder – neueste zuerst.</p>
+        <h2 class="dashboard-feed-title">Aktuelles</h2>
+        <p class="dashboard-feed-subtitle">Neueste zuerst</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
         <a id="dashboardAllFeeds" class="dashboard-feed-open" href="trainer-feed/">Alle Community-Beiträge →</a>
@@ -1184,9 +1237,10 @@ input{width:100%;min-height:47px;padding:12px 14px;border:2px solid var(--blue);
         <a id="dashboardMyStadiumPassport" class="dashboard-feed-open" href="stadionwelt/#passport">🚩 Mein Stadionpass →</a>
       </div>
     </div>
-    <div id="dashboardFeedList" class="dashboard-feed-list" aria-live="polite">
-      <div class="dashboard-feed-empty">Community wird geladen …</div>
+    <button id="biSocialNew" class="bi-social-button bi-social-primary" type="button" hidden>↑ Neue Beiträge</button><div id="dashboardFeedList" class="dashboard-feed-list" aria-live="off">
+      <div class="dashboard-feed-empty">Beiträge werden geladen …</div>
     </div>
+    <button id="biSocialMore" class="bi-social-button" type="button" hidden>Weitere Beiträge</button><div id="biSocialSentinel" aria-hidden="true"></div><p id="biSocialStatus" role="status" class="dashboard-feed-subtitle"></p>
   </section>
 </section>
 
@@ -1283,13 +1337,13 @@ input{width:100%;min-height:47px;padding:12px 14px;border:2px solid var(--blue);
   </section>
 </section>
 
-<section id="requestBox" class="request-box">
+<dialog id="biLoginDialog" aria-label="Bei BetInsight anmelden"><button class="bi-social-button" id="biLoginClose" type="button" aria-label="Schließen">×</button><section id="requestBox" class="request-box">
   <div class="request-header"><h2>Persönliches Profil öffnen</h2><p>Fordere deinen persönlichen Zugangscode per E-Mail an oder gib ihn hier ein.</p></div>
   <div class="request-grid">
     <section class="panel request-panel"><div class="panel-head"><div><h2 class="panel-title panel-title-accent">Zugangscode anfordern</h2><p class="panel-subtitle">Registrierte E-Mail-Adresse eintragen.</p></div></div><div class="panel-body"><input id="requestEmail" type="email" placeholder="Deine E-Mail-Adresse" autocomplete="email"><div class="request-actions"><button id="requestProfileButton" class="btn-blue" type="button" onclick="requestProfileLink()">📩 Zugangscode anfordern</button><a class="btn-link btn-gray" href="https://betinsight.systeme.io/profile/user-settings" target="_blank" rel="noopener noreferrer">🔎 Registrierte E-Mail nachsehen</a></div><div id="requestMessage" class="message"></div></div></section>
     <section class="panel request-panel"><div class="panel-head"><div><h2 class="panel-title panel-title-accent">Zugangscode eingeben</h2><p class="panel-subtitle">Füge den persönlichen Zugangscode aus deiner BetInsight E-Mail ein.</p></div></div><div class="panel-body"><input id="receivedProfileLink" type="text" placeholder="Persönlichen Zugangscode eingeben" autocomplete="off"><button class="btn-green" type="button" onclick="openReceivedProfileLink()">🔓 Mit Zugangscode anmelden</button><div id="receivedLinkMessage" class="message"></div></div></section>
   </div>
-</section>
+</section></dialog>
 
 <div id="membershipInfoOverlay" class="membership-info-overlay" hidden>
   <div id="membershipInfoPanel" class="membership-info-panel membership-info-dialog info-level-0" role="dialog" aria-modal="true" aria-labelledby="membershipInfoTitle">
@@ -1402,6 +1456,7 @@ function preserveSupportedHash(){
 }
 
 function scrollToDeepLinkTarget(id){
+  if(["premium","netzwerk","wallet"].includes(id))biSocialDashboard(true,false);
   const el=document.getElementById(id);
   if(!el)return false;
   requestAnimationFrame(()=>setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),80));
@@ -1544,8 +1599,8 @@ async function connectTelegramLiveAlarm(){
 function renderSupportUnread(count){const badge=document.getElementById("supportUnreadBadge"),button=document.getElementById("supportButton");if(!badge||!button)return;const unread=Math.max(0,Math.floor(Number(count)||0));if(unread>0){badge.hidden=false;badge.textContent=unread>99?"99+":String(unread);badge.setAttribute("aria-label",unread+" ungelesene Support-Antworten");button.title=unread===1?"1 neue Support-Antwort":unread+" neue Support-Antworten"}else{badge.hidden=true;badge.textContent="0";badge.setAttribute("aria-label","0 ungelesene Support-Antworten");button.title="Support & Tickets öffnen"}}
 async function refreshSupportUnread(tokenOverride=""){if(supportUnreadRequestInFlight)return;const override=String(tokenOverride||"").trim(),candidate=isDashboardUuid(override)?override:getConfirmedDashboardToken();if(!isDashboardUuid(candidate)){renderSupportUnread(0);return}supportUnreadRequestInFlight=true;try{const response=await fetch(SUPPORT_READER_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({action:"list",token:candidate}),cache:"no-store",redirect:"follow",credentials:"omit"});const raw=String(await response.text()||"").replace(/^\uFEFF/,"").trim();if(!raw)throw new Error("Leere Support-Antwort");const data=JSON.parse(raw);if(data?.success!==true)throw new Error(data?.message||"Support-Zähler nicht verfügbar");const tickets=[...(Array.isArray(data.tickets)?data.tickets:[]),...(Array.isArray(data.closed_tickets)?data.closed_tickets:[])],unread=tickets.reduce((sum,ticket)=>sum+Math.max(0,Math.floor(Number(ticket?.user_ungelesen)||0)),0);renderSupportUnread(unread)}catch(error){console.warn("Support-Zähler konnte nicht geladen werden:",error);renderSupportUnread(0)}finally{supportUnreadRequestInFlight=false}}
 function buildTokenVariants(token){if(!token)return[];const clean=String(token).trim();if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clean))return[clean];const variants=[clean];if(clean.startsWith("BI-")){const p=clean.substring(3);variants.push(p,"BI"+p)}else if(clean.startsWith("BI")){const p=clean.substring(2);variants.push(p,"BI-"+p)}else variants.push("BI"+clean,"BI-"+clean);return[...new Set(variants)]}
-function showProfileBox(){document.getElementById("profileBox").style.display="block";document.getElementById("requestBox").style.display="none";document.getElementById("headerUnitsBox").style.display="";document.getElementById("referralSection").style.display="block"}
-function showRequestBox(){document.getElementById("profileBox").style.display="none";document.getElementById("requestBox").style.display="block";document.getElementById("headerUnitsBox").style.display="none";document.getElementById("referralSection").style.display="none"}
+function showProfileBox(){document.getElementById("profileBox").style.display="block";document.getElementById("requestBox").style.display="none";document.getElementById("headerUnitsBox").style.display="";document.getElementById("referralSection").style.display="block";if(currentProfileData.email){biSocialAuth(true)}}
+function showRequestBox(){document.getElementById("profileBox").style.display="none";document.getElementById("requestBox").style.display="block";document.getElementById("headerUnitsBox").style.display="none";document.getElementById("referralSection").style.display="none";biSocialAuth(false)}
 function setUnitColor(units){const color=units===0?"red":units<10?"orange":"lime";document.getElementById("units").style.color=color;document.getElementById("accountUnits").style.color=color}
 function renderHeaderReferralAvailable(value){const el=document.getElementById("accountReferralUnits");if(el)el.innerText=formatUnitsTwoDecimals(value)}
 function setDebug(text){document.getElementById("debug").innerText=text}
@@ -1798,7 +1853,7 @@ function dashboardOfficialRenderSelected(card,selected){
   });
 }
 function dashboardOfficialBindActions(){
-  const container=document.getElementById("dashboardOfficialList");
+  const container=document.getElementById("dashboardFeedList");
   if(!container||container.dataset.reactionActionsReady==="true")return;
   container.dataset.reactionActionsReady="true";
   container.addEventListener("click",async event=>{
@@ -1843,7 +1898,7 @@ async function dashboardOfficialLoadSelections(posts){
   try{
     const data=await dashboardOfficialApi("official_reaction_status",{post_ids:posts.map(p=>p.id)});
     posts.forEach(post=>{
-      const card=[...document.querySelectorAll("#dashboardOfficialList [data-official-post-id]")]
+      const card=[...document.querySelectorAll("#dashboardFeedList [data-official-post-id]")]
         .find(el=>el.dataset.officialPostId===post.id);
       if(card&&!card.dataset.reactionInteracted)dashboardOfficialRenderSelected(card,data.reactions?.[post.id]||"");
     });
@@ -1852,7 +1907,7 @@ async function dashboardOfficialLoadSelections(posts){
   }
 }
 function dashboardLazyLinkPreview(card){
-  if(!card||!card.classList.contains("bi-open"))return;
+  if(!card)return;
   card.querySelectorAll(".dashboard-feed-link-slot:not([data-preview-requested])").forEach(el=>{
     el.dataset.previewRequested="true";
     hydrateDashboardFeedLink(el,el.getAttribute("data-url")||"");
@@ -1869,61 +1924,207 @@ function dashboardSetupLazyPreviews(){
     }
   });
 }
-async function loadDashboardCommunityFeed(){
-  const box=document.getElementById("dashboardCommunityFeed");
-  const officialSection=document.getElementById("dashboardOfficialSection");
-  const officialList=document.getElementById("dashboardOfficialList");
-  const list=document.getElementById("dashboardFeedList");
-  const allFeeds=document.getElementById("dashboardAllFeeds");
-  const myProfile=document.getElementById("dashboardMyTrainerProfile");
-  if(!box||!list)return;
-  box.classList.add("show");
-  dashboardSetupLazyPreviews();
-  const feedStartedAt=performance.now();
-  try{
-    const response=await fetch(DASHBOARD_COMMUNITY_API+"?action=feed&scope=dashboard",{method:"GET",cache:"no-store",credentials:"omit"});
-    const data=await response.json();
-    if(!response.ok||data.ok!==true||!Array.isArray(data.posts))throw new Error("feed");
-    const all=data.posts.filter(p=>p.distribution_scope==="GLOBAL");
-    const newest=(a,b)=>dashboardPostTimestamp(b)-dashboardPostTimestamp(a);
-    const now=Date.now();
-    // Show only news from the last 7 days; never keep old announcements at the top.
-    const official=all.filter(p=>p.is_official===true&&dashboardPostTimestamp(p)>=now-7*86400000)
-      .sort(newest).slice(0,3);
-    if(officialSection&&officialList){
-      officialSection.hidden=official.length===0;
-      dashboardOfficialBindActions();
-      officialList.innerHTML=official.map(dashboardOfficialTileHtml).join("");
-      dashboardOfficialLoadSelections(official);
-    }
-    const memberPosts=all.filter(p=>p.is_official!==true).sort(newest);
-    // Paid placement is limited to two member cards for only 48h after publication.
-    const promoted=memberPosts.filter(p=>p.unit_charge_status==="PAID"
-        &&dashboardPostTimestamp(p)>=now-48*3600000
-        &&dashboardPostTimestamp(p)<=now+5*60000).slice(0,2);
-    const reserved=new Set(promoted.map(p=>p.id));
-    const posts=[...promoted,...memberPosts.filter(p=>!reserved.has(p.id))].slice(0,6);
-    window.__biDashboardFeedPosts=new Map([...official,...posts].map(p=>[p.id,p]));
-    if(!posts.length){
-      list.innerHTML='<div class="dashboard-feed-empty">Zurzeit sind keine Community-Beiträge vorhanden.</div>';
-    }else{
-      list.innerHTML=posts.map(dashboardFeedPostHtml).join("");
-      // Render a working link immediately; fetch third-party preview
-      // metadata only if the reader expands the relevant post.
-      list.querySelectorAll(".dashboard-feed-link-slot").forEach(el=>{
-        const url=el.getAttribute("data-url")||"";
-        el.innerHTML=dashboardFeedLinkHtml(url,null);
-      });
-    }
-    const token=getConfirmedDashboardToken()||getActiveToken()||"";
-    if(myProfile)myProfile.href="trainer/"+(token?"?token="+encodeURIComponent(token):"");
-    if(allFeeds)allFeeds.href="trainer-feed/";
-    console.info("[BetInsight Performance] Dashboard-Feed bereit in "+Math.round(performance.now()-feedStartedAt)+" ms; "+data.posts.length+" Beiträge vom Server.");
-  }catch(error){
-    console.error("Community-Feed konnte nicht geladen werden:",error);
-    if(officialSection)officialSection.hidden=true;
-    list.innerHTML='<div class="dashboard-feed-empty">Die Beiträge konnten gerade nicht geladen werden. <a href="trainer-feed/" style="color:#65bfff">Feed direkt öffnen</a></div>';
+async function loadDashboardCommunityFeed(){return biSocialRefresh()}
+
+/* Social feed v2. Read-only public sources; no write or charging endpoints. */
+let biSocialRows=[],biSocialShown=0,biSocialPending=null,biSocialBusy=false,biSocialLoaded=false;
+const biSocialCache=new Map();
+let biSocialActive=null,biSocialPageBusy=false;
+const biSocialList=()=>document.getElementById("dashboardFeedList");
+function biSocialAuth(member){
+ document.body.classList.toggle("bi-member",member);
+ document.getElementById("biSocialFloat").hidden=!member;
+ if(!member){biSocialDashboard(false,false);document.getElementById("biSocialFloat").hidden=true;}
+ if(member){
+  if(["premium","netzwerk"].includes(getDeepLinkTarget()))biSocialDashboard(true,false);
+  const d=document.getElementById("biLoginDialog");
+  if(d.open)d.close();
+  dashboardOfficialLoadSelections(biSocialRows.filter(r=>r.kind==="official").slice(0,biSocialShown).map(r=>r.post));
+ }
+}
+function biSocialDashboard(open,scroll=true){
+ if(open&&!document.body.classList.contains("bi-member")){biSocialOpenLogin();return}
+ document.body.classList.toggle("bi-dashboard-open",open);
+ document.getElementById("biSocialFloat").textContent=open?"⌂ Feed":"▦ Dashboard";
+ document.getElementById("biSocialDashboard").textContent=open?"⌂ Feed":"▦ Dashboard";
+ if(scroll)window.scrollTo({top:0,behavior:"instant"});
+}
+function biSocialOpenLogin(){
+ const d=document.getElementById("biLoginDialog");
+ document.getElementById("requestBox").style.display="block";
+ if(!d.open)d.showModal();
+}
+function biSocialInit(){
+ document.getElementById("dashboardCommunityFeed").classList.add("show");
+ document.getElementById("biSocialLogin").addEventListener("click",biSocialOpenLogin);
+ document.getElementById("biLoginClose").addEventListener("click",()=>document.getElementById("biLoginDialog").close());
+ for(const id of ["biSocialFloat","biSocialDashboard"])document.getElementById(id).addEventListener("click",()=>biSocialDashboard(!document.body.classList.contains("bi-dashboard-open")));
+ const ref=new URLSearchParams(location.search).get("ref");
+ if(ref&&/^[A-Za-z0-9_-]{1,80}$/.test(ref))document.getElementById("biSocialRegister").href="https://betinsight.systeme.io/registrierung?ref="+encodeURIComponent(ref);
+ document.getElementById("biSocialNew").addEventListener("click",()=>{if(biSocialPending){biSocialApply(biSocialPending);window.scrollTo({top:0,behavior:"smooth"})}});
+ document.getElementById("biSocialMore").addEventListener("click",biSocialAppend);
+ if("IntersectionObserver" in window)new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&!document.body.classList.contains("bi-dashboard-open"))biSocialAppend()},{rootMargin:"250px"}).observe(document.getElementById("biSocialSentinel"));
+ dashboardOfficialBindActions();
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")biSocialRefresh()});
+ setInterval(()=>{if(document.visibilityState==="visible")biSocialRefresh()},60000);
+}
+function biSocialTime(value){
+ if(!value)return 0;
+ const t=Date.parse(value);return Number.isFinite(t)?t:0;
+}
+function biSocialSport(sport){
+ const s=String(sport||"").toLowerCase();
+ if(s.includes("tennis"))return "🎾";
+ if(s.includes("basket"))return "🏀";
+ if(s.includes("trab")||s.includes("harness"))return "🐎";
+ if(s.includes("fußball")||s.includes("football")||s.includes("soccer"))return "⚽";
+ return "🏟️";
+}
+function biSocialResultLabel(v){
+ const k=String(v||"").trim().toUpperCase().replace(/[_-]/g," ");
+ if(["GEWONNEN","WIN","WON"].includes(k))return "Gewonnen";
+ if(["VERLOREN","LOSS","LOST"].includes(k))return "Verloren";
+ if(["VOID","PUSH","STORNIERT","REFUND","ABGESAGT","ABGEBROCHEN","CANCELLED"].includes(k))return "Void";
+ if(["HALB GEWONNEN","HALF WON","HALF WIN","HALF WINNER"].includes(k))return "Halb gewonnen";
+ if(["HALB VERLOREN","HALF LOST","HALF LOSS"].includes(k))return "Halb verloren";
+ return "";
+}
+function biSocialTipEntry(r,kind){
+ const id=String(r.tipp_id||"").trim();
+ if(!id||/^P15-|DEMO|TEST/i.test(id))return null;
+ const src=String(r.tipp_quelle||r.quelle||"").toUpperCase();
+ if(r.schulungstipp===true||/SCHULUNG|TESTPHASE|SPEZIAL|WOCHEN/.test(src)||/^BI-(?:SP|WS)-/i.test(id))return null;
+ const ts=biSocialTime(kind==="result"?(r.bestaetigt_am):r.veroeffentlicht_am);
+ if(!ts||ts>Date.now()+60000)return null;
+ const status=kind==="result"?biSocialResultLabel(r.ergebnis_status):"";
+ if(kind==="result"&&!status)return null;
+ // Only the fields already presented by the existing public Tipp-Center preview.
+ const fixture=String(r.spiel||"");
+ return {id:kind+":"+id,tipId:id,ts,kind,author:String(r.tippgeber||r.ersteller||"BetInsight"),sport:String(r.sportart||""),fixture:fixture.includes("█")?"":fixture,league:String(r.liga||""),date:String(r.spiel_datum||""),kickoff:String(r.anpfiff||""),price:String(r.preis_units??""),expired:r.expired===true,status};
+}
+function biSocialSportPicture(sport){
+ const symbol=biSocialSport(sport);
+ const images={"⚽":"football","🎾":"tennis","🏀":"basketball","🐎":"harness","🏟️":"general"};
+ const src=images[symbol]||"general";
+ return '<img loading="lazy" decoding="async" alt="Sportart – Symbolbild" src="assets/social-feed/'+src+'.svg">';
+}
+function biSocialTipHtml(row){
+ const e=dashboardFeedEsc;
+ const img=biSocialSportPicture(row.sport);
+ const heading=row.kind==="result"?"Ergebnis: "+row.status:"Neue Sportanalyse";
+ return '<article class="bi-social-tip"><div class="dashboard-feed-author-copy"><strong>'+e(row.author)+'</strong><small>'+e(row.sport)+' · '+e(dashboardFeedDate(new Date(row.ts).toISOString()))+'</small></div><h3>'+e(heading)+'</h3>'+
+ (row.fixture?'<p><strong>'+e(row.fixture)+'</strong></p>':'')+
+ (row.league?'<p>'+e(row.league)+'</p>':'')+
+ (row.kind==="tip"?'<div class="bi-social-tip-visual" aria-label="Sportart-Symbolbild">'+img+'</div><p>'+(row.expired?"Die Veranstaltung ist bereits gestartet.":"Eine Analyse wurde veröffentlicht. Details bleiben bis zur Freischaltung geschützt.")+'</p>':'')+
+ '<div class="bi-social-tip-footer"><span>'+e(row.kind==="tip"?[row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "):row.status)+'</span><a class="bi-social-button" href="tipps/?feed_tip='+encodeURIComponent(row.tipId)+'&amp;feed_result='+(row.kind==="result"?"1":"0")+'">'+(row.kind==="tip"?(row.expired?"Zum Tipp-Center":"Analyse ansehen"):"Statistik ansehen")+'</a></div></article>';
+}
+async function biSocialRead(url){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{const response=await fetch(url,{cache:"no-store",credentials:"omit",signal:controller.signal});if(!response.ok)throw Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}
+}
+function biSocialMerge(groups){
+ const map=new Map();
+ for(const row of groups.flat())if(row&&!map.has(row.id))map.set(row.id,row);
+ return [...map.values()].sort((a,b)=>b.ts-a.ts||a.id.localeCompare(b.id));
+}
+function biSocialCommunityPage(data){
+ if(data?.ok!==true||!Array.isArray(data.posts))throw Error("INVALID_FEED_PAGE");
+ const rows=data.posts.filter(p=>p.id&&p.distribution_scope==="GLOBAL"&&dashboardPostTimestamp(p)>0)
+  .map(p=>({id:"community:"+p.id,ts:dashboardPostTimestamp(p),kind:p.is_official===true?"official":"community",post:p}));
+ const next=data.next_cursor;
+ if(next!=null&&(!next.before||!next.before_id||!biSocialTime(next.before)))throw Error("INVALID_FEED_CURSOR");
+ return {rows,next:next||null};
+}
+function biSocialSnapshotRows(snapshot){
+ const rows=biSocialMerge([snapshot.community,snapshot.tips,snapshot.results]);
+ if(!snapshot.next)return rows;
+ // A later community page may contain entries with the same publication time.
+ // Hold back the boundary until that page is read, keeping the prefix stable.
+ const cutoff=biSocialTime(snapshot.next.before);
+ return rows.filter(r=>r.ts>cutoff);
+}
+function biSocialSignature(snapshot){
+ return JSON.stringify([snapshot.community.map(r=>[r.id,r.ts,r.post.body,r.post.external_url,r.post.media?.id]),
+ snapshot.tips.map(r=>[r.id,r.ts,r.expired,r.price,r.fixture]),snapshot.results.map(r=>[r.id,r.ts,r.status,r.fixture])]);
+}
+async function biSocialRefresh(){
+ if(biSocialBusy)return;biSocialBusy=true;
+ try{
+  const results=await Promise.allSettled([
+   biSocialRead(DASHBOARD_COMMUNITY_API+"?action=feed&scope=social"),
+   biSocialRead("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tips-api?action=list"),
+   biSocialRead("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tip-performance")
+  ]);
+  let errors=0;
+  for(let i=0;i<results.length;i++){
+   const result=results[i];
+   if(result.status!=="fulfilled"){errors++;continue}
+   const data=result.value;
+   try{
+    if(i===0){biSocialCache.set(i,biSocialCommunityPage(data))}
+    else if(i===1&&Array.isArray(data)){biSocialCache.set(i,data.map(r=>biSocialTipEntry(r,"tip")).filter(Boolean))}
+    else if(i===2&&data?.ok&&Array.isArray(data.results)){biSocialCache.set(i,data.results.map(r=>biSocialTipEntry(r,"result")).filter(Boolean))}
+    else throw Error("INVALID_FEED_SOURCE");
+   }catch(error){errors++}
   }
+  const page=biSocialCache.get(0)||{rows:[],next:null};
+  const snapshot={community:page.rows,tips:biSocialCache.get(1)||[],results:biSocialCache.get(2)||[],next:page.next};
+  snapshot.signature=biSocialSignature(snapshot);
+  const rows=biSocialSnapshotRows(snapshot);
+  document.getElementById("biSocialStatus").textContent=errors?"Einzelne Meldungsquellen sind derzeit nicht verfügbar.":rows.length||snapshot.next?"":"Zurzeit keine öffentlichen Beiträge.";
+  if(!biSocialLoaded){biSocialApply(snapshot);return}
+  if(snapshot.signature===biSocialActive.signature){
+   biSocialPending=null;document.getElementById("biSocialNew").hidden=true;return;
+  }
+  if(biSocialPending?.signature===snapshot.signature)return;
+  const old=new Set(biSocialMerge([biSocialActive.community,biSocialActive.tips,biSocialActive.results]).map(r=>r.id));
+  const count=rows.filter(r=>!old.has(r.id)).length;
+  if(window.scrollY<180&&!document.body.classList.contains("bi-dashboard-open")&&!biSocialList().contains(document.activeElement)){biSocialApply(snapshot)}
+  else{biSocialPending=snapshot;const button=document.getElementById("biSocialNew");button.hidden=false;button.textContent=count?"↑ "+count+" neue Beiträge":"↑ Feed aktualisieren"}
+ }finally{biSocialBusy=false}
+}
+function biSocialApply(snapshot){
+ biSocialActive=snapshot;biSocialRows=biSocialSnapshotRows(snapshot);biSocialPending=null;biSocialLoaded=true;
+ document.getElementById("biSocialNew").hidden=true;
+ biSocialShown=0;biSocialList().replaceChildren();
+ window.__biDashboardFeedPosts=new Map(biSocialRows.filter(r=>r.post).map(r=>[r.post.id,r.post]));
+ biSocialAppend();
+}
+async function biSocialLoadOlder(){
+ if(biSocialPageBusy||!biSocialActive?.next)return;
+ const snapshot=biSocialActive,cursor=snapshot.next,button=document.getElementById("biSocialMore");
+ biSocialPageBusy=true;button.hidden=false;button.disabled=true;button.textContent="Beiträge werden geladen …";
+ try{
+  const params=new URLSearchParams({action:"feed",scope:"social",before:cursor.before,before_id:cursor.before_id});
+  const page=biSocialCommunityPage(await biSocialRead(DASHBOARD_COMMUNITY_API+"?"+params.toString()));
+  if(page.next&&page.next.before===cursor.before&&page.next.before_id===cursor.before_id)throw Error("REPEATED_FEED_CURSOR");
+  if(biSocialActive!==snapshot)return;
+  const next={...snapshot,community:biSocialMerge([snapshot.community,page.rows]),next:page.next};
+  const rows=biSocialSnapshotRows(next);
+  if(biSocialRows.slice(0,biSocialShown).some((r,i)=>rows[i]?.id!==r.id))throw Error("FEED_PREFIX_CHANGED");
+  biSocialActive=next;biSocialRows=rows;
+  for(const row of rows)if(row.post)window.__biDashboardFeedPosts.set(row.post.id,row.post);
+ }catch(error){
+  if(biSocialActive===snapshot){button.textContent="Weitere Beiträge – erneut versuchen";document.getElementById("biSocialStatus").textContent="Ältere Beiträge konnten gerade nicht geladen werden.";}
+  return;
+ }finally{biSocialPageBusy=false;button.disabled=false}
+ button.textContent="Weitere Beiträge";
+ biSocialAppend();
+}
+function biSocialAppend(){
+ const button=document.getElementById("biSocialMore");
+ if(!biSocialLoaded){button.hidden=true;return}
+ if(biSocialShown>=biSocialRows.length){button.hidden=!biSocialActive?.next;if(!button.hidden)biSocialLoadOlder();return}
+ const batch=biSocialRows.slice(biSocialShown,biSocialShown+12);
+ const list=biSocialList();
+ list.insertAdjacentHTML("beforeend",batch.map(r=>r.kind==="official"?dashboardOfficialTileHtml(r.post):r.kind==="community"?dashboardFeedPostHtml(r.post):biSocialTipHtml(r)).join(""));
+ biSocialShown+=batch.length;
+ for(const node of list.querySelectorAll(".dashboard-feed-link-slot:not([data-preview-requested])")){
+  node.dataset.previewRequested="true";node.innerHTML=dashboardFeedLinkHtml(node.getAttribute("data-url")||"",null);
+ }
+ dashboardOfficialLoadSelections(batch.filter(r=>r.kind==="official").map(r=>r.post));
+ button.hidden=biSocialShown>=biSocialRows.length&&!biSocialActive?.next;
+ button.textContent="Weitere Beiträge";
 }
 
 // Unit-Salden bei Rueckkehr in den Tab und auch bei laenger offenem Dashboard live abgleichen.
@@ -1966,13 +2167,14 @@ window.addEventListener("focus",refreshLiveUnitBalance);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshLiveUnitBalance()});
 window.addEventListener("pageshow",refreshLiveUnitBalance);
 setInterval(refreshLiveUnitBalance,60000);
+biSocialInit();
 loadUnits();
-setTimeout(loadDashboardCommunityFeed,250);
+setTimeout(biSocialRefresh,250);
 </script>
 
 <script src="./member-performance.js?v=20261012-1"></script>
 
-<script src="./assets/community-tiles-v1.js?v=20261013" defer></script>
+<!-- Dashboard social cards use a single expanded list; tile enhancer remains unchanged for other pages. -->
 <script src="./assets/dashboard-community-actions-v1.js?v=20261013" defer></script>
 </body>
 </html>

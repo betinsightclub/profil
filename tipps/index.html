@@ -399,7 +399,7 @@ function tr(key,fallback,variables){var i18n=window.BetInsightI18n;return i18n?.
 function currentLocale(){return window.BetInsightI18n?.getLanguage?.()||"de"}
 var numeric=function(v){var n=Number(String(v==null?"":v).replace(",","."));return Number.isFinite(n)?n:NaN};
 var str=function(v){return String(v==null?"":v).trim()};
-function status(v){var k=str(v).toUpperCase();if(["GEWONNEN","WIN","WON"].indexOf(k)!==-1)return"won";if(["VERLOREN","LOSS","LOST"].indexOf(k)!==-1)return"lost";if(["VOID","PUSH","STORNIERT","REFUND"].indexOf(k)!==-1)return"void";if(["ABGEBROCHEN","ABGESAGT","CANCELLED"].indexOf(k)!==-1)return"void";return""}
+function status(v){var k=str(v).toUpperCase();if(["GEWONNEN","WIN","WON"].indexOf(k)!==-1)return"won";if(["VERLOREN","LOSS","LOST"].indexOf(k)!==-1)return"lost";if(["HALB GEWONNEN","HALB_GEWONNEN","HALF WIN","HALF_WIN","HALF WON","HALF_WON"].includes(k))return"half-won";if(["HALB VERLOREN","HALB_VERLOREN","HALF LOSS","HALF_LOSS","HALF LOST","HALF_LOST"].includes(k))return"half-lost";if(["VOID","PUSH","STORNIERT","REFUND"].indexOf(k)!==-1)return"void";if(["ABGEBROCHEN","ABGESAGT","CANCELLED"].indexOf(k)!==-1)return"void";return""}
 function owner(row){return str(row.tippgeber||row.ersteller||row.admin_name).toLowerCase()}
 function training(row){var s=[row.tipp_quelle,row.quelle].map(function(x){return str(x).toUpperCase()}).join(" ");return row.schulungstipp===true||s.indexOf("SCHULUNG")>=0}
 function specialSeasonBet(row){return (/^BI-SP-2627-(?:0[1-4]$|TOP4-)/.test(str(row.tipp_id).toUpperCase()))||[row.tipp_quelle,row.quelle].some(function(x){return str(x).toUpperCase().includes("BETINSIGHT_SPEZIAL_SAISONWETTEN")})}
@@ -590,7 +590,7 @@ function performance(){
  renderTrend(s);drawModel();
 }
 function appendTipExplanation(card,r){var x=window.BetInsightTipExplanation?.explain(r,currentLocale());if(!x)return;var section=ele("section","");section.style.cssText="padding:12px;border:1px solid rgba(105,216,251,.45);border-radius:10px;overflow-wrap:anywhere";section.appendChild(ele("strong","",x.label));var title=ele("p","",x.title);title.style.cssText="font-size:1.15em;font-weight:700;margin:8px 0";section.appendChild(title);section.appendChild(ele("p","",x.condition));section.appendChild(ele("p","",x.equivalent));section.appendChild(ele("small","",x.note));card.appendChild(section);}
-function resultCard(r,personal){var s=status(r.ergebnis_status),c=ele("article","tip"),top=ele("div","meta"),tag=ele("span","pill"+(s?" "+s:""),s==="won"?tr("wonTag","✓ GEWONNEN"):s==="lost"?tr("lostTag","✕ VERLOREN"):s==="void"?tr("voidTag","↔ ANNULLIERT"):personal?tr("unlockedTag","🔓 FREIGESCHALTET"):tr("pendingTag","AUSWERTUNG OFFEN"));top.appendChild(tag);top.appendChild(ele("span","",shortDate(r.bestaetigt_am||r.datum||r.spiel_datum)));c.appendChild(top);
+function resultCard(r,personal){var s=status(r.ergebnis_status),c=ele("article","tip"),top=ele("div","meta"),tag=ele("span","pill"+(s?" "+s:""),s==="won"?tr("wonTag","✓ GEWONNEN"):s==="lost"?tr("lostTag","✕ VERLOREN"):s==="void"?tr("voidTag","↔ ANNULLIERT"):s==="half-won"?tr("halfWonTag","◐ HALB GEWONNEN"):s==="half-lost"?tr("halfLostTag","◐ HALB VERLOREN"):personal?tr("unlockedTag","🔓 FREIGESCHALTET"):tr("pendingTag","AUSWERTUNG OFFEN"));top.appendChild(tag);top.appendChild(ele("span","",shortDate(r.bestaetigt_am||r.datum||r.spiel_datum)));c.dataset.socialTipId=str(r.tipp_id);c.appendChild(top);
 c.appendChild(ele("h3","",str(r.spiel)||tr("tableGame","Spiel / Tipp")+" "+str(r.tipp_id)));
 var m=ele("p","",tr("tipsterPrefix","Tippgeber: ")+str(r.tippgeber||r.ersteller||"BetInsight")+" · "+str(r.sportart||r.liga||tr("analysisType","Sportanalyse")));c.appendChild(m);
 if(personal){
@@ -623,7 +623,7 @@ function betTypeLabel(r){
  return "";
 }
 function newCard(r){
- var isTraining=training(r),c=ele("article","tip"+(isTraining?" training-tip":"")),meta=ele("div","meta");
+ var isTraining=training(r),c=ele("article","tip"+(isTraining?" training-tip":"")),meta=ele("div","meta");c.dataset.socialTipId=str(r.tipp_id);
  meta.appendChild(ele("span","pill",isTraining?"🎓 SCHULUNGSTIPP":"🔒 ANALYSE"));
  var typeText=betTypeLabel(r);
  if(typeText)meta.appendChild(ele("span","pill bet-type "+(str(r.wettart).toUpperCase()==="KOMBI"?"combo":"single"),typeText));
@@ -1078,6 +1078,21 @@ async function requestProviderRegistry(){
 function rerender(){syncProviderCards();updateSeasonDescription();mini();updateProviderTipCounts();performance();drawNew();drawMine();drawArchive()}
 function selectArea(area){state.area=area;document.querySelectorAll(".navtab").forEach(function(b){var yes=b.dataset.tab===area;b.classList.toggle("selected",yes);b.setAttribute("aria-current",yes?"page":"false")});document.querySelectorAll(".area").forEach(function(el){el.classList.toggle("active",el.id==="area-"+area)})}
 document.querySelectorAll(".navtab").forEach(function(b){b.addEventListener("click",function(){selectArea(b.dataset.tab)})});
+var socialLinkHandled=false;
+function applySocialDeepLink(){
+ if(socialLinkHandled)return;
+ var params=new URLSearchParams(location.search),id=params.get("feed_tip");
+ if(!id||id.length>120||!/^[-A-Za-z0-9_.]+$/.test(id))return;
+ var isResult=params.get("feed_result")==="1";if(isResult?!state.resultsLoaded:!state.tipsLoaded)return;
+ var row=(isResult?state.results:state.tips).find(function(r){return str(r.tipp_id)===id});
+ if(!row){if(!state.resultsLoaded)return;row=state.results.find(function(r){return str(r.tipp_id)===id});isResult=!!row;}
+ if(!row)return;
+ socialLinkHandled=true;
+ if(!isResult&&state.unlocked.some(function(r){return str(r.tipp_id)===id})){selectArea("meine");drawMine();}
+ else if(isResult){state.archive="Alle";selectArea("archiv");drawArchive();}
+ else{var who=str(row.tippgeber||row.ersteller);var card=providerCards().find(function(c){return c.dataset.provider.toLowerCase()===who.toLowerCase()});if(card)activateProvider(card.dataset.provider,"tips");else{state.provider=who;selectArea("neu");drawNew();}}
+ requestAnimationFrame(function(){var target=Array.from(document.querySelectorAll("[data-social-tip-id]")).find(function(el){return el.dataset.socialTipId===id&&el.getClientRects().length});if(target)target.scrollIntoView({block:"center",behavior:"auto"});});
+}
 function activateProvider(who,action){
  state.provider=who;
  $("perfDisclosure").open=action==="performance";resetDetails();
@@ -1148,7 +1163,7 @@ else if(t&&out[2]?.status==="rejected"){state.unlocksVerified=false;state.privat
 else if(!t){state.unlocked=[];state.recentUnlocks.clear();state.unlocksVerified=false}
 var ok=out[0].status==="fulfilled"&&out[1].status==="fulfilled"&&out[weeklyRequestIndex].status==="fulfilled";
 $("dataInfo").textContent=ok?tr("liveInfo","Live-Daten · {{count}} veröffentlichte Ergebnisse · aktualisiert {{time}}",{count:state.results.length,time:new Date().toLocaleTimeString(currentLocale(),{hour:"2-digit",minute:"2-digit"})}):tr("livePartial","Teilweise nicht erreichbar")+" · "+(state.resultsLoaded?tr("liveLast","Letzter Datenstand wird gezeigt"):tr("liveRetry","Bitte später erneut laden"));
-state.loading=false;$("reload").disabled=false;rerender();
+state.loading=false;$("reload").disabled=false;rerender();applySocialDeepLink();
 if(t&&window.BetInsightTipViewCache){
  var fresh={};
  if(out[0].status==="fulfilled"){fresh.results=state.results;fresh.performanceResults=state.performanceResults}
