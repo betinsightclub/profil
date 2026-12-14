@@ -49,6 +49,7 @@ try{
  await page.goto(origin+'/admin-tipps/laliga2.html?v=harness-test',{waitUntil:'domcontentloaded'});
  await page.locator('#app').waitFor({state:'visible',timeout:20000});
  const sport=page.locator('[data-bi-sport-btn="Trabrennen"]');await sport.waitFor({state:'visible'});
+ assert.match(await sport.textContent(),/Trabrennen Italien/);
  await sport.click();
  const future=new Date(Date.now()+86400000*3).toISOString().slice(0,10);
  await page.fill('#biRaceTrack','Napoli');
