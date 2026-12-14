@@ -12,6 +12,7 @@ try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
  const page=await context.newPage();
+ const sentPosts=[],confirmed=[],uploadSteps=[];page.on("dialog",async dialog=>{confirmed.push(dialog.message());await dialog.accept();});
  await page.addLocatorHandler(page.locator("#biTipPopupOverlay"),async()=>{await page.locator("#biTipPopupOverlay .bi-tip-popup-later").click();});
  const pageErrors=[];page.on("pageerror",err=>pageErrors.push(err.message));page.setDefaultTimeout(12000);
  await page.route("https://**/*",async route=>{
@@ -20,7 +21,23 @@ try{
   let data={ok:true};
   if(url.pathname.endsWith("/community-api")&&action==="feed"){
    data=url.searchParams.has("before")?{ok:true,posts:posts.slice(40,45),next_cursor:null}:{ok:true,posts:posts.slice(0,40).concat(posts[45]),next_cursor:{before:ts(1),before_id:"p39"}};
-  }else if(url.pathname.endsWith("/betinsight-tips-api")&&action==="list")data=[tip];
+  }else if(url.pathname.endsWith("/community-api")&&action==="my_profile"){
+   data={ok:true,profile:{club_id:"smoke-club",display_name:"Smoke Coach",team_name:"Smoke Team",public_slug:"smoke",country:"Germany",created_at:"2026-01-01T00:00:00Z",stats:{},media:{},recent_matches:[]}};
+  }else if(url.pathname.endsWith("/community-api")&&action==="pricing"){
+   data={ok:true,pricing:{unit_cost:0.5,monthly_limit:null},membership:{unitsAvailable:24.75,effectiveTier:"BASIS",effectiveStatus:"ACTIVE"}};
+  }else if(url.pathname.endsWith("/community-api")&&action==="screen"){
+   data={ok:true,decision:"PUBLISHED",flags:[]};
+  }else if(url.pathname.endsWith("/community-api")&&action==="create_post_upload"){
+   uploadSteps.push("ticket");data={ok:true,upload:{signed_url:"https://lszlaglwlixejzytrurg.supabase.co/storage/v1/object/upload/sign/community-media-pending/smoke.png?token=mock",path:"smoke.png"}};
+  }else if(url.pathname.includes("/storage/v1/object/upload/sign/community-media-pending/")){
+   uploadSteps.push("original");data={ok:true};
+  }else if(url.pathname.endsWith("/community-api")&&action==="finish_post_upload"){
+   uploadSteps.push("scan");data={ok:true,media:{id:"mock-image"}};
+  }else if(url.pathname.endsWith("/community-api")&&action==="create_post"){
+   const payload=route.request().postDataJSON();sentPosts.push(payload);
+   data={ok:true,moderation:{status:"PUBLISHED"},billing:{scope:payload.distribution_scope,unit_cost:payload.distribution_scope==="GLOBAL"?0.5:0}};
+  }else if(url.pathname.endsWith("/time-clash-club")&&action==="balance")data={ok:true,clash_tokens:42,clash_points:73};
+  else if(url.pathname.endsWith("/betinsight-tips-api")&&action==="list")data=[tip];
   else if(url.pathname.endsWith("/betinsight-tip-performance"))data={ok:true,results:[result],records:[]};
   else if(url.pathname.endsWith("/betinsight-profile-read-shadow"))data={found:true,email:"smoke@example.invalid",einsetzbare_units:24.75,ref_code:"SMOKE",dashboard_token:"11111111-1111-4111-8111-111111111111"};
   else if(!url.hostname.endsWith("supabase.co"))return route.abort();
@@ -31,7 +48,7 @@ try{
  assert.equal(await page.locator("#biSocialLogin").isVisible(),true);
  assert.equal(await page.locator("#headerUnitsBox").isVisible(),false);
  assert.equal(await page.locator("#biLoginDialog").isVisible(),false);
- assert.equal(await page.locator("#dashboardFeedList > article").first().getAttribute("class"),"bi-social-tip");
+ assert.match(await page.locator("#dashboardFeedList > article").first().getAttribute("class"),/bi-social-tip.*bi-full-tip/);
  assert.match(await page.locator("#dashboardFeedList > article").nth(1).innerText(),/Halb gewonnen/);
  assert.equal(await page.locator("#dashboardFeedList").innerText().then(s=>/PRIVATE_/.test(s)),false);
  assert.equal(await page.locator("#dashboardFeedList").innerText().then(s=>s.includes("PRIVATE CONTENT")),false);
@@ -50,14 +67,49 @@ try{
  await page.locator("#biSocialDashboard").waitFor();
  assert.equal(await page.locator("#headerUnitsBox").isVisible(),true);
  await page.waitForFunction(()=>document.getElementById("units")?.textContent.includes("24,75"));
+ await page.waitForFunction(()=>document.getElementById("headerClashTokens")?.textContent==="42"&&document.getElementById("headerClashPoints")?.textContent==="73");
+ assert.equal(await page.locator("#headerClashTokens").isVisible(),true);
+ assert.equal(await page.locator("#headerClashPoints").isVisible(),true);
+ const walletBoxes=await page.locator(".bi-wallet-units,.clash-mini").evaluateAll(els=>els.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,w:e.getBoundingClientRect().width})));
+ assert.equal(walletBoxes.length,3);
+ assert.ok(walletBoxes.every(x=>x.w>65),"all wallet cards have usable width");
+ assert.ok(walletBoxes[0].x<walletBoxes[1].x&&walletBoxes[1].x<walletBoxes[2].x,"three wallet cards are side by side");
+ assert.ok((await page.locator("#biSocialFloat").boundingBox()).width<200,"floating dashboard must not be full width");
+ assert.ok((await page.locator("#biSocialDashboard").boundingBox()).width<200,"dashboard navigation must not be full width");
  await page.locator("#biSocialDashboard").click();
  assert.equal(await page.locator("#profileBox").isVisible(),true);
  assert.equal(await page.locator("#dashboardCommunityFeed").isVisible(),false);
  await page.locator("#biSocialFloat").click();
  assert.equal(await page.locator("#profileBox").isVisible(),false);
  assert.equal(await page.locator("#dashboardCommunityFeed").isVisible(),true);
+ assert.equal(await page.locator("#headerClashTokens").isVisible(),true);
+ assert.equal(await page.locator("#headerClashPoints").isVisible(),true);
+ assert.equal(await page.locator("#biQuickComposer").isVisible(),true);
+ await page.locator("#biQuickStart").click();
+ const editor=page.frameLocator("#biQuickFrame");
+ await editor.locator("#composerCard").waitFor();
+ assert.equal(await editor.locator("#scopeProfileBtn").getAttribute("data-scope"),"PROFILE");
+ await editor.locator("#postText").fill("Synthetic private profile post.");
+ await editor.locator("#publishPostBtn").click();
+ await page.waitForFunction(()=>document.getElementById("biQuickStatus")?.textContent.includes("kostenlos"));
+ assert.equal(sentPosts.length,1);assert.equal(sentPosts[0].distribution_scope,"PROFILE");assert.equal(sentPosts[0].media_id,null);assert.equal(confirmed.length,0);
+ await editor.locator("#scopeGlobalBtn").click();
+ await editor.locator("#postText").fill("Synthetic global post with image.");
+ const image=await page.screenshot();
+ await editor.locator("#postImageInput").setInputFiles({name:"smoke.png",mimeType:"image/png",buffer:image});
+ await editor.locator("#composerPreview").waitFor();
+ await editor.locator("#publishPostBtn").click();
+ await page.waitForFunction(()=>document.getElementById("biQuickStatus")?.textContent==="Beitrag veröffentlicht.");
+ assert.equal(sentPosts.length,2);assert.equal(sentPosts[1].distribution_scope,"GLOBAL");assert.equal(sentPosts[1].media_id,"mock-image");assert.deepEqual(uploadSteps,["ticket","original","scan"]);assert.equal(confirmed.length,1);assert.match(confirmed[0],/0,5/);
+ await page.waitForFunction(()=>typeof window.BetInsightI18n?.setLanguage==="function"&&window.BetInsightI18n.getSupportedLanguages().length>=8);
+ for(const lang of ["en","es","pt","it","fr","nl","zh-tw","de"]){
+  const expected=await page.evaluate(lang=>window.BiSocialWords[lang]["Was bewegt dich heute?"],lang);
+  await page.evaluate(lang=>window.BetInsightI18n.setLanguage(lang),lang);
+  await page.waitForFunction(expected=>document.getElementById("biQuickStart").textContent===expected,expected);
+  assert.equal(await page.locator("#headerClashPoints").isVisible(),true);
+ }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),true,"Horizontal overflow");
- assert.deepEqual(pageErrors.filter(s=>/biSocial|biLogin|dashboardFeed/.test(s)),[]);
+ assert.deepEqual(pageErrors.filter(s=>/biSocial|biLogin|dashboardFeed|BiSocialWords|composePosting|embeddedComposer/.test(s)),[]);
  console.log("PASS browser",viewport.width,viewport.height);
  await context.close();
  }
