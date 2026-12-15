@@ -36,11 +36,23 @@ function normalize(input,now,liveRace=null){
  return {sport_key:'harness-racing',race_country_code:'IT',track,race,date,time,market,horses,game:track+' – Rennen '+race,league:track,marketLabel:rule.label,pick:horses.map(h=>'#'+h).join(' – ')};
 }
 function validatePrice(odds,units,cap=8){return Number.isFinite(odds)&&odds>=1.01&&odds<=1000000&&Number.isFinite(units)&&units>=.25&&units<=cap&&(units<=5?Number.isInteger(units*4):Number.isInteger(units))}
-const core={normalize,validatePrice,markets,liveCard,matchesMeeting};
+// The feed contains single-runner fixed win/place prices, not ordered combination prices.
+function fixedWinQuote(selection,race,source,fetchedAt,now=Date.now()){
+ const provider={"PulseScore/SNAI":"SNAI","PulseScore/Sisal":"Sisal"}[source];
+ const observed=Date.parse(fetchedAt);
+ if(!provider||!selection||selection.market!=="win"||selection.horses.length!==1||!race||race.active!==true||race.onlySP===true||!Number.isFinite(observed)||observed>now||now-observed>15*60*1000||Date.parse(race.startDate)<=now)return null;
+ const card=liveCard(race);
+ if(!card||["track","race","date","time"].some(k=>card[k]!==selection[k]))return null;
+ const horse=activeRunners(race).find(h=>String(h.number)===selection.horses[0]);
+ const prices=(Array.isArray(horse?.markets)?horse.markets:[]).filter(m=>m.type==="WIN"&&m.places===1&&typeof m.decimal==="number"&&Number.isFinite(m.decimal)&&m.decimal>=1.01&&m.decimal<=1000000);
+ if(prices.length!==1)return null;
+ return {provider,decimal:prices[0].decimal,fetchedAt};
+}
+const core={normalize,validatePrice,markets,liveCard,matchesMeeting,fixedWinQuote};
 if(typeof module==='object'&&module.exports)module.exports=core;
 if(!root.document)return;
 const $=id=>document.getElementById(id);
-let active=false,applied=null,panel,locked=[],lastStatus=null,calendar=null,calendarPromise=null,calendarError=false,liveRaces=[],liveState='idle',livePromise=null,liveId='';
+let active=false,applied=null,panel,locked=[],lastStatus=null,calendar=null,calendarPromise=null,calendarError=false,liveRaces=[],liveState='idle',livePromise=null,liveId='',liveSource='',liveFetchedAt='',referenceQuote=null,quoteState='idle',quotePanel=null;
 const lang=()=> $('bi-tipster-language')?.value==='en'?'en':'de';
 const tr=(de,en)=>lang()==='en'?en:de;
 const set=(id,v,event='input')=>{const e=$(id);if(e){e.value=String(v);e.dispatchEvent(new Event(event,{bubbles:true}))}};
@@ -60,7 +72,7 @@ function renderRunners(){
  }
 }
 function status(de,en){lastStatus=[de,en];$('biRaceStatus').textContent=tr(de,en)}
-function clear(){applied=null;root.__biClearManualEvent?.();for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');set('markt','','change');set('customMarketName','');set('customSelectionName','')}
+function clear(){applied=null;referenceQuote=null;quoteState='idle';renderQuote();root.__biClearManualEvent?.();for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');set('markt','','change');set('customMarketName','');set('customSelectionName','')}
 function invalidate(){if(!active)return;clear();status('Geändert – erneut übernehmen.','Changed – apply again.')}
 function renderAppliedLabels(){
  if(!active||!applied)return;
@@ -93,6 +105,7 @@ function render(){
  renderLive();
  renderRunners();
  renderAppliedLabels();
+ renderQuote();
 }
 function renderLive(){
  const sel=$('biRaceLive'),msg=$('biRaceLiveStatus'),list=$('biRaceLiveRunners'),btn=$('biRaceLiveRefresh');
@@ -123,16 +136,18 @@ async function loadLive(){
   const session_hash=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   const res=await fetch('https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-basketball-admin',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'harness-races',session_hash})});
   const data=await res.json();
-  if(!res.ok||data.ok!==true){liveState=data.error==='DAILY_API_LIMIT'?'limit':'error';liveRaces=[];return;}
+  if(!res.ok||data.ok!==true){liveSource='';liveFetchedAt='';liveState=data.error==='DAILY_API_LIMIT'?'limit':'error';liveRaces=[];return;}
+  liveSource=clean(data.source);liveFetchedAt=clean(data.fetched_at);
   liveRaces=(Array.isArray(data.races)?data.races:[]).filter(r=>r.country==='IT'&&r.id&&liveCard(r)&&Date.parse(r.startDate)>Date.now());
   liveState=liveRaces.length?'ready':'empty';
- })().catch(()=>{liveState='error';liveRaces=[]}).finally(()=>{
+ })().catch(()=>{liveState='error';liveRaces=[];liveSource='';liveFetchedAt=''}).finally(()=>{
   livePromise=null;
   if(liveId){
    const r=selectedRace(),old=r&&liveCard(r);
    if(!old||old.track!==$('biRaceTrack').value||old.race!==$('biRaceNumber').value||old.date!==$('biRaceDate').value||old.time!==$('biRaceTime').value){resetLive();invalidate();}
    else if([1,2,3].some(i=>{const n=$('biRaceRunner'+i).value;return n&&!activeRunners(r).some(h=>String(h.number)===n)})){clearRunners();invalidate();}
   }
+  if(referenceQuote){referenceQuote=null;quoteState='idle';for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');}
   render();
  });
  return livePromise;
@@ -184,10 +199,49 @@ function chooseMeeting(){
  render();
 
 }
+function currentQuote(){
+ const s=spec();
+ if(!active||!applied||!s||JSON.stringify(s)!==JSON.stringify(applied))return null;
+ return fixedWinQuote(s,selectedRace(),liveSource,liveFetchedAt);
+}
+function renderQuote(){
+ if(!quotePanel)return;
+ quotePanel.hidden=!active||!applied;
+ for(const el of quotePanel.querySelectorAll('[data-q-de]'))el.textContent=tr(el.dataset.qDe,el.dataset.qEn);
+ const msg=$('biRaceQuoteStatus'),option=$('biRaceQuoteOption'),btn=$('biRaceQuoteFetch');
+ if(!msg||!option||!btn)return;
+ btn.disabled=!applied||!liveId||applied.market!=='win';
+ const q=referenceQuote;
+ option.hidden=!q;
+ option.textContent=q?q.provider+' · '+String(q.decimal)+' · '+tr('Übernehmen','Use quote'):'';
+ const messages={idle:['Feste Siegquote aus dem geladenen Rennprogramm prüfen.','Check the fixed win price from the loaded race card.'],unavailable:['Keine eindeutige feste Siegquote verfügbar. Manuelle Eingabe bleibt möglich.','No unambiguous fixed win price available. Manual entry remains available.'],ready:[q?('Datenabruf: '+new Date(q.fetchedAt).toLocaleString('de-DE',{timeZone:'Europe/Rome'})+' (Rom). Kein garantierter Livepreis.'):'',q?('Data fetched: '+new Date(q.fetchedAt).toLocaleString('en-GB',{timeZone:'Europe/Rome'})+' (Rome). Not a guaranteed live price.'):''],used:['Referenzquote übernommen.','Reference price applied.']};
+ msg.textContent=applied&&applied.market!=='win'?tr('Für diese Kombinationswettart liefert der Feed keine bestätigte feste Quote.','The feed does not provide a verified fixed price for this ordered market.'):!liveId?tr('Manuelles Rennen: bitte Originalquote selbst erfassen.','Manual race: enter original odds yourself.'):tr(...(messages[quoteState]||messages.idle));
+}
+function findQuote(){referenceQuote=currentQuote();quoteState=referenceQuote?'ready':'unavailable';renderQuote();}
+function useQuote(){
+ const q=currentQuote();
+ if(!q||!referenceQuote||JSON.stringify(q)!==JSON.stringify(referenceQuote)){referenceQuote=null;quoteState='unavailable';renderQuote();return;}
+ set('manualSourceName',q.provider);set('manualQuote',q.decimal);set('manualSourceUrl','');
+ quoteState='used';renderQuote();
+}
+function mountQuote(){
+ const fields=$('manualSourceName');
+ if(!fields)return;
+ const anchor=fields.closest('.row')||fields.parentElement;
+ quotePanel=document.createElement('div');
+ quotePanel.id='biRaceQuoteBox';
+ quotePanel.hidden=true;
+ quotePanel.style.cssText='margin:12px 0;padding:12px;border:1px solid rgba(0,218,255,.35);border-radius:12px';
+ quotePanel.innerHTML='<button type="button" class="btn" id="biRaceQuoteFetch" data-q-de="Originalquote abrufen" data-q-en="Retrieve reference odds" style="width:100%"></button><p id="biRaceQuoteStatus" role="status" style="font-size:13px;margin:8px 0"></p><button type="button" class="btn secondary" id="biRaceQuoteOption" hidden style="width:100%"></button>';
+ anchor.before(quotePanel);
+ $('biRaceQuoteFetch').addEventListener('click',findQuote);
+ $('biRaceQuoteOption').addEventListener('click',useQuote);
+ renderQuote();
+}
 function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='function'){clear();status('Bitte gültige Renndaten und unterschiedliche Pferdenummern eingeben.','Enter valid race data and distinct horse numbers.');return}
  clear();const slug=s.track.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').slice(0,40);
  root.__biUseManualEvent({manual_event_id:'BI-HARNESS-IT-'+s.date.replaceAll('-','')+'-'+slug+'-'+s.race,api_event_id:'',sport_key:'harness_racing_manual',race_country_code:s.race_country_code,event_source:'MANUAL_HARNESS_RACING',spielart:'Trabrennen',sportart:'Trabrennen',wettbewerb:s.league,home_team:s.track,away_team:'Rennen '+s.race,spiel_datum:s.date,anpfiff:s.time});
- set('sportart','Trabrennen');set('markt','Eigener Markt','change');set('referenceMode','own','change');set('customMarketName',s.marketLabel);set('customSelectionName',s.pick);applied=s;renderAppliedLabels();status('Übernommen. Bitte Buchmacher und feste Originalquote erfassen.','Applied. Enter bookmaker and fixed original odds.');
+ set('sportart','Trabrennen');set('markt','Eigener Markt','change');set('referenceMode','own','change');set('customMarketName',s.marketLabel);set('customSelectionName',s.pick);applied=s;renderAppliedLabels();renderQuote();status('Übernommen. Bitte Buchmacher und feste Originalquote erfassen.','Applied. Enter bookmaker and fixed original odds.');
 }
 function enter(){active=true;applied=null;panel.hidden=false;document.body.classList.add('bi-harness-active');const sport=$('sportart');if(sport?.tagName==='SELECT'&&![...sport.options].some(o=>o.value==='Trabrennen'))sport.add(new Option('Trabrennen','Trabrennen'));if($('liveAlarmToggle')?.getAttribute('aria-pressed')==='true')$('liveAlarmToggle').click();for(const id of ['markt','selection','line','customMarketName','customSelectionName','referenceMode','liveAlarmToggle']){const e=$(id);if(e){locked.push([e,e.disabled]);e.disabled=true}}for(const id of ['markt','selection','line','referenceMode'])$(id)?.parentElement?.classList.add('bi-harness-native');clear();set('sportart','Trabrennen');render();loadCalendar();loadLive();status('Nur einzelne, geordnete Wetten mit fester Quote.','Only single ordered bets with fixed odds.')}
 function leave(){if(!active)return;if(liveId)resetLive();active=false;clear();panel.hidden=true;document.body.classList.remove('bi-harness-active');for(const [e,d] of locked)e.disabled=d;locked=[];document.querySelectorAll('.bi-harness-native').forEach(e=>e.classList.remove('bi-harness-native'));set('sportart','Fussball')}
@@ -201,7 +255,7 @@ function mount(host){panel=host;panel.setAttribute('data-bi-props','harness');co
   $('biRaceHorse'+i).after(select);
   select.addEventListener('change',invalidate);
  }
- panel.addEventListener('input',e=>{if(e.target.matches('input'))invalidate()});$('biRaceMarket').addEventListener('change',()=>{invalidate();render()});$('biRaceMeeting').addEventListener('change',chooseMeeting);$('biRaceLive').addEventListener('change',chooseLive);$('biRaceLiveRefresh').addEventListener('click',loadLive);$('biRaceApply').addEventListener('click',apply);document.addEventListener('change',e=>{if(e.target.id==='bi-tipster-language'){render();queueMicrotask(render)}});render();
+ panel.addEventListener('input',e=>{if(e.target.matches('input'))invalidate()});$('biRaceMarket').addEventListener('change',()=>{invalidate();render()});$('biRaceMeeting').addEventListener('change',chooseMeeting);$('biRaceLive').addEventListener('change',chooseLive);$('biRaceLiveRefresh').addEventListener('click',loadLive);$('biRaceApply').addEventListener('click',apply);document.addEventListener('change',e=>{if(e.target.id==='bi-tipster-language'){render();queueMicrotask(render)}});mountQuote();render();
 }
 // Preview launch: prevent any submission; never send a harness tip or private practice request.
 document.addEventListener('click',e=>{
