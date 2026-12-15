@@ -73,6 +73,16 @@ try{
  assert.equal(await page.locator('#sportart').inputValue(),'Trabrennen');
  assert.equal(await page.locator('#customMarketName').inputValue(),'Trabrennen · Zweierwette / Exacta');
  assert.equal(await page.locator('#customSelectionName').inputValue(),'#5 – #3');
+ assert.match(await page.locator('#confirmedEvent').textContent(),/Rennen 4.*Trabrennen/);
+ await page.selectOption('#bi-tipster-language','en');
+ await page.waitForFunction(()=>document.querySelector('#confirmedEvent')?.textContent.includes('Harness racing'));
+ assert.match(await page.locator('#confirmedEvent').textContent(),/Race 4/);
+ assert.doesNotMatch(await page.locator('#confirmedEvent').textContent(),/Rennen|Trabrennen/);
+ assert.equal(await page.locator('#awayTeam').inputValue(),'Rennen 4');
+ assert.equal(await page.locator('#awayTeam option').textContent(),'Race 4');
+ await page.selectOption('#bi-tipster-language','de');
+ await page.waitForFunction(()=>document.querySelector('#confirmedEvent')?.textContent.includes('Trabrennen'));
+ assert.match(await page.locator('#confirmedEvent').textContent(),/Rennen 4/);
  await page.fill('#manualSourceName','Mock bookmaker');
  await page.fill('#manualQuote','12.5');
  await page.selectOption('#previewState','unlocked');await page.click('#customerPreviewBtn');
