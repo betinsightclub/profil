@@ -35,3 +35,23 @@ test('official meeting matches the Rome date and course explicitly',()=>{
  assert.equal(matchesMeeting(r,course,'2026-12-14'),false);
  assert.equal(matchesMeeting(r,{city:'Napoli',name:'Agnano'},'2026-12-15'),false);
 });
+
+test('reference quote only uses matching active fixed win and a known source, within cache freshness',()=>{
+ const {fixedWinQuote}=require('../admin-tipps/harness-manual-v1.js');
+ const observed='2026-12-15T14:15:00Z', current=Date.parse('2026-12-15T14:20:00Z');
+ const r={name:'Napoli TR R4',country:'IT',startDate:'2026-12-15T14:30:00Z',active:true,onlySP:false,horses:[{number:5,name:'Runner',active:true,markets:[{type:'WIN',places:1,decimal:2.5},{type:'PLACE',places:2,decimal:1.4}]}]};
+ const s=normalize(base,now,r);
+ assert.deepEqual(fixedWinQuote(s,r,'PulseScore/SNAI',observed,current),{provider:'SNAI',decimal:2.5,fetchedAt:observed});
+ assert.equal(fixedWinQuote(s,r,'PulseScore/Sisal',observed,current).provider,'Sisal');
+ for(const [sel,race,source,stamp,t] of [
+  [{...s,market:'exacta'},r,'PulseScore/SNAI',observed,current],
+  [{...s,race:'5'},r,'PulseScore/SNAI',observed,current],
+  [s,{...r,onlySP:true},'PulseScore/SNAI',observed,current],
+  [s,{...r,active:false},'PulseScore/SNAI',observed,current],
+  [s,{...r,horses:[{...r.horses[0],active:false}]},'PulseScore/SNAI',observed,current],
+  [s,{...r,horses:[{...r.horses[0],markets:[{type:'PLACE',places:2,decimal:2.5}]}]},'PulseScore/SNAI',observed,current],
+  [s,r,'Unknown',observed,current],
+  [s,r,'PulseScore/SNAI','2026-12-15T14:00:00Z',current],
+  [s,r,'PulseScore/SNAI',observed,Date.parse('2026-12-15T14:30:00Z')]
+ ])assert.equal(fixedWinQuote(sel,race,source,stamp,t),null);
+});

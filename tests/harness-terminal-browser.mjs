@@ -33,7 +33,7 @@ try{
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
   let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',role:'MASTER',master:'JA',name:'Local integration test',events:[]};
   if(route.request().url().includes('betinsight-basketball-admin')){
-    if(p.action==='harness-races'){harnessCalls++;assert.match(p.session_hash,/^[0-9a-f]{64}$/);body={ok:true,races:harnessEmpty?[]:[{id:'test-it',country:'IT',name:'NAPOLI TR R4 TEST',startDate,horses:[{number:5,name:'Test horse',jockey:'Test driver',active:true,markets:[{type:'WIN',places:1,decimal:2.5}]},{number:3,name:'Second horse',active:true},{number:8,name:'Scratched horse',active:false}]},{id:'test-roma',country:'IT',name:'ROMA R2',startDate,horses:[]},{id:'test-fr',country:'FR',name:'FRANCE R2 TEST',startDate,horses:[]}]};}
+    if(p.action==='harness-races'){harnessCalls++;assert.match(p.session_hash,/^[0-9a-f]{64}$/);body={ok:true,source:'PulseScore/SNAI',fetched_at:new Date().toISOString(),races:harnessEmpty?[]:[{id:'test-it',country:'IT',active:true,onlySP:false,name:'NAPOLI TR R4 TEST',startDate,horses:[{number:5,name:'Test horse',jockey:'Test driver',active:true,markets:[{type:'WIN',places:1,decimal:2.5}]},{number:3,name:'Second horse',active:true},{number:8,name:'Scratched horse',active:false}]},{id:'test-roma',country:'IT',name:'ROMA R2',startDate,horses:[]},{id:'test-fr',country:'FR',name:'FRANCE R2 TEST',startDate,horses:[]}]};}
     if(p.action==='leagues')body={ok:true,leagues:[{sport_key:basketEvent.sport_key,title:'EuroLeague'}]};
     if(p.action==='events')body={ok:true,events:[basketEvent]};
     if(p.action==='odds')body={ok:true,odds:{...basketEvent,bookmakers:[{key:'mock',title:'Mock book',markets:[{key:'totals',outcomes:[{name:'Over',point:160.5,price:1.92},{name:'Under',point:160.5,price:1.99},{name:'Over',point:161.5,price:3.5}]}]}]}};
@@ -70,12 +70,23 @@ try{
  assert.equal(await page.locator('#biRaceDate').inputValue(),romeDate);
  assert.equal(await page.locator('#biRaceTrack').evaluate(e=>e.readOnly),true);
  assert.deepEqual(await page.locator('#biRaceRunner1 option').evaluateAll(o=>o.map(x=>x.value)),['','5','3']);
+ await page.selectOption('#biRaceMarket','win');
+ await page.selectOption('#biRaceRunner1','5');await page.click('#biRaceApply');
+ await page.click('#biRaceQuoteFetch');
+ assert.match(await page.locator('#biRaceQuoteOption').textContent(),/SNAI.*2.5/);
+ await page.click('#biRaceQuoteOption');
+ assert.equal(await page.locator('#manualSourceName').inputValue(),'SNAI');
+ assert.equal(await page.locator('#manualQuote').inputValue(),'2.5');
+ assert.equal(harnessCalls,1);
  await page.selectOption('#biRaceMarket','exacta');
+ assert.equal(await page.locator('#manualQuote').inputValue(),'');
  await page.selectOption('#biRaceRunner1','5');await page.selectOption('#biRaceRunner2','5');
  await page.click('#biRaceApply');assert.equal(await page.locator('#customSelectionName').inputValue(),'');
  await page.selectOption('#biRaceRunner2','3');
  await page.click('#biRaceApply');
  assert.equal(await page.locator('#customSelectionName').inputValue(),'#5 – #3');
+ assert.ok(await page.locator('#biRaceQuoteFetch').isDisabled());
+ assert.match(await page.locator('#biRaceQuoteStatus').textContent(),/keine bestätigte feste Quote/);
  assert.match(await page.locator('#confirmedEvent').textContent(),/Rennen 4.*Trabrennen/);
  await page.selectOption('#bi-tipster-language','en');
  await page.waitForFunction(()=>document.querySelector('#confirmedEvent')?.textContent.includes('Harness racing'));
