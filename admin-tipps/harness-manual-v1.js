@@ -95,9 +95,9 @@ async function loadLive(){
 function chooseLive(){
  renderLive();
  const race=liveRaces.find(r=>r.id===$('biRaceLive').value);if(!race)return;
- const match=race.name.match(/^(.+?)\\s+R(\\d{1,2})(?:\\s|$)/i);
+ const match=race.name.match(/^(.+?)\s+R([1-9]\d?)(?:\s|$)/i);
  if(!match){status('Rennprogramm angezeigt. Rennbahn und Nummer bitte manuell übernehmen.','Race card displayed. Enter the course and race number manually.');return;}
- const city=match[1].replace(/\\s+TR$/i,'').trim();
+ const city=match[1].replace(/\s+(?:TR|TROTTO)$/i,'').trim();
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(race.startDate)).map(x=>[x.type,x.value]));
  $('biRaceTrack').value=city;$('biRaceNumber').value=match[2];$('biRaceDate').value=parts.year+'-'+parts.month+'-'+parts.day;$('biRaceTime').value=parts.hour+':'+parts.minute;
  for(let i=1;i<=3;i++)$('biRaceHorse'+i).value='';
