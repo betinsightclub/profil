@@ -1183,6 +1183,7 @@ body.bi-social-v2.bi-dashboard-open #biSocialNew{display:none!important}
 @media(max-width:600px){body.bi-social-v2 .page{width:100%;padding-inline:10px}#biSocialNav{gap:6px}.bi-social-button{padding:8px 11px;font-size:12px}body.bi-social-v2 #dashboardFeedList{padding:6px}#biSocialFloat{right:12px}}
 </style>
 <link rel="stylesheet" href="assets/social-feed/polish.css?v=20261214-2">
+<style id="bi-tipster-banner-style">body.bi-social-v2 .bi-social-tip-visual:has(.bi-tipster-banner){aspect-ratio:auto!important;background:transparent!important;min-height:0!important}body.bi-social-v2 .bi-social-tip-visual img.bi-tipster-banner{display:block;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important}</style>
 <script src="assets/social-feed/words.js?v=20261214-2"></script>
 </head>
 
@@ -2024,13 +2025,29 @@ function biSocialTime(value){
  if(!value)return 0;
  const t=Date.parse(value);return Number.isFinite(t)?t:0;
 }
+function biSocialNormalize(value){
+ return String(value||"").toLowerCase().replace(/ß/g,"ss").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
 function biSocialSport(sport){
- const s=String(sport||"").toLowerCase();
+ const s=biSocialNormalize(sport);
  if(s.includes("tennis"))return "🎾";
  if(s.includes("basket"))return "🏀";
- if(s.includes("trab")||s.includes("harness"))return "🐎";
- if(s.includes("fußball")||s.includes("football")||s.includes("soccer"))return "⚽";
+ if(/trab|harness|trotto|trotting/.test(s))return "🐎";
+ if(/fussball|football|soccer|calcio|futbol|futebol/.test(s))return "⚽";
  return "🏟️";
+}
+function biSocialBannerPath(row){
+ const author=biSocialNormalize(row.author),sport=biSocialSport(row.sport);
+ const league=biSocialNormalize(row.league),fixture=biSocialNormalize(row.fixture),kind=biSocialNormalize(row.sport);
+ const women=/\b(frauen|damen|women|womens|femenin[ao]|feminine|femminile|feminino|feminina|uwcl|nwsl|wsl|liga f|serie a fem|bundesliga f|d1 feminine)\b/.test([kind,league,fixture].join(" "))||/frauenfussball|damenfussball|womenfootball|fussballfrauen/.test(kind);
+ const folder="assets/social-feed/banners/";
+ if(author==="martin"&&sport==="🎾")return folder+"martin-tennis.webp";
+ if(author==="martin"&&sport==="⚽")return folder+"martin-football.webp";
+ if(author==="oltre il mercato"&&sport==="⚽")return folder+(women?"oltre-women.webp":"oltre-men.webp");
+ if((author==="volltreffer"||author==="frank")&&sport==="⚽")return folder+"volltreffer-football.webp";
+ if(author==="money of the line"&&sport==="⚽")return folder+"money-football.webp";
+ if(author==="santo pezzella"&&sport==="🐎")return folder+"santo-harness-italy.png";
+ return "";
 }
 function biSocialResultLabel(v){
  const k=String(v||"").trim().toUpperCase().replace(/[_-]/g," ");
@@ -2054,18 +2071,20 @@ function biSocialTipEntry(r,kind){
  const fixture=String(r.spiel||"");
  return {id:kind+":"+id,tipId:id,ts,kind,author:String(r.tippgeber||r.ersteller||"BetInsight"),sport:String(r.sportart||""),fixture:fixture.includes("█")?"":fixture,league:String(r.liga||""),date:String(r.spiel_datum||""),kickoff:String(r.anpfiff||""),price:String(r.preis_units??""),expired:r.expired===true,status};
 }
-function biSocialSportPicture(sport){
- const symbol=biSocialSport(sport);
+function biSocialSportPicture(row){
+ const symbol=biSocialSport(row.sport);
  const images={"⚽":"football","🎾":"tennis","🏀":"basketball","🐎":"harness","🏟️":"general"};
- const src=images[symbol]||"general";
- return '<img loading="lazy" decoding="async" alt="'+dashboardFeedEsc(biSocialT("Sportart – Symbolbild"))+'" data-sf-alt="Sportart – Symbolbild" src="assets/social-feed/'+src+'.svg">';
+ const fallback="assets/social-feed/"+(images[symbol]||"general")+".svg";
+ const banner=biSocialBannerPath(row);
+ const src=banner||fallback;
+ return '<img class="'+(banner?"bi-tipster-banner":"bi-sport-placeholder")+'" loading="lazy" decoding="async" alt="'+dashboardFeedEsc(biSocialT("Sportart – Symbolbild"))+'" data-sf-alt="Sportart – Symbolbild" src="'+src+'"'+(banner?' data-fallback="'+fallback+'" onerror="this.onerror=null;this.src=this.dataset.fallback"':'')+'>';
 }
 function biSocialTipHtml(row){
  const e=dashboardFeedEsc;
  const result=row.kind==="result";
  const state=row.status==="Gewonnen"||row.status==="Halb gewonnen"?"won":row.status==="Verloren"||row.status==="Halb verloren"?"lost":"neutral";
  const initials=String(row.author||"BI").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
- const img=biSocialSportPicture(row.sport);
+ const img=result?'':biSocialSportPicture(row);
  const bodyText=row.expired?"Die Veranstaltung ist bereits gestartet.":"Eine Analyse wurde veröffentlicht. Details bleiben bis zur Freischaltung geschützt.";
  const actionText=result?"Ergebnis ansehen":row.expired?"Zum Tipp-Center":"Analyse ansehen";
  const href="tipps/?feed_tip="+encodeURIComponent(row.tipId)+"&amp;feed_result="+(result?"1":"0");

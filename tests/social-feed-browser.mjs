@@ -4,7 +4,7 @@ const base = "http://127.0.0.1:8765/";
 const ts=(n)=>new Date(Date.UTC(2026,0,10,12,0,n)).toISOString();
 const posts=Array.from({length:45},(_,i)=>({id:"p"+i,distribution_scope:"GLOBAL",published_at:ts(40-i),created_at:ts(40-i),author:"Test-Trainer",body:"Öffentlicher Beitrag "+i,comments:[],reactions:[],is_official:i===0}));
 posts.push({id:"private",distribution_scope:"PROFILE",published_at:ts(45),body:"PRIVATE CONTENT"});
-const tip={tipp_id:"BI-TESTFIXTURE-001",veroeffentlicht_am:ts(42),spiel:"Team A – Team B",sportart:"Fußball",liga:"Test-Liga",tippgeber:"Test-Tippgeber",preis_units:"3",expired:false,markt:"PRIVATE_MARKET",tipp:"PRIVATE_SELECTION",analyse:"PRIVATE_ANALYSIS",quote:99};
+const tip={tipp_id:"BI-TESTFIXTURE-001",veroeffentlicht_am:ts(42),spiel:"Team A – Team B",sportart:"Fussball",liga:"Test-Liga",tippgeber:"Martin",preis_units:"3",expired:true,markt:"PRIVATE_MARKET",tipp:"PRIVATE_SELECTION",analyse:"PRIVATE_ANALYSIS",quote:99};
 tip.tipp_id="BI-SMOKE-001";
 const result={...tip,tipp_id:"BI-SMOKE-002",bestaetigt_am:ts(41),ergebnis_status:"HALB GEWONNEN"};
 const browser=await chromium.launch({headless:true,channel:"chrome"});
@@ -54,6 +54,10 @@ try{
  assert.equal(await page.locator("#dashboardFeedList").innerText().then(s=>s.includes("PRIVATE CONTENT")),false);
  await page.locator(".bi-social-tip img").first().scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>{const e=document.querySelector(".bi-social-tip img");return e?.complete&&e.naturalWidth>0});
+ assert.match(await page.locator(".bi-social-tip img").first().getAttribute("src"),/banners\/martin-football\.webp$/);
+ const checks=await page.evaluate(()=>[["Martin","Tennis","","martin-tennis.webp"],["Martin","Fussball","","martin-football.webp"],["Oltre il Mercato","Fußball","Serie A","oltre-men.webp"],["Oltre il Mercato","Fußball","Women's Super League","oltre-women.webp"],["VOLLTREFFER","Fussball","","volltreffer-football.webp"],["Money of the Line","Fußball","","money-football.webp"],["Santo Pezzella","Trabrennen Italien","","santo-harness-italy.png"]].map(([author,sport,league,file])=>({src:biSocialBannerPath({author,sport,league}),file})));
+ for(const {src,file} of checks){assert.ok(src.endsWith(file));const response=await context.request.get(base+src);assert.equal(response.status(),200);assert.ok((await response.body()).length>1000)}
+ assert.equal(await page.locator(".bi-compact-result img").count(),0);
  await page.locator("#biSocialLogin").click();
  assert.equal(await page.locator("#biLoginDialog").isVisible(),true);
  await page.locator("#biLoginClose").click();
