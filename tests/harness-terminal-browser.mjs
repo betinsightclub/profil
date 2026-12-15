@@ -20,13 +20,14 @@ try{
  const page=await browser.newPage();
  const event={id:'836ad618789e171f7357649ce8e62b49',sport_key:'soccer_epl',sport_title:'EPL',home_team:'Chelsea',away_team:'Crystal Palace',commence_time:new Date(Date.now()+86400000).toISOString()};
  const basketEvent={id:'basket-test-001',sport_key:'basketball_euroleague',home_team:'Auto Home',away_team:'Auto Away',commence_time:new Date(Date.now()+86400000*3).toISOString()};
- let oddsCalls=0,empty=false;const publishes=[];
+ let oddsCalls=0,empty=false,harnessEmpty=false,harnessCalls=0;const publishes=[];
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.text().startsWith('BI_PARSE'))console.log(m.text())});
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/'))return route.continue();
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
   let body={ok:true,session_valid:'JA',adminId:'ADM-001',admin_id:'ADM-001',role:'MASTER',master:'JA',name:'Local integration test',events:[]};
   if(route.request().url().includes('betinsight-basketball-admin')){
+    if(p.action==='harness-races'){harnessCalls++;assert.match(p.session_hash,/^[0-9a-f]{64}$/);const startDate=new Date(Date.now()+86400000*3).toISOString();body={ok:true,races:harnessEmpty?[]:[{id:'test-it',country:'IT',name:'NAPOLI TR R4 TEST',startDate,horses:[{number:5,name:'Test horse',jockey:'Test driver',active:true,markets:[{type:'WIN',places:1,decimal:2.5}]}]},{id:'test-fr',country:'FR',name:'FRANCE R2 TEST',startDate,horses:[]}]};}
     if(p.action==='leagues')body={ok:true,leagues:[{sport_key:basketEvent.sport_key,title:'EuroLeague'}]};
     if(p.action==='events')body={ok:true,events:[basketEvent]};
     if(p.action==='odds')body={ok:true,odds:{...basketEvent,bookmakers:[{key:'mock',title:'Mock book',markets:[{key:'totals',outcomes:[{name:'Over',point:160.5,price:1.92},{name:'Under',point:160.5,price:1.99},{name:'Over',point:161.5,price:3.5}]}]}]}};
@@ -52,6 +53,17 @@ try{
  assert.match(await sport.textContent(),/Trabrennen Italien/);
  await sport.click();
  await page.waitForFunction(()=>document.getElementById('biRaceCourseList')?.options.length===23);
+ await page.waitForFunction(()=>document.getElementById('biRaceLive')?.options.length===2);
+ assert.equal(harnessCalls,1);
+ await page.selectOption('#biRaceLive','test-it');
+ assert.match(await page.locator('#biRaceLiveRunners').textContent(),/Test horse.*2.50/);
+ assert.equal(await page.locator('#biRaceNumber').inputValue(),'4');
+ assert.equal(await page.locator('#biRaceTrack').inputValue(),'NAPOLI');
+ harnessEmpty=true;await page.click('#biRaceLiveRefresh');
+ await page.waitForFunction(()=>document.getElementById('biRaceLiveStatus').textContent.includes('Aktuell keine'));
+ assert.equal(await page.locator('#biRaceLive option').count(),1);
+ assert.equal(harnessCalls,2);
+ await page.locator('[data-bi-sport-btn="Fussball"]').click();await sport.click();
  await page.selectOption('#bi-tipster-language','en');
  await page.waitForFunction(()=>document.querySelector('[data-bi-sport-btn="Trabrennen"]').textContent.includes('Italian harness racing'));
  assert.equal(await page.locator('#biRaceMarket option[value="win"]').textContent(),'Win');
