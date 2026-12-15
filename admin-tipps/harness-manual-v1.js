@@ -5,25 +5,60 @@
 'use strict';
 const clean=v=>String(v??'').trim();
 const markets={win:{size:1,label:'Trabrennen · Sieg / Win'},exacta:{size:2,label:'Trabrennen · Zweierwette / Exacta'},trifecta:{size:3,label:'Trabrennen · Dreierwette / Trifecta'}};
-function normalize(input,now){
+function romeStamp(date){
+ const o=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
+ return {date:o.year+'-'+o.month+'-'+o.day,time:o.hour+':'+o.minute};
+}
+function liveCard(r){
+ const match=clean(r?.name).match(/^(.+?)\s+R([1-9]\d?)(?:\s|$)/i);
+ const start=new Date(r?.startDate);
+ if(!match||r.country!=='IT'||!Number.isFinite(+start))return null;
+ const track=match[1].replace(/\s+(?:TR|TROTTO)$/i,'').trim();
+ return {track,race:match[2],...romeStamp(start)};
+}
+const courseKey=s=>clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function matchesMeeting(card,course,date){
+ if(!card||!course||card.date!==date)return false;
+ const {city,name}=course,k=courseKey(card.track);
+ return !!k&&[city,name,city+' '+name].map(courseKey).includes(k);
+}
+const activeRunners=r=>(Array.isArray(r?.horses)?r.horses:[]).filter(h=>h?.active===true&&/^([1-9]|[1-9][0-9])$/.test(clean(h.number))&&clean(h.name));
+function normalize(input,now,liveRace=null){
  if(clean(input.race_country_code)!=='IT')return null;
  const track=clean(input.track),race=clean(input.race),date=clean(input.date),time=clean(input.time),market=clean(input.market);
  const rule=markets[market],horses=(input.horses||[]).map(clean);
  if(!track||track.length>100||/[<>|;\r\n]/.test(track)||!/^([1-9]|[1-9][0-9])$/.test(race)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||date+'T'+time<=now||!rule||horses.length!==rule.size||horses.some(h=>!/^([1-9]|[1-9][0-9])$/.test(h))||new Set(horses).size!==horses.length)return null;
+ if(liveRace){
+  const r=liveCard(liveRace),valid=new Set(activeRunners(liveRace).map(h=>clean(h.number)));
+  if(!r||r.track!==track||r.race!==race||r.date!==date||r.time!==time||horses.some(h=>!valid.has(h)))return null;
+ }
  const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==date)return null;
  return {sport_key:'harness-racing',race_country_code:'IT',track,race,date,time,market,horses,game:track+' – Rennen '+race,league:track,marketLabel:rule.label,pick:horses.map(h=>'#'+h).join(' – ')};
 }
 function validatePrice(odds,units,cap=8){return Number.isFinite(odds)&&odds>=1.01&&odds<=1000000&&Number.isFinite(units)&&units>=.25&&units<=cap&&(units<=5?Number.isInteger(units*4):Number.isInteger(units))}
-const core={normalize,validatePrice,markets};
+const core={normalize,validatePrice,markets,liveCard,matchesMeeting};
 if(typeof module==='object'&&module.exports)module.exports=core;
 if(!root.document)return;
 const $=id=>document.getElementById(id);
-let active=false,applied=null,panel,locked=[],lastStatus=null,calendar=null,calendarPromise=null,calendarError=false,liveRaces=[],liveState='idle',livePromise=null;
+let active=false,applied=null,panel,locked=[],lastStatus=null,calendar=null,calendarPromise=null,calendarError=false,liveRaces=[],liveState='idle',livePromise=null,liveId='';
 const lang=()=> $('bi-tipster-language')?.value==='en'?'en':'de';
 const tr=(de,en)=>lang()==='en'?en:de;
 const set=(id,v,event='input')=>{const e=$(id);if(e){e.value=String(v);e.dispatchEvent(new Event(event,{bubbles:true}))}};
-function nowBerlin(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const o=Object.fromEntries(p.map(x=>[x.type,x.value]));return o.year+'-'+o.month+'-'+o.day+'T'+o.hour+':'+o.minute}
-function spec(){const m=$('biRaceMarket').value;return normalize({race_country_code:'IT',track:$('biRaceTrack').value,race:$('biRaceNumber').value,date:$('biRaceDate').value,time:$('biRaceTime').value,market:m,horses:['1','2','3'].slice(0,markets[m]?.size||0).map(n=>$('biRaceHorse'+n).value)},nowBerlin())}
+function nowBerlin(){const {date,time}=romeStamp(new Date());return date+'T'+time}
+function selectedRace(){return liveRaces.find(r=>r.id===liveId&&Date.parse(r.startDate)>Date.now())}
+function spec(){const m=$('biRaceMarket').value,r=selectedRace();if(liveId&&!r)return null;return normalize({race_country_code:'IT',track:$('biRaceTrack').value,race:$('biRaceNumber').value,date:$('biRaceDate').value,time:$('biRaceTime').value,market:m,horses:['1','2','3'].slice(0,markets[m]?.size||0).map(n=>$(liveId?'biRaceRunner'+n:'biRaceHorse'+n).value)},nowBerlin(),r)}
+function clearRunners(){for(let i=1;i<=3;i++)for(const prefix of ['biRaceHorse','biRaceRunner'])$(prefix+i).value=''}
+function resetLive(){liveId='';clearRunners();$('biRaceNumber').value='';$('biRaceTime').value='';}
+function renderRunners(){
+ const race=selectedRace(),runners=activeRunners(race);
+ for(const id of ['Track','Date','Number','Time'])$('biRace'+id).readOnly=!!race;
+ for(let i=1;i<=3;i++){
+  const input=$('biRaceHorse'+i),select=$('biRaceRunner'+i),old=select.value,label=input.parentElement.querySelector('label');
+  input.hidden=!!race;select.hidden=!race;label.htmlFor=race?select.id:input.id;
+  select.replaceChildren(new Option(tr('Starter auswählen','Select runner'),''),...runners.map(h=>new Option('#'+h.number+' · '+h.name,String(h.number))));
+  if(runners.some(h=>String(h.number)===old))select.value=old;
+ }
+}
 function status(de,en){lastStatus=[de,en];$('biRaceStatus').textContent=tr(de,en)}
 function clear(){applied=null;root.__biClearManualEvent?.();for(const id of ['manualSourceName','manualQuote','manualSourceUrl'])set(id,'');set('markt','','change');set('customMarketName','');set('customSelectionName','')}
 function invalidate(){if(!active)return;clear();status('Geändert – erneut übernehmen.','Changed – apply again.')}
@@ -56,17 +91,19 @@ function render(){
  for(const opt of $('biRaceMarket').options)if(labels[opt.value])opt.textContent=tr(...labels[opt.value]);
  renderCalendar();
  renderLive();
+ renderRunners();
  renderAppliedLabels();
 }
 function renderLive(){
  const sel=$('biRaceLive'),msg=$('biRaceLiveStatus'),list=$('biRaceLiveRunners'),btn=$('biRaceLiveRefresh');
  if(!sel||!msg||!list||!btn)return;
- const old=sel.value;
- sel.replaceChildren(new Option(tr('API-Rennen auswählen','Select API race'),''),...liveRaces.map(r=>new Option(new Date(r.startDate).toLocaleString(lang()==='en'?'en-GB':'de-DE',{timeZone:'Europe/Rome'})+' · '+r.name,r.id)));
- if(liveRaces.some(r=>r.id===old))sel.value=old;
- sel.disabled=!liveRaces.length;btn.disabled=liveState==='loading';
+ const [date,key]=$('biRaceMeeting').value.split('|'),course=calendar?.courses.find(c=>c.key===key);
+ const races=liveRaces.filter(r=>Date.parse(r.startDate)>Date.now()&&(!course||matchesMeeting(liveCard(r),course,date)));
+ sel.replaceChildren(new Option(tr('API-Rennen auswählen','Select API race'),''),...races.map(r=>new Option(new Date(r.startDate).toLocaleString(lang()==='en'?'en-GB':'de-DE',{timeZone:'Europe/Rome'})+' · '+r.name,r.id)));
+ if(races.some(r=>r.id===liveId))sel.value=liveId;
+ sel.disabled=!races.length;btn.disabled=liveState==='loading';
  const messages={idle:['Rennprogramm wird beim Öffnen geladen.','Race card loads on opening.'],loading:['Rennprogramm wird abgerufen …','Loading race card …'],empty:['API erreichbar. Aktuell keine kommenden italienischen Trabrennen im Datenfeed.','API connected. No upcoming Italian harness races in the race feed at present.'],ready:[liveRaces.length+' italienische Rennen verfügbar.',liveRaces.length+' Italian races available.'],limit:['Abruflimit erreicht. Amtlicher Kalender und manuelle Eingabe bleiben verfügbar.','Request limit reached. Official calendar and manual entry remain available.'],error:['API momentan nicht verfügbar. Amtlichen Kalender oder manuelle Eingabe nutzen.','API currently unavailable. Use the official calendar or manual entry.']};
- msg.textContent=tr(...(messages[liveState]||messages.idle));
+ msg.textContent=course&&liveState==='ready'?races.length?tr(races.length+' Rennen für diesen Renntag.',races.length+' races for this meeting.'):tr('Keine API-Rennen für diesen Renntag. Manuelle Eingabe bleibt möglich.','No API races for this meeting. Manual entry is still available.'):tr(...(messages[liveState]||messages.idle));
  list.replaceChildren();
  const race=liveRaces.find(r=>r.id===sel.value);if(!race)return;
  for(const h of race.horses||[]){
@@ -87,21 +124,29 @@ async function loadLive(){
   const res=await fetch('https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-basketball-admin',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'harness-races',session_hash})});
   const data=await res.json();
   if(!res.ok||data.ok!==true){liveState=data.error==='DAILY_API_LIMIT'?'limit':'error';liveRaces=[];return;}
-  liveRaces=(Array.isArray(data.races)?data.races:[]).filter(r=>r.country==='IT'&&r.id&&typeof r.name==='string'&&Date.parse(r.startDate)>Date.now());
+  liveRaces=(Array.isArray(data.races)?data.races:[]).filter(r=>r.country==='IT'&&r.id&&liveCard(r)&&Date.parse(r.startDate)>Date.now());
   liveState=liveRaces.length?'ready':'empty';
- })().catch(()=>{liveState='error';liveRaces=[]}).finally(()=>{livePromise=null;renderLive()});
+ })().catch(()=>{liveState='error';liveRaces=[]}).finally(()=>{
+  livePromise=null;
+  if(liveId){
+   const r=selectedRace(),old=r&&liveCard(r);
+   if(!old||old.track!==$('biRaceTrack').value||old.race!==$('biRaceNumber').value||old.date!==$('biRaceDate').value||old.time!==$('biRaceTime').value){resetLive();invalidate();}
+   else if([1,2,3].some(i=>{const n=$('biRaceRunner'+i).value;return n&&!activeRunners(r).some(h=>String(h.number)===n)})){clearRunners();invalidate();}
+  }
+  render();
+ });
  return livePromise;
 }
 function chooseLive(){
- renderLive();
- const race=liveRaces.find(r=>r.id===$('biRaceLive').value);if(!race)return;
- const match=race.name.match(/^(.+?)\s+R([1-9]\d?)(?:\s|$)/i);
- if(!match){status('Rennprogramm angezeigt. Rennbahn und Nummer bitte manuell übernehmen.','Race card displayed. Enter the course and race number manually.');return;}
- const city=match[1].replace(/\s+(?:TR|TROTTO)$/i,'').trim();
- const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(race.startDate)).map(x=>[x.type,x.value]));
- $('biRaceTrack').value=city;$('biRaceNumber').value=match[2];$('biRaceDate').value=parts.year+'-'+parts.month+'-'+parts.day;$('biRaceTime').value=parts.hour+':'+parts.minute;
- for(let i=1;i<=3;i++)$('biRaceHorse'+i).value='';
- invalidate();status('API-Rennen übernommen. Starter auswählen. Feste Originalquote separat prüfen.','API race applied. Select runners. Verify fixed original odds separately.');
+ const id=$('biRaceLive').value,race=liveRaces.find(r=>r.id===id&&Date.parse(r.startDate)>Date.now()),card=liveCard(race);
+ resetLive();
+ if(card){
+  liveId=id;
+  for(const [field,val] of Object.entries({Track:card.track,Number:card.race,Date:card.date,Time:card.time}))$('biRace'+field).value=val;
+ }
+ invalidate();
+ if(card)status('API-Rennen übernommen. Starter auswählen. Feste Originalquote separat prüfen.','API race applied. Select runners. Verify fixed original odds separately.');
+ render();
 }
 function renderCalendar(){
  const sel=$('biRaceMeeting'),msg=$('biRaceCalendarStatus');
@@ -131,13 +176,13 @@ function loadCalendar(){
 function chooseMeeting(){
  const [date,key]=$('biRaceMeeting').value.split('|');
  const c=calendar?.courses.find(x=>x.key===key);
- if(!c||!date)return;
- $('biRaceTrack').value=c.city;
- $('biRaceDate').value=date;
- $('biRaceNumber').value='';$('biRaceTime').value='';
- for(let i=1;i<=3;i++)$('biRaceHorse'+i).value='';
+ resetLive();
+ $('biRaceTrack').value=c?.city||'';
+ $('biRaceDate').value=c?date:'';
  invalidate();
- status('Renntag übernommen. Rennnummer, Startzeit und Starter bitte aus dem Rennprogramm ergänzen.','Meeting selected. Enter the race number, start time and runners from the race programme.');
+ if(c)status('Renntag übernommen. Wähle ein verfügbares Rennen oder erfasse es manuell.','Meeting selected. Choose an available race or enter it manually.');
+ render();
+
 }
 function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='function'){clear();status('Bitte gültige Renndaten und unterschiedliche Pferdenummern eingeben.','Enter valid race data and distinct horse numbers.');return}
  clear();const slug=s.track.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').slice(0,40);
@@ -145,10 +190,17 @@ function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='functio
  set('sportart','Trabrennen');set('markt','Eigener Markt','change');set('referenceMode','own','change');set('customMarketName',s.marketLabel);set('customSelectionName',s.pick);applied=s;renderAppliedLabels();status('Übernommen. Bitte Buchmacher und feste Originalquote erfassen.','Applied. Enter bookmaker and fixed original odds.');
 }
 function enter(){active=true;applied=null;panel.hidden=false;document.body.classList.add('bi-harness-active');const sport=$('sportart');if(sport?.tagName==='SELECT'&&![...sport.options].some(o=>o.value==='Trabrennen'))sport.add(new Option('Trabrennen','Trabrennen'));if($('liveAlarmToggle')?.getAttribute('aria-pressed')==='true')$('liveAlarmToggle').click();for(const id of ['markt','selection','line','customMarketName','customSelectionName','referenceMode','liveAlarmToggle']){const e=$(id);if(e){locked.push([e,e.disabled]);e.disabled=true}}for(const id of ['markt','selection','line','referenceMode'])$(id)?.parentElement?.classList.add('bi-harness-native');clear();set('sportart','Trabrennen');render();loadCalendar();loadLive();status('Nur einzelne, geordnete Wetten mit fester Quote.','Only single ordered bets with fixed odds.')}
-function leave(){if(!active)return;active=false;clear();panel.hidden=true;document.body.classList.remove('bi-harness-active');for(const [e,d] of locked)e.disabled=d;locked=[];document.querySelectorAll('.bi-harness-native').forEach(e=>e.classList.remove('bi-harness-native'));set('sportart','Fussball')}
+function leave(){if(!active)return;if(liveId)resetLive();active=false;clear();panel.hidden=true;document.body.classList.remove('bi-harness-active');for(const [e,d] of locked)e.disabled=d;locked=[];document.querySelectorAll('.bi-harness-native').forEach(e=>e.classList.remove('bi-harness-native'));set('sportart','Fussball')}
 function mount(host){panel=host;panel.setAttribute('data-bi-props','harness');const css=document.createElement('style');css.textContent='.bi-harness-active #bi-props,.bi-harness-active .bi-harness-native,.bi-harness-active #customMarketWrap,.bi-harness-active #customSelectionWrap,.bi-harness-active #comboSection,.bi-harness-active #liveAlarmSection{display:none!important}#biHarnessPanel[hidden],#biHarnessPanel [hidden]{display:none!important}#biHarnessPanel .race-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#biHarnessPanel input,#biHarnessPanel select{width:100%;box-sizing:border-box}#biHarnessPanel label{display:block;margin-bottom:5px}@media(max-width:650px){#biHarnessPanel .race-grid{grid-template-columns:1fr}}';document.head.append(css);
  const field=(id,de,en,type='text',attrs='')=>'<div id="biRace'+id+'Wrap"><label for="biRace'+id+'" data-de="'+de+'" data-en="'+en+'"></label><input id="biRace'+id+'" type="'+type+'" '+attrs+'></div>';
  panel.innerHTML='<h3 data-de="Trabrennen Italien" data-en="Italian harness racing"></h3><p role="note" style="color:#ffcf82;font-weight:700" data-de="Vorschau: Renndaten und Tipp erfassen und prüfen. Speichern und kostenpflichtige Veröffentlichung sind noch gesperrt." data-en="Preview: enter and check race details and picks. Saving and paid publication are not enabled yet."></p><p data-de="Rennland: Italien · Rennkalender · manuelle Einzelrennen · feste Originalquote." data-en="Race country: Italy · race calendar · manual race details · fixed original odds."></p><div style="margin-bottom:12px"><label for="biRaceLive" data-de="Aktuelle italienische Rennen" data-en="Current Italian races"></label><select id="biRaceLive"></select><button type="button" class="btn secondary" id="biRaceLiveRefresh" data-de="Rennprogramm aktualisieren" data-en="Refresh race card" style="margin-top:8px;width:100%"></button><p id="biRaceLiveStatus" role="status" style="font-size:13px;color:#b9d8e8"></p><div id="biRaceLiveRunners" style="font-size:13px"></div></div><div><label for="biRaceMeeting" data-de="Amtlichen Renntag auswählen" data-en="Select official race meeting"></label><select id="biRaceMeeting"></select><p id="biRaceCalendarStatus" role="status" style="font-size:12px;color:#b9d8e8"></p><datalist id="biRaceCourseList"></datalist></div><div class="race-grid">'+field('Track','Rennbahn','Racecourse','text','maxlength="100" list="biRaceCourseList"')+field('Number','Rennnummer','Race number','number','min="1" max="99" step="1"')+field('Date','Datum (Rom)','Date (Rome)','date')+field('Time','Startzeit (Rom)','Start time (Rome)','time')+'<div><label for="biRaceMarket" data-de="Wettart" data-en="Bet type"></label><select id="biRaceMarket"><option value="win">Sieg / Win</option><option value="exacta">Zweierwette / Exacta</option><option value="trifecta">Dreierwette / Trifecta</option></select></div>'+field('Horse1','1. Platz','1st place','number','min="1" max="99" step="1"')+field('Horse2','2. Platz','2nd place','number','min="1" max="99" step="1"').replace('biRaceHorse2Wrap','biRaceHorseWrap2')+field('Horse3','3. Platz','3rd place','number','min="1" max="99" step="1"').replace('biRaceHorse3Wrap','biRaceHorseWrap3')+'</div><button type="button" class="btn" id="biRaceApply" style="margin-top:12px;width:100%" data-de="Rennen übernehmen" data-en="Apply race and selection"></button><div id="biRaceStatus" role="status"></div>';
+ const meeting=$('biRaceMeeting').parentElement;
+ panel.insertBefore(meeting,$('biRaceLive').parentElement);
+ for(let i=1;i<=3;i++){
+  const select=document.createElement('select');select.id='biRaceRunner'+i;select.hidden=true;
+  $('biRaceHorse'+i).after(select);
+  select.addEventListener('change',invalidate);
+ }
  panel.addEventListener('input',e=>{if(e.target.matches('input'))invalidate()});$('biRaceMarket').addEventListener('change',()=>{invalidate();render()});$('biRaceMeeting').addEventListener('change',chooseMeeting);$('biRaceLive').addEventListener('change',chooseLive);$('biRaceLiveRefresh').addEventListener('click',loadLive);$('biRaceApply').addEventListener('click',apply);document.addEventListener('change',e=>{if(e.target.id==='bi-tipster-language'){render();queueMicrotask(render)}});render();
 }
 // Preview launch: prevent any submission; never send a harness tip or private practice request.
