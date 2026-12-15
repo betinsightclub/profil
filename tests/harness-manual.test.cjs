@@ -19,3 +19,19 @@ test('race country is separate and mandatory; only Italy is accepted',()=>{
  assert.equal(normalize(base,now).race_country_code,'IT');assert.equal(normalize(base,now).sport_key,'harness-racing');
  for(const country of ['DE','FR','',undefined])assert.equal(normalize({...base,race_country_code:country},now),null);
 });
+
+test('live exacta cannot use an unlisted or scratched starter or a different race',()=>{
+ const r={name:'Napoli TR R4',country:'IT',startDate:'2026-12-15T14:30:00Z',horses:[{number:5,name:'Runner 5',active:true},{number:3,name:'Runner 3',active:true},{number:8,name:'Runner 8',active:false}]};
+ const ordered={...base,market:'exacta',horses:['5','3']};
+ assert.equal(normalize(ordered,now,r).pick,'#5 – #3');
+ for(const edit of [{horses:['5','99']},{horses:['5','8']},{race:'5'},{track:'Roma'},{time:'16:30'}])assert.equal(normalize({...ordered,...edit},now,r),null);
+});
+test('official meeting matches the Rome date and course explicitly',()=>{
+ const {liveCard,matchesMeeting}=require('../admin-tipps/harness-manual-v1.js');
+ const r=liveCard({name:'ROMA CAPANNELLE TR R1',country:'IT',startDate:'2026-12-14T23:30:00Z'});
+ assert.deepEqual(r,{track:'ROMA CAPANNELLE',race:'1',date:'2026-12-15',time:'00:30'});
+ const course={city:'Roma',name:'Capannelle'};
+ assert.equal(matchesMeeting(r,course,'2026-12-15'),true);
+ assert.equal(matchesMeeting(r,course,'2026-12-14'),false);
+ assert.equal(matchesMeeting(r,{city:'Napoli',name:'Agnano'},'2026-12-15'),false);
+});
