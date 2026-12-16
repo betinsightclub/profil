@@ -50,7 +50,7 @@ function explain(t, language, identifyLeague) {
   }[lang];
   const side=norm(team)===norm(teams[0])?"1":"2";
   const formatted=(line>0?"+":"")+String(line).replace(".",["de","es","pt","it","fr","nl"].includes(lang)?",":".");
-  const base={label:d[0],searchLabel:guide[0],search:"Handicap / Asian Handicap — "+team+" "+formatted+" · "+guide[2],note:guide[1]};
+  const base={label:d[0],searchLabel:guide[0],search:(Number.isInteger(line)||!Number.isInteger(line*2)?"Asian Handicap (2-way)":"Handicap / Asian Handicap")+" — "+team+" "+formatted+" · "+guide[2],note:guide[1]};
   if(zero){
     const z={
       de:[`${team} gewinnt – bei Unentschieden Einsatz zurück.`,"Reguläre Spielzeit: Bei Niederlage ist die Wette verloren.",`Gleichwertiger Markt: Draw No Bet – ${team} (Sieg, Erstattung bei Unentschieden).`],
