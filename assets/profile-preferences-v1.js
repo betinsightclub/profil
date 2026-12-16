@@ -42,7 +42,7 @@ function openDialog(){
  ensureStyle();const token=activeToken,gen=generation;
  const d=el("dialog");d.id="biPreferencesDialog";d.setAttribute("aria-labelledby","biPreferencesTitle");dialog=d;
  let selectedLanguage=LANGS.some(x=>x[0]===data?.language)?data.language:"";
- let selectedCountry=data?.country||"";
+ let selectedCountry=data?.country||data?.suggested_country||"";
  const form=el("form");d.appendChild(form);
  const alive=()=>gen===generation&&readToken()===token;
  const title=(txt,step,locale)=>{const progress=el("p",step+" / 2","bi-pref-note");const h=el("h2",txt);h.id="biPreferencesTitle";form.lang=locale;form.append(progress,h)};
@@ -61,7 +61,7 @@ function openDialog(){
   form.onsubmit=async e=>{
    e.preventDefault();if(busy||!alive())return;
    if(!data){busy=true;btn.submit.disabled=btn.back.disabled=true;btn.submit.textContent="Loading …";
-    try{const loaded=await call(token,"read");if(!alive())return;data=loaded;selectedLanguage=LANGS.some(x=>x[0]===loaded.language)?loaded.language:"";selectedCountry=loaded.country||"";firstStep()}
+    try{const loaded=await call(token,"read");if(!alive())return;data=loaded;selectedLanguage=LANGS.some(x=>x[0]===loaded.language)?loaded.language:"";selectedCountry=loaded.country||loaded.suggested_country||"";firstStep()}
     catch(_){if(alive()){err.textContent=T.en[7];btn.submit.textContent="Load settings";btn.submit.disabled=btn.back.disabled=false}}
     finally{if(gen===generation)busy=false}return;
    }
@@ -75,7 +75,9 @@ function openDialog(){
   const backLabels={de:"Zurück",en:"Back",es:"Atrás",pt:"Voltar",it:"Indietro",fr:"Retour",nl:"Terug","zh-tw":"返回"};
   const btn=actions(t[5],backLabels[locale]);btn.submit.disabled=!country.value;
   const later=el("button",t[6]);later.type="button";btn.box.appendChild(later);
-  form.append(lc,country,err,btn.box,el("p",t[10],"bi-pref-note"));
+  form.append(lc,country);
+  if(!data?.country&&data?.suggested_country){const hints={de:"Bitte bestätige oder korrigiere das vorgeschlagene Land.",en:"Please confirm or correct the suggested country.",es:"Confirma o corrige el país sugerido.",pt:"Confirme ou corrija o país sugerido.",it:"Conferma o correggi il paese suggerito.",fr:"Confirme ou corrige le pays proposé.",nl:"Bevestig of corrigeer het voorgestelde land.","zh-tw":"請確認或更正建議的居住國家或地區。"};form.appendChild(el("p",hints[locale],"bi-pref-note"));}
+  form.append(err,btn.box,el("p",t[10],"bi-pref-note"));
   country.addEventListener("change",()=>{selectedCountry=country.value;btn.submit.disabled=!COUNTRIES.includes(country.value)});
   btn.back.addEventListener("click",()=>{if(!busy){selectedCountry=country.value;firstStep()}});
   later.addEventListener("click",dismiss);
