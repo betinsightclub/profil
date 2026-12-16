@@ -27,7 +27,7 @@ function confirmedBookmakers(r){
 }
 function confirmedEventBookmakers(r){
  var a=r&&r.bookmaker_access;
- if(!["DE","BG"].includes(String(r?.bookmaker_country||""))||!Array.isArray(a?.event_providers))return [];
+ if(!["DE","BG","AT","CH"].includes(String(r?.bookmaker_country||""))||!Array.isArray(a?.event_providers))return [];
  var seen=new Set(),now=Date.now();
  return a.event_providers.filter(function(p){
   if(!p||p.country_allowed!==true||p.event_verified!==true||typeof p.id!=="string"||!p.id.trim()||typeof p.name!=="string"||!p.name.trim()||seen.has(p.id))return false;
@@ -171,6 +171,7 @@ function appendBookmakerAvailability(card,r){
   var checked=Math.min.apply(null,providers.map(function(p){return Date.parse(p.checked_at)}));
   var stamp="";try{stamp=new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(checked))+" CET/CEST"}catch(_){}
   panel.appendChild(ele("div","bi-bookmakers-empty",eventLabels[1]+(stamp?" · "+eventLabels[2]+": "+stamp:"")));
+  if(country==="CH"){var regional={de:"Jouez Sport: nur Westschweiz (Romandie). Persönliche regionale Berechtigung nicht geprüft.",en:"Jouez Sport: French-speaking Switzerland only. Individual regional eligibility not verified.",es:"Jouez Sport: solo Suiza francófona. Elegibilidad regional individual no verificada.",pt:"Jouez Sport: apenas Suíça francófona. Elegibilidade regional individual não verificada.",it:"Jouez Sport: solo Svizzera romanda. Idoneità regionale individuale non verificata.",fr:"Jouez Sport : Suisse romande uniquement. Éligibilité régionale individuelle non vérifiée.",nl:"Jouez Sport: alleen Franstalig Zwitserland. Individuele regionale toelating niet gecontroleerd.","zh-tw":"Jouez Sport：僅限瑞士法語區，未確認個人區域資格。"};panel.appendChild(ele("div","bi-bookmakers-empty",regional[locale]||regional.en));}
   // Keep an already-open view from displaying expired evidence indefinitely.
   var expiry=Math.min.apply(null,providers.map(function(p){return Date.parse(p.verified_until)}));
   function expireWhenDue(){
