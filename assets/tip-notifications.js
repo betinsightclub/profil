@@ -249,7 +249,7 @@
     const label = count === 1 ? "🔥 1 neuer Tipp" : `🔥 ${count} neue Tipps`;
     if (notice.textContent !== label) notice.textContent = label;
   }
-  function showToast() { renderCompactNotice(); }
+  function showToast() { if(!window.BetInsightProfilePreferences?.blocksTipPopup?.())renderCompactNotice(); }
 
   function closePopup() { document.getElementById("biTipPopupOverlay")?.remove(); }
 
@@ -270,6 +270,8 @@
   function showLoginPopup() {
     const count = unread();
     if (!isDashboard() || count <= 0 || !dashboardToken || !currentStatus) return;
+    // Profile completion has priority. Do not acknowledge/suppress unread tips while waiting.
+    if (window.BetInsightProfilePreferences?.blocksTipPopup?.()) return;
     if (popupSequenceThisVisit !== null && popupSequenceThisVisit >= currentStatus.sequence) return;
     popupSequenceThisVisit = currentStatus.sequence;
     ensureStyles();
@@ -446,6 +448,7 @@
     if (!isDashboard() && !isTips()) return;
     installUserTipFiltering();
     installClickCapture();
+    window.addEventListener("bi:profile-preferences-ready",()=>{if(isDashboard()&&initialized&&currentStatus)showLoginPopup();});
     check(true);
     setTimeout(renderBadge, 1200);
     setTimeout(renderBadge, 3200);
