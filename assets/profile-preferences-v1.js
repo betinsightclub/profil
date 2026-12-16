@@ -24,7 +24,7 @@ window.BetInsightProfilePreferences={blocksTipPopup:blocked};
 function release(){status="ready";window.dispatchEvent(new CustomEvent("bi:profile-preferences-ready"))}
 async function call(token,operation,fields={}){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),60000);
- try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",credentials:"omit",body:JSON.stringify({token,operation,...fields}),signal:ctrl.signal});const v=await r.json();if(!r.ok||v?.ok!==true)throw Error("PROFILE_REQUEST_FAILED");return v;}finally{clearTimeout(timer)}
+ try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",credentials:"omit",body:JSON.stringify({token,operation,...fields}),signal:ctrl.signal});const v=await r.json();if(!r.ok||v?.ok!==true)throw Error(r.status===401?"UNAUTHORIZED":"PROFILE_REQUEST_FAILED");return v;}finally{clearTimeout(timer)}
 }
 function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
 function ensureStyle(){if(document.getElementById("biPreferencesStyle"))return;const s=el("style");s.id="biPreferencesStyle";s.textContent="#biPreferencesDialog{width:min(460px,calc(100vw - 28px));max-height:90dvh;overflow:auto;color:#e8f7ff;background:#092b3b;border:1px solid #35617a;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0008;font:inherit}#biPreferencesDialog::backdrop{background:#0009;backdrop-filter:blur(4px)}#biPreferencesDialog h2{font-size:22px;line-height:1.25;margin:0 0 10px}#biPreferencesDialog p{font-size:13px;line-height:1.45;margin:0 0 16px;color:#b9d5e3}#biPreferencesDialog label{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}#biPreferencesDialog select{width:100%;min-height:44px;border:1px solid #3b6880;background:#061f2c;color:#f4fbff;border-radius:9px;padding:9px;font:inherit}#biPreferencesDialog .bi-pref-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}#biPreferencesDialog button{border-radius:10px;min-height:42px;padding:9px 13px;font:inherit;font-weight:700;border:1px solid #3a6982;color:#f1faff;background:#103b4e;cursor:pointer}#biPreferencesDialog button[type=submit]{background:#087da7;border-color:#087da7;flex:1}#biPreferencesDialog button:disabled{opacity:.5;cursor:default}#biPreferencesDialog .bi-pref-error{color:#ffd4a4;min-height:0;margin:10px 0 0;font-size:12px}#biPreferencesDialog .bi-pref-note{font-size:11px;margin:12px 0 0}";document.head.appendChild(s)}
@@ -53,7 +53,7 @@ function openDialog(){
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(busy||gen!==generation||readToken()!==token)return;busy=true;save.disabled=later.disabled=true;save.textContent=t[8];err.textContent="";
   try{
-   if(!data){data=await call(token,"read");if(gen!==generation||readToken()!==token)return;busy=false;d.close();d.remove();dialog=null;status="pending";openDialog();return}
+   if(!data){const loaded=await call(token,"read");if(gen!==generation||readToken()!==token)return;data=loaded;busy=false;d.close();d.remove();dialog=null;status="pending";openDialog();return}
    if(!COUNTRIES.includes(country.value)||!LANGS.some(x=>x[0]===lang.value))throw Error("invalid");
    const result=await call(token,"save",{country:country.value,language:lang.value});
    if(gen!==generation||readToken()!==token)return;
@@ -69,8 +69,8 @@ async function check(){
  if(settingsButton)settingsButton.hidden=true;
  if(!token){status="idle";return}
  status="loading";const gen=generation;
- try{data=await call(token,"read");if(gen!==generation||readToken()!==token)return;status=(!data.country||!data.language||force)?"pending":"ready";if(status==="ready"){try{window.BetInsightRegionalRestrictions?.rememberCountry?.(data.country)}catch(_){}release()}}
- catch(_){if(gen!==generation||readToken()!==token)return;status="pending"}
+ try{const result=await call(token,"read");if(gen!==generation||readToken()!==token)return;data=result;status=(!data.country||!data.language||force)?"pending":"ready";if(status==="ready"){try{window.BetInsightRegionalRestrictions?.rememberCountry?.(data.country)}catch(_){}release()}}
+ catch(e){if(gen!==generation||readToken()!==token)return;if(e.message==="UNAUTHORIZED"){release();return}status="pending"}
  if(settingsButton)settingsButton.hidden=false;
  if(status==="pending")openDialog();
 }
