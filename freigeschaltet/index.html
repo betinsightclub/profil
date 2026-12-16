@@ -22,6 +22,7 @@ Version: 2026.08.28-01
   <script src="../assets/league-guide-v1.js?v=20261009-1"></script>
   <script src="../assets/tip-explanation-v1.js?v=20261216-3"></script>
 <script src="../assets/bookmaker-display-v1.js?v=20261216-1"></script>
+<script src="../assets/analysis-translation-display-v1.js?v=20261216-1"></script>
 <link rel="stylesheet" href="../assets/bookmaker-display-v1.css?v=20261216-1">
   <script src="../assets/i18n/core-v2.js"></script>
   <script src="../assets/regional-restrictions.js?v=20260927-2"></script>
@@ -68,7 +69,8 @@ const TIP_INFORMATION_API_URL="https://lszlaglwlixejzytrurg.supabase.co/function
 const tr=(key,fallback)=>window.BetInsightI18n?.t(key,{},fallback)||fallback;
 const getToken=()=>window.BetInsightSession?.getDashboardUuid?.()||"";
 const isBrazilRestricted=()=>window.BetInsightRegionalRestrictions?.isBrazilBlocked?.(window.BetInsightRegionalRestrictions?.currentCountry?.())===true;
-let loadedTipps=[],loadedTipUpdates={},bookmakerProfileCountry="",bookmakerProfileToken="";
+let loadedTipps=[],loadedTipUpdates={};
+const openAnalysisIds=new Set();
 
 function safeText(value,fallback="-"){return value===null||value===undefined||value===""?fallback:String(value)}
 function escapeHtml(value){return safeText(value,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}
@@ -78,7 +80,7 @@ function locale(){const raw=String(window.BetInsightI18n?.getLanguage?.()||"de")
 function formatDateTime(value){if(!value)return"-";const d=new Date(value);if(Number.isNaN(d.getTime()))return escapeHtml(value);return new Intl.DateTimeFormat(locale(),{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(d)}
 function parseWebhookJson(rawText){let cleaned=String(rawText).replace(/^\uFEFF/,"").trim();const first=cleaned.indexOf("["),last=cleaned.lastIndexOf("]");if(first!==-1&&last>first)cleaned=cleaned.substring(first,last+1).trim();return JSON.parse(cleaned)}
 function canonicalResult(value){const s=String(value||"").trim().toUpperCase();if(["GEWONNEN","WON","WIN"].includes(s))return"GEWONNEN";if(["VERLOREN","LOST","LOSS"].includes(s))return"VERLOREN";if(["VOID","STORNIERT","PUSH","REFUND"].includes(s))return"VOID";if(["ABGESAGT","ABGEBROCHEN","CANCELLED","CANCELED"].includes(s))return"ABGESAGT";return""}
-function normalizeTip(item){const level=membershipLevel(item.mitgliedschaft_level??item["51"],item.mitgliedschaft??item["52"]);return{tipp_id:item.tipp_id??item["1"],sportart:item.sportart,wettart:item.wettart,anzahl_auswahlen:item.anzahl_auswahlen,datum:item.datum??item["2"],preis_units:item.preis_units??item["3"],spiel:item.spiel??item["7"],tipp:item.tipp??item["8"],quote:item.quote??item["9"],ersteller:item.ersteller??item["10"],liga:item.liga??item["11"],markt:item.markt??item["12"],spiel_datum:item.spiel_datum??item["13"],anpfiff:item.anpfiff??item["14"],analyse:item.analyse??item["15"],ergebnis_status:canonicalResult(item.ergebnis_status_bestaetigt??item["25"]),ergebnis_bestaetigt_am:item.ergebnis_bestaetigt_am??item["26"],ergebnis_nachweis_url:item.ergebnis_nachweis_url??item["27"],membership_level:level,membership:membershipName(level,item.mitgliedschaft??item["52"])}}
+function normalizeTip(item){const level=membershipLevel(item.mitgliedschaft_level??item["51"],item.mitgliedschaft??item["52"]);return{tipp_id:item.tipp_id??item["1"],bookmaker_country:item.bookmaker_country,bookmaker_access:item.bookmaker_access,sportart:item.sportart,wettart:item.wettart,anzahl_auswahlen:item.anzahl_auswahlen,datum:item.datum??item["2"],preis_units:item.preis_units??item["3"],spiel:item.spiel??item["7"],tipp:item.tipp??item["8"],quote:item.quote??item["9"],ersteller:item.ersteller??item["10"],liga:item.liga??item["11"],markt:item.markt??item["12"],spiel_datum:item.spiel_datum??item["13"],anpfiff:item.anpfiff??item["14"],analyse:item.analyse??item["15"],ergebnis_status:canonicalResult(item.ergebnis_status_bestaetigt??item["25"]),ergebnis_bestaetigt_am:item.ergebnis_bestaetigt_am??item["26"],ergebnis_nachweis_url:item.ergebnis_nachweis_url??item["27"],membership_level:level,membership:membershipName(level,item.mitgliedschaft??item["52"])}}
 function parseDateForSorting(value){if(!value)return 0;const d=new Date(value);if(!Number.isNaN(d.getTime()))return d.getTime();const p=String(value).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return p?new Date(p[3],p[2]-1,p[1]).getTime():0}
 
 function resultLabel(status){if(status==="GEWONNEN")return tr("unlockedPage.won","Gewonnen");if(status==="VERLOREN")return tr("unlockedPage.lost","Verloren");if(status==="VOID")return tr("unlockedPage.void","Void / storniert");if(status==="ABGESAGT")return tr("unlockedPage.cancelled","Abgesagt");return""}
@@ -113,20 +115,24 @@ function displayTipSelection(value){
 function tipExplanationHtml(tipp){return window.BetInsightTipExplanation?.renderHtml(tipp,locale())||"";}
 function createTipCard(tipp){const card=document.createElement("div");card.className="tip-card";const title=tipp.spiel||tr("unlockedPage.defaultTitle","Freigeschalteter Tipp");const schulungsBadge=String(tipp.analyse||"").startsWith("🎓 SCHULUNGSTIPP")?`<div class="badge" style="background:#123f70;border:1px solid #399bff;color:#fff">🎓 SCHULUNGSTIPP – WORKSHOP MITTWOCH, 20 UHR · Nicht in der offiziellen Trefferwertung</div>`:"";const oddsMeta=isBrazilRestricted()?"":`<span class="meta-item">📈 ${escapeHtml(tr("unlockedPage.odds","Quote"))} ${escapeHtml(tipp.quote)}</span>`;card.innerHTML=`<div class="tip-inner">${schulungsBadge}<div class="badge">✅ ${escapeHtml(tr("unlockedPage.badge","Freigeschaltet"))}</div><h2>${escapeHtml(title)}</h2><div class="tip-meta"><span class="meta-item">${escapeHtml(window.BetInsightLeagueGuide?.display(tipp.liga)||tipp.liga)}</span><span class="meta-item">📅 ${escapeHtml(tipp.spiel_datum)}</span><span class="meta-item">⏰ ${escapeHtml(tipp.anpfiff)}</span><span class="meta-item">📊 ${escapeHtml(tipp.markt)}</span>${oddsMeta}</div>${leagueNoteHtml(tipp.liga)}<div style="padding:12px 13px;border:1px solid rgba(105,216,251,.25);border-radius:12px;background:rgba(4,29,43,.42);margin:8px 0"><div style="color:#b0d5e8;font-size:12px;font-weight:700;margin-bottom:5px">${escapeHtml(tr("unlockedPage.tip","Tipp"))}</div><strong style="display:block;font-size:18px;line-height:1.4;overflow-wrap:anywhere">${escapeHtml(displayTipSelection(tipp.tipp))}</strong></div>${tipExplanationHtml(tipp)}<p class="detail-row"><strong>${escapeHtml(tr("unlockedPage.price","Preis"))}:</strong> ${escapeHtml(tipp.preis_units)} Units</p><p class="detail-row"><strong>${escapeHtml(tr("unlockedPage.tipster","Tippgeber"))}:</strong> ${escapeHtml(tipp.ersteller)}</p><p class="detail-row"><strong>${escapeHtml(tr("unlockedPage.unlockedAt","Freigeschaltet am"))}:</strong><br>${formatDateTime(tipp.datum)}</p>${providerSlotsHtml(tipp)}${tipInformationHtml(tipp)}${resultPanelHtml(tipp)}<details><summary>${escapeHtml(tr("unlockedPage.showAnalysis","Analyse anzeigen"))}</summary><div class="analysis-text"></div></details></div>`;attachProviderSlotEvents(card);
 const detail=card.querySelector("details");
-detail?.addEventListener("toggle",function(){
-  if(detail.open){
-    const text=detail.querySelector(".analysis-text");
-    if(text)text.textContent=tipp.analyse||tr("unlockedPage.noAnalysis","Für diesen Eintrag liegt keine Analyse vor.");
-  }
-},{once:true});
-if(!schulungsBadge&&!isBrazilRestricted()&&bookmakerProfileToken===getToken()&&bookmakerProfileCountry){
- const mount=document.createElement("div");
- const price=card.querySelector(".detail-row");
- if(price){price.before(mount);window.BetInsightBookmakers?.append(mount,{bookmaker_country:bookmakerProfileCountry});}
+const analysisId=String(tipp.tipp_id||"");
+function showAnalysis(){
+ const target=detail?.querySelector(".analysis-text");if(!target)return;
+ if(!tipp.analyse){target.textContent=tr("unlockedPage.noAnalysis","Für diesen Eintrag liegt keine Analyse vor.");return}
+ if(!target.dataset.biTranslationAttached){target.textContent=tipp.analyse;window.BetInsightAnalysisTranslation?.attach(target,tipp,getToken);}
+}
+if(detail){
+ detail.addEventListener("toggle",()=>{if(detail.open){openAnalysisIds.add(analysisId);showAnalysis()}else openAnalysisIds.delete(analysisId)});
+ if(openAnalysisIds.has(analysisId)){detail.open=true;showAnalysis()}
+}
+if(!schulungsBadge&&!isBrazilRestricted()){
+ const mount=document.createElement("div"),price=card.querySelector(".detail-row");
+ if(price){price.before(mount);window.BetInsightBookmakers?.append(mount,tipp);}
 }
 return card}
 function renderTips(){const tipsBox=document.getElementById("tips");tipsBox.innerHTML="";if(!loadedTipps.length){tipsBox.innerHTML=`<div class="empty">${escapeHtml(tr("unlockedPage.empty","Du hast bisher noch keine Tipps freigeschaltet."))}</div>`;return}loadedTipps.forEach(t=>tipsBox.appendChild(createTipCard(t)))}
 
+function withoutBookmakerMetadata(row){const copy={...row};delete copy.bookmaker_country;delete copy.bookmaker_access;return copy}
 function normalizeLoadedTipps(raw){
  const normalized=raw.map(normalizeTip);
  return normalized.filter((tipp,index,all)=>!tipp.tipp_id||index===all.findIndex(x=>x.tipp_id===tipp.tipp_id))
@@ -141,12 +147,6 @@ async function loadFreigeschalteteTipps(){
  }
  // Start the fresh, authorized read immediately; wait for regional rules only before displaying it.
  const regionalReady=Promise.resolve(window.BetInsightRegionalRestrictions?.ready?.()||undefined).catch(()=>{});
- bookmakerProfileCountry="";bookmakerProfileToken="";
- // Read authenticated confirmed country only. Never use historical IP suggestions.
- fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tips-api?action=profile-preferences",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",credentials:"omit",body:JSON.stringify({token,operation:"read"})})
- .then(async r=>{if(!r.ok)throw Error("PROFILE_UNAVAILABLE");return r.json()})
- .then(async data=>{await regionalReady;if(getToken()!==token||data?.ok!==true||!/^([A-Z]{2})$/.test(data.country||""))return;bookmakerProfileCountry=data.country;bookmakerProfileToken=token;renderTips()}).catch(()=>{});
-
  const url=FREIGESCHALTETE_TIPPS_WEBHOOK+"&token="+encodeURIComponent(token)+"&cachebuster="+Date.now();
  const fresh=fetch(url,{method:"GET",cache:"no-store"}).then(async response=>{
   const rawText=await response.text();
@@ -172,7 +172,7 @@ async function loadFreigeschalteteTipps(){
   const cached=await window.BetInsightTipViewCache?.read(token);
   await regionalReady;
   if(cached&&Array.isArray(cached.unlocked)&&getToken()===token){
-   loadedTipps=normalizeLoadedTipps(cached.unlocked);
+   loadedTipps=normalizeLoadedTipps(cached.unlocked.map(withoutBookmakerMetadata));
    renderTips();
    statusBox.style.display="none";
    cachedVisible=true;
@@ -195,7 +195,7 @@ async function loadFreigeschalteteTipps(){
  loadedTipps=normalizeLoadedTipps(result.data);
  statusBox.style.display="none";
  renderTips();
- window.BetInsightTipViewCache?.merge(token,{unlocked:result.data}).catch(()=>{});
+ window.BetInsightTipViewCache?.merge(token,{unlocked:result.data.map(withoutBookmakerMetadata)}).catch(()=>{});
 }
 
 document.getElementById("upgradeClose").addEventListener("click",closeUpgradeModal);document.getElementById("upgradeOverlay").addEventListener("click",event=>{if(event.target.id==="upgradeOverlay")closeUpgradeModal()});document.addEventListener("keydown",event=>{if(event.key==="Escape")closeUpgradeModal()});window.addEventListener("bi:languagechange",()=>{document.title=tr("unlockedPage.title","BetInsight – Freigeschaltete Tipps");renderTips()});document.title=tr("unlockedPage.title","BetInsight – Freigeschaltete Tipps");loadFreigeschalteteTipps();
