@@ -158,13 +158,59 @@ function countryDirectoryEntries(rule){
   seen.add(p.id||p.name);return true;
  }).map(function(p){return {id:String(p.id||p.name),name:p.name,domain:bookmakerLogoDomain(p.domains)}});
 }
+
+/* Separate advertising inventory, never a match or market confirmation. */
+var cryptoPartnerHosts=Object.freeze({stake:["Stake","stake.com","c"],betfury:["BetFury","betfury.ai","r"],trustdice:["TrustDice","trustdice.win","ref"]});
+var cryptoPartnerHead={de:["Krypto-Partner · Werbung","Partnerlinks · Wettmarkt nicht geprüft"],
+ en:["Crypto partners · Advertising","Affiliate links · market not verified"],
+ es:["Socios de cripto · Publicidad","Enlaces de afiliados · mercado no verificado"],
+ pt:["Parceiros cripto · Publicidade","Links de afiliados · mercado não verificado"],
+ it:["Partner crypto · Pubblicità","Link affiliati · mercato non verificato"],
+ fr:["Partenaires crypto · Publicité","Liens affiliés · marché non vérifié"],
+ nl:["Cryptopartners · Advertentie","Partnerlinks · markt niet geverifieerd"],
+ "zh-tw":["加密貨幣合作夥伴 · 廣告","聯盟連結 · 未驗證投注市場"]};
+function approvedCryptoPartners(r,localCountry){
+ var a=r?.bookmaker_access,country=String(r?.bookmaker_country||"");
+ if(!token()||localCountry!==country||!/^[A-Z]{2}$/.test(country)||["AT","BR","CA","CH","DE","US"].includes(country))return [];
+ if(a?.crypto_promotion_region_verified!==true||!Array.isArray(a.crypto_partners))return [];
+ var seen=new Set();
+ return a.crypto_partners.flatMap(function(p){
+  if(!p||!Object.hasOwn(cryptoPartnerHosts,p.id)||p.country_code!==country||p.country_allowed!==true||
+    p.affiliate_link_allowed!==true||!Number.isFinite(Date.parse(p.verified_until))||Date.parse(p.verified_until)<=Date.now()||seen.has(p.id))return [];
+  var spec=cryptoPartnerHosts[p.id], u;
+  try{u=new URL(p.affiliate_url);}catch(_){return [];}
+  if(u.origin!=="https://"+spec[1]||u.username||u.password||u.hash||!u.searchParams.get(spec[2]))return [];
+  if(p.id==="trustdice"&&!/^\/(?:[a-z]{2}\/)?sports(?:\/|$)/i.test(u.pathname))return [];
+  if(p.id!=="trustdice"&&u.pathname!=="/")return [];
+  if([...u.searchParams.keys()].length!==1)return [];
+  seen.add(p.id);
+  return [{name:spec[0],href:u.href}];
+ });
+}
+function mountBookmakerPanels(card,panel,r,localCountry,locale){
+ var partners=approvedCryptoPartners(r,localCountry);
+ if(!partners.length){card.appendChild(panel);return;}
+ var l=String(locale||"en").toLowerCase();
+ var labels=cryptoPartnerHead[l]||cryptoPartnerHead[l.split("-")[0]]||cryptoPartnerHead.en;
+ var wrapper=ele("div","bi-bookmaker-columns"), box=ele("section","bi-bookmakers bi-crypto-partners");
+ box.setAttribute("aria-label",labels[0]);
+ box.appendChild(ele("div","bi-bookmakers-title",labels[0]));
+ for(var p of partners){
+  var link=ele("a","bi-crypto-partner-link",p.name);
+  link.href=p.href;link.rel="sponsored noopener noreferrer";link.target="_blank";
+  box.appendChild(link);
+ }
+ box.appendChild(ele("div","bi-bookmakers-empty",labels[1]));
+ wrapper.append(panel,box);card.appendChild(wrapper);
+}
+
 function appendBookmakerAvailability(card,r){
  if(window.BetInsightRegionalRestrictions?.isBrazilBlocked?.()===true)return;
  var locale=currentLocale(),labels=bookmakerLabels(locale),country=String(r.bookmaker_country||""),exact=confirmedBookmakers(r),eventProviders=confirmedEventBookmakers(r),eventOnly=eventProviders.length>0,providers=eventOnly?eventProviders:exact;
  var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
  if(country==="BR"||localCountry==="BR")return;
  var panel=ele("div","bi-bookmakers");
- if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}card.appendChild(panel);return;}
+ if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}mountBookmakerPanels(card,panel,r,localCountry,locale);return;}
  var eventLabels=eventBookmakerLabels(locale);
  panel.appendChild(ele("div","bi-bookmakers-title",(eventOnly?eventLabels[0]:labels[0]).replace("{n}",String(providers.length))));
  if(eventOnly){
@@ -195,7 +241,7 @@ function appendBookmakerAvailability(card,r){
   if(providers.length>=50){var search=ele("input","bi-bookmakers-search");search.type="search";search.placeholder=labels[4];search.setAttribute("aria-label",labels[4]);search.addEventListener("input",function(){var q=search.value.trim().toLocaleLowerCase();items.forEach(function(item){item.style.display=item.textContent.toLocaleLowerCase().includes(q)?"":"none"})});details.appendChild(search)}
   details.appendChild(list);
  }else details.appendChild(summary);
- panel.appendChild(details);card.appendChild(panel);
+ panel.appendChild(details);mountBookmakerPanels(card,panel,r,localCountry,locale);
  hydrateConfirmedLogos(visibleLogoItems,country);
 }
 
