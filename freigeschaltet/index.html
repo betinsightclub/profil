@@ -21,6 +21,8 @@ Version: 2026.08.28-01
   <script src="../assets/app-session.js"></script>
   <script src="../assets/league-guide-v1.js?v=20261009-1"></script>
   <script src="../assets/tip-explanation-v1.js?v=20261216-3"></script>
+<script src="../assets/bookmaker-display-v1.js?v=20261216-1"></script>
+<link rel="stylesheet" href="../assets/bookmaker-display-v1.css?v=20261216-1">
   <script src="../assets/i18n/core-v2.js"></script>
   <script src="../assets/regional-restrictions.js?v=20260927-2"></script>
   <script src="../assets/app-navigation-v2.js?v=20261104-dashboard-route-1" defer></script>
@@ -66,7 +68,7 @@ const TIP_INFORMATION_API_URL="https://lszlaglwlixejzytrurg.supabase.co/function
 const tr=(key,fallback)=>window.BetInsightI18n?.t(key,{},fallback)||fallback;
 const getToken=()=>window.BetInsightSession?.getDashboardUuid?.()||"";
 const isBrazilRestricted=()=>window.BetInsightRegionalRestrictions?.isBrazilBlocked?.(window.BetInsightRegionalRestrictions?.currentCountry?.())===true;
-let loadedTipps=[],loadedTipUpdates={};
+let loadedTipps=[],loadedTipUpdates={},bookmakerProfileCountry="",bookmakerProfileToken="";
 
 function safeText(value,fallback="-"){return value===null||value===undefined||value===""?fallback:String(value)}
 function escapeHtml(value){return safeText(value,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}
@@ -117,6 +119,11 @@ detail?.addEventListener("toggle",function(){
     if(text)text.textContent=tipp.analyse||tr("unlockedPage.noAnalysis","Für diesen Eintrag liegt keine Analyse vor.");
   }
 },{once:true});
+if(!schulungsBadge&&!isBrazilRestricted()&&bookmakerProfileToken===getToken()&&bookmakerProfileCountry){
+ const mount=document.createElement("div");
+ const price=card.querySelector(".detail-row");
+ if(price){price.before(mount);window.BetInsightBookmakers?.append(mount,{bookmaker_country:bookmakerProfileCountry});}
+}
 return card}
 function renderTips(){const tipsBox=document.getElementById("tips");tipsBox.innerHTML="";if(!loadedTipps.length){tipsBox.innerHTML=`<div class="empty">${escapeHtml(tr("unlockedPage.empty","Du hast bisher noch keine Tipps freigeschaltet."))}</div>`;return}loadedTipps.forEach(t=>tipsBox.appendChild(createTipCard(t)))}
 
@@ -134,6 +141,12 @@ async function loadFreigeschalteteTipps(){
  }
  // Start the fresh, authorized read immediately; wait for regional rules only before displaying it.
  const regionalReady=Promise.resolve(window.BetInsightRegionalRestrictions?.ready?.()||undefined).catch(()=>{});
+ bookmakerProfileCountry="";bookmakerProfileToken="";
+ // Read authenticated confirmed country only. Never use historical IP suggestions.
+ fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tips-api?action=profile-preferences",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",credentials:"omit",body:JSON.stringify({token,operation:"read"})})
+ .then(async r=>{if(!r.ok)throw Error("PROFILE_UNAVAILABLE");return r.json()})
+ .then(async data=>{await regionalReady;if(getToken()!==token||data?.ok!==true||!/^([A-Z]{2})$/.test(data.country||""))return;bookmakerProfileCountry=data.country;bookmakerProfileToken=token;renderTips()}).catch(()=>{});
+
  const url=FREIGESCHALTETE_TIPPS_WEBHOOK+"&token="+encodeURIComponent(token)+"&cachebuster="+Date.now();
  const fresh=fetch(url,{method:"GET",cache:"no-store"}).then(async response=>{
   const rawText=await response.text();
