@@ -610,7 +610,8 @@ if(personal){
  var original=ele("div","");original.style.cssText="padding:12px 13px;border:1px solid rgba(105,216,251,.25);border-radius:12px;background:rgba(4,29,43,.42)";var originalText=ele("strong","",tr("selectionPrefix","Auswahl: ")+str(r.tipp||"–"));originalText.style.cssText="display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere";original.appendChild(originalText);c.appendChild(original);
  appendTipExplanation(c,r);
  if(r.analyse)c.appendChild(ele("p","full-analysis",tr("analysisPrefix","Analyse: ")+str(r.analyse)));
- var details=ele("a","small-button",tr("fullView","Vollständige Anbieter- und Quotenansicht →"));
+ var detailLabels={de:"Tippdetails ansehen",en:"View tip details",es:"Ver detalles del pronóstico",pt:"Ver detalhes do palpite",it:"Visualizza dettagli del pronostico",fr:"Voir les détails du pronostic",nl:"Tipdetails bekijken",zh:"查看推薦詳情"};
+ var details=ele("a","small-button",(detailLabels[String(currentLocale()).toLowerCase().split(/[-_]/)[0]]||detailLabels.en)+" →");
  details.href=liveUrl();
  c.appendChild(details);
 }
