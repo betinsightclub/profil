@@ -154,6 +154,16 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .pill.bet-type{white-space:normal;text-align:center;line-height:1.35}
 .pill.bet-type.single{border-color:#298a72;background:#10493f;color:#b1ffe2}
 .pill.bet-type.combo{border-color:#c89a47;background:#654721;color:#fff0c4}
+.bi-bookmakers{margin:1px 0;padding:8px 9px;border:1px solid rgba(105,216,251,.22);border-radius:9px;background:rgba(3,25,37,.45);min-width:0}
+.bi-bookmakers-title{font-size:11px;color:#b7d9e8;line-height:1.35;margin-bottom:5px}
+.bi-bookmakers-summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px;list-style:none;cursor:pointer}
+.bi-bookmakers-summary::-webkit-details-marker{display:none}
+.bi-bookmaker-chip{display:inline-flex;align-items:center;justify-content:center;max-width:72px;min-height:20px;padding:2px 5px;border:1px solid #356179;border-radius:4px;background:#103848;color:#e9f7ff;font-size:10px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.bi-bookmaker-more{color:#a9e5ff;font-size:10px;font-weight:700;padding:2px 4px}
+.bi-bookmakers-list{max-height:150px;overflow:auto;margin-top:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.bi-bookmakers-list span{padding:4px;font-size:11px;line-height:1.4;color:#d6e8f2;overflow-wrap:anywhere}
+.bi-bookmakers-search{width:100%;margin-top:7px;min-height:30px;padding:5px 8px;background:#082b39;color:#fff;border:1px solid #356179;border-radius:6px;font-size:12px}
+.bi-bookmakers-empty{font-size:11px;color:#a3beca;line-height:1.4}
 .card-bottom{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:auto}
 .small-button{border:1px solid #2795cb;border-radius:10px;background:#096a96;color:white;font-size:11px;font-weight:800;padding:11px 13px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .small-button:hover{background:#1084b7}
@@ -623,6 +633,46 @@ function betTypeLabel(r){
  if(kind==="EINZEL")return tr("singleBet","⚽ EINZELWETTE");
  return "";
 }
+function bookmakerLabels(lang){
+ var map={
+ de:["Bei {n} Buchmachern bestätigt","Buchmacher noch nicht bestätigt","Buchmacher: Land im Profil erforderlich","Weitere Anbieter","Anbieter suchen"],
+ en:["Confirmed at {n} bookmakers","Bookmakers not yet confirmed","Bookmakers: profile country required","More providers","Search providers"],
+ es:["Confirmado en {n} casas de apuestas","Casas de apuestas aún sin confirmar","Se requiere el país del perfil","Más operadores","Buscar operadores"],
+ pt:["Confirmado em {n} casas de apostas","Casas de apostas ainda não confirmadas","É necessário o país do perfil","Mais operadores","Buscar operadores"],
+ it:["Confermato presso {n} bookmaker","Bookmaker non ancora confermati","È necessario il paese del profilo","Altri operatori","Cerca operatori"],
+ fr:["Confirmé chez {n} bookmakers","Bookmakers non encore confirmés","Pays du profil requis","Autres opérateurs","Rechercher un opérateur"],
+ nl:["Bevestigd bij {n} bookmakers","Bookmakers nog niet bevestigd","Land in profiel vereist","Meer aanbieders","Aanbieders zoeken"],
+ zh:["已確認 {n} 家博彩公司","尚未確認博彩公司","需要設定個人資料中的國家","更多博彩公司","搜尋博彩公司"]
+ };return map[String(lang||"en").toLowerCase().split(/[-_]/)[0]]||map.en;
+}
+function confirmedBookmakers(r){
+ var a=r&&r.bookmaker_access, country=String(r?.bookmaker_country||"");
+ if(!/^[A-Z]{2}$/.test(country)||["BR","AT","CA","US"].includes(country)||!a||a.mode!=="restricted"||a.country_verified!==true||!Array.isArray(a.providers))return [];
+ var seen=new Set();
+ return a.providers.filter(function(p){
+  if(!p||p.country_allowed!==true||p.compatibility_verified!==true||typeof p.id!=="string"||!p.id.trim()||typeof p.name!=="string"||!p.name.trim()||seen.has(p.id))return false;
+  seen.add(p.id);return true;
+ }).map(function(p){return {id:p.id,name:p.name};});
+}
+function appendBookmakerAvailability(card,r){
+ var labels=bookmakerLabels(currentLocale()),country=String(r.bookmaker_country||""),providers=confirmedBookmakers(r);
+ var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
+ if(country==="BR"||localCountry==="BR")return;
+ var panel=ele("div","bi-bookmakers");
+ if(!providers.length){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));card.appendChild(panel);return;}
+ panel.appendChild(ele("div","bi-bookmakers-title",labels[0].replace("{n}",String(providers.length))));
+ var details=ele(providers.length>3?"details":"div",""),summary=ele(providers.length>3?"summary":"div","bi-bookmakers-summary");
+ providers.slice(0,3).forEach(function(p){var chip=ele("span","bi-bookmaker-chip",p.name);chip.title=p.name;summary.appendChild(chip)});
+ if(providers.length>3){
+  var more=ele("span","bi-bookmaker-more","+"+(providers.length-3)+" ▾");more.setAttribute("aria-label",labels[3]);summary.appendChild(more);
+  details.appendChild(summary);
+  var list=ele("div","bi-bookmakers-list"),items=[];
+  providers.slice(3).forEach(function(p){var item=ele("span","",p.name);items.push(item);list.appendChild(item)});
+  if(providers.length>=50){var search=ele("input","bi-bookmakers-search");search.type="search";search.placeholder=labels[4];search.setAttribute("aria-label",labels[4]);search.addEventListener("input",function(){var q=search.value.trim().toLocaleLowerCase();items.forEach(function(item){item.style.display=item.textContent.toLocaleLowerCase().includes(q)?"":"none"})});details.appendChild(search)}
+  details.appendChild(list);
+ }else details.appendChild(summary);
+ panel.appendChild(details);card.appendChild(panel);
+}
 function newCard(r){
  var isTraining=training(r),c=ele("article","tip"+(isTraining?" training-tip":"")),meta=ele("div","meta");c.dataset.socialTipId=str(r.tipp_id);
  meta.appendChild(ele("span","pill",isTraining?"🎓 SCHULUNGSTIPP":"🔒 ANALYSE"));
@@ -675,6 +725,7 @@ function newCard(r){
   });
   c.appendChild(list);
  }
+ if(!isTraining)appendBookmakerAvailability(c,r);
  var bottom=ele("div","card-bottom"),units=str(r.preis_units),price=units+" "+(numeric(r.preis_units)===1?"Unit":"Units");
  bottom.appendChild(ele("span","pill",tr("price","Preis: ")+price));
  var button=ele("button","small-button",tr("unlockAction","🔓 Tipp für {{price}} freischalten",{price:price}));
@@ -1146,7 +1197,7 @@ async function requestWeeklySpecial(){
 }
 async function load(force){if(state.loading||(!force&&Date.now()-lastNetworkRefreshAt<25000))return;lastNetworkRefreshAt=Date.now();state.loading=true;$("reload").disabled=true;$("dataInfo").textContent=tr("liveFetching","Aktuelle Tipps und Ergebnisse werden abgefragt …");
 var t=token();state.hasAccess=!!t;state.privateError="";
-var req=[requestCompleteResults(),request("list")];if(t)req.push(request("unlocked",t));
+var req=[requestCompleteResults(),request("list",t)];if(t)req.push(request("unlocked",t));
 var weeklyRequestIndex=req.length;req.push(requestWeeklySpecial());
 var practiceRequestIndex=req.length;req.push(requestPracticePreviews(t));
 var providerRequestIndex=req.length;req.push(requestProviderRegistry());
@@ -1158,7 +1209,7 @@ if(out[1].status==="fulfilled"){
  state.tips=out[1].value.filter(function(r){return !weeklySpecial(r)});
  if(out[weeklyRequestIndex].status==="fulfilled")state.tips=state.tips.concat(out[weeklyRequestIndex].value);
  state.tipsLoaded=true;
-}
+}else{state.tips=state.tips.map(function(r){var safe=Object.assign({},r);delete safe.bookmaker_access;delete safe.bookmaker_country;return safe;});}
 if(t&&out[2]?.status==="fulfilled"){var confirmed=out[2].value;var confirmedIds=new Set(confirmed.map(function(r){return str(r.tipp_id)}));state.unlocked=confirmed.concat(state.unlocked.filter(function(r){return state.recentUnlocks.has(str(r.tipp_id))&&!confirmedIds.has(str(r.tipp_id))}));state.unlocksVerified=true}
 else if(t&&out[2]?.status==="rejected"){state.unlocksVerified=false;state.privateError=tr("unlockListError","Die persönlichen Freischaltungen konnten nicht geladen werden. Bitte erneut versuchen.")}
 else if(!t){state.unlocked=[];state.recentUnlocks.clear();state.unlocksVerified=false}
@@ -1168,7 +1219,7 @@ state.loading=false;$("reload").disabled=false;rerender();applySocialDeepLink();
 if(t&&window.BetInsightTipViewCache){
  var fresh={};
  if(out[0].status==="fulfilled"){fresh.results=state.results;fresh.performanceResults=state.performanceResults}
- if(out[1].status==="fulfilled")fresh.list=state.tips;
+ if(out[1].status==="fulfilled")fresh.list=state.tips.map(function(r){var safe=Object.assign({},r);delete safe.bookmaker_access;delete safe.bookmaker_country;return safe;});
  if(out[2]?.status==="fulfilled")fresh.unlocked=state.unlocked;
  if(Object.keys(fresh).length)window.BetInsightTipViewCache.merge(t,fresh).catch(function(){});
 }
@@ -1187,7 +1238,7 @@ async function start(){
    var cached=await window.BetInsightTipViewCache.read(access);
    if(cached){
     state.hasAccess=true;
-    if(Array.isArray(cached.list)){state.tips=cached.list;state.tipsLoaded=true}
+    if(Array.isArray(cached.list)){state.tips=cached.list.map(function(r){var safe=Object.assign({},r);delete safe.bookmaker_access;delete safe.bookmaker_country;return safe;});state.tipsLoaded=true}
     if(Array.isArray(cached.results)&&Array.isArray(cached.performanceResults)){
      state.results=cached.results;state.resultsLoaded=true;
      state.performanceResults=cached.performanceResults;state.performanceLoaded=true;
