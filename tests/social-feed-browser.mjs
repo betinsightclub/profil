@@ -12,7 +12,7 @@ try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
  const page=await context.newPage();
- const sentPosts=[],confirmed=[],uploadSteps=[];page.on("dialog",async dialog=>{confirmed.push(dialog.message());await dialog.accept();});
+ const sentPosts=[],confirmed=[],uploadSteps=[],savedPreferences=[];page.on("dialog",async dialog=>{confirmed.push(dialog.message());await dialog.accept();});
  await page.addLocatorHandler(page.locator("#biTipPopupOverlay"),async()=>{await page.locator("#biTipPopupOverlay .bi-tip-popup-later").click();});
  const pageErrors=[];page.on("pageerror",err=>pageErrors.push(err.message));page.setDefaultTimeout(12000);
  await page.route("https://**/*",async route=>{
@@ -37,6 +37,11 @@ try{
    const payload=route.request().postDataJSON();sentPosts.push(payload);
    data={ok:true,moderation:{status:"PUBLISHED"},billing:{scope:payload.distribution_scope,unit_cost:payload.distribution_scope==="GLOBAL"?0.5:0}};
   }else if(url.pathname.endsWith("/time-clash-club")&&action==="balance")data={ok:true,clash_tokens:42,clash_points:73};
+  else if(url.pathname.endsWith("/betinsight-tips-api")&&action==="profile-preferences"){
+   const req=route.request().postDataJSON();
+   if(req.operation==="save")savedPreferences.push({country:req.country,language:req.language});
+   data={ok:true,country:"",language:"",suggested_country:"DE",...savedPreferences.at(-1)};
+  }
   else if(url.pathname.endsWith("/betinsight-tips-api")&&action==="list")data=[tip];
   else if(url.pathname.endsWith("/betinsight-tip-performance"))data={ok:true,results:[result],records:[]};
   else if(url.pathname.endsWith("/betinsight-profile-read-shadow"))data={found:true,email:"smoke@example.invalid",einsetzbare_units:24.75,ref_code:"SMOKE",dashboard_token:"11111111-1111-4111-8111-111111111111"};
@@ -68,6 +73,13 @@ try{
  const direct=await page.locator("#dashboardFeedList > article").first().locator("a").getAttribute("href");assert.match(direct,/feed_tip=BI-SMOKE-001/);
  await page.evaluate(()=>localStorage.setItem("betinsight_dashboard_token","11111111-1111-4111-8111-111111111111"));
  await page.reload({waitUntil:"domcontentloaded"});
+ const preferences=page.locator("#biPreferencesDialog");
+ await preferences.locator("#biPrefLanguage").selectOption("de");
+ await preferences.locator("button[type=submit]").click();
+ await preferences.locator("#biPrefCountry").selectOption("DE");
+ await preferences.locator("button[type=submit]").click();
+ await preferences.waitFor({state:"hidden"});
+ assert.deepEqual(savedPreferences,[{country:"DE",language:"de"}],"first login saves country and language before dashboard navigation");
  await page.locator("#biSocialDashboard").waitFor();
  assert.equal(await page.locator("#headerUnitsBox").isVisible(),true);
  await page.waitForFunction(()=>document.getElementById("units")?.textContent.includes("24,75"));
