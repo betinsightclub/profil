@@ -13,7 +13,7 @@
 <script src="../assets/app-navigation-v2.js?v=20261104-dashboard-route-1" defer></script>
 <script src="../assets/tip-view-cache-v1.js?v=20261104-1"></script>
 <script src="../assets/league-guide-v1.js?v=20261009-1"></script>
-<script src="../assets/tip-explanation-v1.js?v=20261209-1"></script>
+<script src="../assets/tip-explanation-v1.js?v=20261216-2"></script>
 <style>
 :root{--bg:#051720;--panel:#082b39;--panel2:#0c3547;--line:#225568;--cyan:#18b5f7;--teal:#43dfb4;--red:#ff7583;--yellow:#ffd077;--mute:#a3beca;--white:#f2fcff}
 *{box-sizing:border-box}
@@ -589,7 +589,7 @@ function performance(){
  historyNote.hidden=!historyNote.textContent;
  renderTrend(s);drawModel();
 }
-function appendTipExplanation(card,r){var x=window.BetInsightTipExplanation?.explain(r,currentLocale());if(!x)return;var section=ele("section","");section.style.cssText="padding:12px;border:1px solid rgba(105,216,251,.45);border-radius:10px;overflow-wrap:anywhere";section.appendChild(ele("strong","",x.label));var title=ele("p","",x.title);title.style.cssText="font-size:1.15em;font-weight:700;margin:8px 0";section.appendChild(title);section.appendChild(ele("p","",x.condition));section.appendChild(ele("p","",x.equivalent));section.appendChild(ele("small","",x.note));card.appendChild(section);}
+function appendTipExplanation(card,r){var x=window.BetInsightTipExplanation?.explain(r,currentLocale());if(!x)return;var section=ele("section","");section.style.cssText="padding:12px;border:1px solid rgba(105,216,251,.45);border-radius:10px;overflow-wrap:anywhere";section.appendChild(ele("strong","",x.label));var title=ele("p","",x.title);title.style.cssText="font-size:1.15em;font-weight:700;margin:8px 0";section.appendChild(title);section.appendChild(ele("p","",x.condition));var marketGuide=ele("div","");marketGuide.style.cssText="border-top:1px solid rgba(105,216,251,.3);padding-top:10px;margin-top:10px";marketGuide.appendChild(ele("strong","",x.searchLabel));var marketSearch=ele("p","",x.search);marketSearch.style.cssText="margin:6px 0;font-weight:600";marketGuide.appendChild(marketSearch);marketGuide.appendChild(ele("p","",x.equivalent));marketGuide.appendChild(ele("small","",x.note));section.appendChild(marketGuide);card.appendChild(section);}
 function resultCard(r,personal){var s=status(r.ergebnis_status),c=ele("article","tip"),top=ele("div","meta"),tag=ele("span","pill"+(s?" "+s:""),s==="won"?tr("wonTag","✓ GEWONNEN"):s==="lost"?tr("lostTag","✕ VERLOREN"):s==="void"?tr("voidTag","↔ ANNULLIERT"):s==="half-won"?tr("halfWonTag","◐ HALB GEWONNEN"):s==="half-lost"?tr("halfLostTag","◐ HALB VERLOREN"):personal?tr("unlockedTag","🔓 FREIGESCHALTET"):tr("pendingTag","AUSWERTUNG OFFEN"));top.appendChild(tag);top.appendChild(ele("span","",shortDate(r.bestaetigt_am||r.datum||r.spiel_datum)));c.dataset.socialTipId=str(r.tipp_id);c.appendChild(top);
 c.appendChild(ele("h3","",str(r.spiel)||tr("tableGame","Spiel / Tipp")+" "+str(r.tipp_id)));
 var m=ele("p","",tr("tipsterPrefix","Tippgeber: ")+str(r.tippgeber||r.ersteller||"BetInsight")+" · "+str(r.sportart||r.liga||tr("analysisType","Sportanalyse")));c.appendChild(m);
