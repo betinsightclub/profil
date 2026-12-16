@@ -161,14 +161,14 @@ function countryDirectoryEntries(rule){
 
 /* Separate advertising inventory, never a match or market confirmation. */
 var cryptoPartnerHosts=Object.freeze({stake:["Stake","stake.com","c"],betfury:["BetFury","betfury.ai","r"],trustdice:["TrustDice","trustdice.win","ref"]});
-var cryptoPartnerHead={de:["Krypto-Partner · Werbung","Partnerlinks · Wettmarkt nicht geprüft"],
- en:["Crypto partners · Advertising","Affiliate links · market not verified"],
- es:["Socios de cripto · Publicidad","Enlaces de afiliados · mercado no verificado"],
- pt:["Parceiros cripto · Publicidade","Links de afiliados · mercado não verificado"],
- it:["Partner crypto · Pubblicità","Link affiliati · mercato non verificato"],
- fr:["Partenaires crypto · Publicité","Liens affiliés · marché non vérifié"],
- nl:["Cryptopartners · Advertentie","Partnerlinks · markt niet geverifieerd"],
- "zh-tw":["加密貨幣合作夥伴 · 廣告","聯盟連結 · 未驗證投注市場"]};
+var cryptoPartnerHead={de:["Krypto-Partner","Partnerlinks · Wettmarkt nicht geprüft"],
+ en:["Crypto partners","Affiliate links · market not verified"],
+ es:["Socios de cripto","Enlaces de afiliados · mercado no verificado"],
+ pt:["Parceiros cripto","Links de afiliados · mercado não verificado"],
+ it:["Partner crypto","Link affiliati · mercato non verificato"],
+ fr:["Partenaires crypto","Liens affiliés · marché non vérifié"],
+ nl:["Cryptopartners","Partnerlinks · markt niet geverifieerd"],
+ "zh-tw":["加密貨幣合作夥伴","聯盟連結 · 未驗證投注市場"]};
 function approvedCryptoPartners(r,localCountry){
  var a=r?.bookmaker_access,country=String(r?.bookmaker_country||"");
  if(!token()||localCountry!==country||!/^[A-Z]{2}$/.test(country)||["AT","BR","CA","CH","DE","US"].includes(country))return [];
