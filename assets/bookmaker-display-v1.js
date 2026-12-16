@@ -27,7 +27,7 @@ function confirmedBookmakers(r){
 }
 function confirmedEventBookmakers(r){
  var a=r&&r.bookmaker_access;
- if(String(r?.bookmaker_country||"")!=="DE"||!Array.isArray(a?.event_providers))return [];
+ if(!["DE","BG"].includes(String(r?.bookmaker_country||""))||!Array.isArray(a?.event_providers))return [];
  var seen=new Set(),now=Date.now();
  return a.event_providers.filter(function(p){
   if(!p||p.country_allowed!==true||p.event_verified!==true||typeof p.id!=="string"||!p.id.trim()||typeof p.name!=="string"||!p.name.trim()||seen.has(p.id))return false;
