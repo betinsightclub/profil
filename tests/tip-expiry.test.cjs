@@ -80,6 +80,12 @@ test('live Tip Center hides expired tips including stale API flags', async () =>
   assert.equal(expired({expired:false,spiel_datum:'01.01.2099',anpfiff:'20:00'}),false,'future open');
   assert.equal(expired({expired:false,spiel_datum:'01.01.2026',anpfiff:'20:00'}),true,'stale API flag prevented');
   assert.equal(expired({expired:'0',spiel_datum:'2026-01-01',anpfiff:'20:00'}),true,'ISO date guarded');
-  assert.ok(html.includes('state.tips.filter(function(r){return !expired(r)'), 'open tip cards are filtered');
+  const filterStart=html.indexOf('function availableProviderTips(who){');
+  const filterEnd=html.indexOf('function providerTipCount(who){',filterStart);
+  assert.ok(filterStart>=0 && filterEnd>filterStart,'provider filter exists');
+  const state={tips:[{tipp_id:'past',expired:true},{tipp_id:'future',expired:false},{tipp_id:'settled',expired:false},{tipp_id:'unlocked',expired:false}],results:[{tipp_id:'settled',ergebnis_status:'won'}],unlocked:[{tipp_id:'unlocked'}],recentUnlocks:new Set()};
+  const filter=vm.runInNewContext(html.slice(filterStart,filterEnd)+';availableProviderTips',{state,str:v=>String(v??''),status:v=>v,expired:r=>r.expired,belongs:()=>true,time:()=>0});
+  assert.equal(JSON.stringify(filter('Martin').map(r=>r.tipp_id)),JSON.stringify(['future']),'open tip cards are filtered');
+  assert.ok(html.includes('var rows=availableProviderTips(who)'), 'new tip feed uses provider filter');
   assert.ok(html.includes('betinsight-member-gateway?route=tip-unlock'), 'real unlock gateway unchanged');
 });
