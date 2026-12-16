@@ -48,9 +48,22 @@ function explain(t, language, identifyLeague) {
     nl:["Zoeken bij de bookmaker","Alleen gelijkwaardig bij dezelfde speelperiode en regels. Odds kunnen afwijken. Kies geen ander handicap als vervanging.","Reguliere speeltijd","Gewonnen","Verloren: alle andere uitslagen.","Inzet terug","Half gewonnen (halve inzet terug)","Half verloren (halve inzet terug)","Alleen Aziatisch handicap met twee uitkomsten; Europees handicap met drie uitkomsten heeft andere regels.","Geen gelijkwaardige klassieke 1X2-keuze.",n=>n>0?"Winnen met minstens "+n+" doelpunt(en) verschil":n===0?"Winnen of gelijkspelen":"Winnen, gelijkspelen of verliezen met hoogstens "+(-n)+" doelpunt(en) verschil",n=>n>0?"Winnen met exact "+n+" doelpunt(en) verschil":n===0?"Gelijkspel":"Verliezen met exact "+(-n)+" doelpunt(en) verschil"],
     zh:["在博彩公司搜尋","僅在相同比賽時段與規則下等同。賠率可能不同。不要改用其他讓球數值。","法定比賽時間","獲勝","其他賽果皆為輸。","退回投注金額","贏半（退回一半投注）","輸半（退回一半投注）","僅適用亞洲兩項讓球盤；歐洲三項讓球盤規則不同。","沒有等同的傳統1X2選項。",n=>n>0?"至少贏"+n+"球":n===0?"獲勝或打和":"獲勝、打和或最多輸"+(-n)+"球",n=>n>0?"剛好贏"+n+"球":n===0?"打和":"剛好輸"+(-n)+"球"]
   }[lang];
+  const ui={
+    de:["Wettmarkt","Mannschaft","Handicap","Spielzeit","Verloren","Sieg","Unentschieden oder Niederlage","Niederlage","Unentschieden","Alle übrigen Ergebnisse","Kein anderes Handicap als Ersatz auswählen. Wettregeln und Spielzeit beachten.","Asiatisches Handicap (2-Wege)"],
+    en:["Market","Team","Handicap","Match period","Lost","Win","Draw or defeat","Defeat","Draw","All other results","Do not substitute another handicap. Check the rules and match period.","Asian Handicap (2-way)"],
+    es:["Mercado","Equipo","Hándicap","Periodo","Perdida","Victoria","Empate o derrota","Derrota","Empate","Los demás resultados","No sustituir por otro hándicap. Revisar las reglas y el periodo.","Hándicap asiático (2 opciones)"],
+    pt:["Mercado","Equipe","Handicap","Período","Perdida","Vitória","Empate ou derrota","Derrota","Empate","Todos os outros resultados","Não substituir por outro handicap. Verificar as regras e o período.","Handicap asiático (2 opções)"],
+    it:["Mercato","Squadra","Handicap","Periodo","Persa","Vittoria","Pareggio o sconfitta","Sconfitta","Pareggio","Tutti gli altri risultati","Non sostituire con un altro handicap. Verificare regole e periodo.","Handicap asiatico (2 esiti)"],
+    fr:["Marché","Équipe","Handicap","Période","Perdu","Victoire","Match nul ou défaite","Défaite","Match nul","Tous les autres résultats","Ne pas remplacer par un autre handicap. Vérifier les règles et la période.","Handicap asiatique (2 issues)"],
+    nl:["Markt","Team","Handicap","Speelperiode","Verloren","Winst","Gelijkspel of verlies","Verlies","Gelijkspel","Alle andere uitslagen","Kies geen ander handicap. Controleer de regels en speelperiode.","Aziatisch handicap (2 uitkomsten)"],
+    zh:["市場","球隊","讓球","比賽時段","輸","獲勝","打和或落敗","落敗","打和","其他所有賽果","不要改用其他讓球數值。請核對規則及比賽時段。","亞洲讓球盤（兩項）"]
+  }[lang];
   const side=norm(team)===norm(teams[0])?"1":"2";
   const formatted=(line>0?"+":"")+String(line).replace(".",["de","es","pt","it","fr","nl"].includes(lang)?",":".");
-  const base={label:d[0],searchLabel:guide[0],search:(Number.isInteger(line)||!Number.isInteger(line*2)?"Asian Handicap (2-way)":"Handicap / Asian Handicap")+" — "+team+" "+formatted+" · "+guide[2],note:guide[1]};
+  const asianOnly=Number.isInteger(line)||!Number.isInteger(line*2);
+  const market=asianOnly?ui[11]:"Handicap / Asian Handicap";
+  const base={label:d[0],searchLabel:guide[0],search:market+" — "+team+" "+formatted+" · "+guide[2],fields:[[ui[0],market],[ui[1],team],[ui[2],formatted.replace(/^-/,"−")],[ui[3],guide[2]]],shortNote:(asianOnly?guide[8]+" ":"")+ui[10],note:guide[1]};
+  const outcome=(kind,label,value)=>({kind,label,value});
   if(zero){
     const z={
       de:[`${team} gewinnt – bei Unentschieden Einsatz zurück.`,"Reguläre Spielzeit: Bei Niederlage ist die Wette verloren.",`Gleichwertiger Markt: Draw No Bet – ${team} (Sieg, Erstattung bei Unentschieden).`],
@@ -62,10 +75,10 @@ function explain(t, language, identifyLeague) {
       nl:[`${team} wint – inzet terug bij gelijkspel.`,"Reguliere speeltijd: Bij verlies is de weddenschap verloren.",`Gelijkwaardige markt: Draw No Bet – ${team}.`],
       zh:[`${team} 獲勝；打和則退回投注金額。`,"法定比賽時間：落敗則輸掉投注。",`相同市場：和局退款 – ${team}。`]
     }[lang];
-    return {...base,title:z[0],condition:z[1],equivalent:z[2],note:guide[8]+" "+guide[1]};
+    return {...base,title:d[1],condition:z[1],equivalent:z[2],note:guide[8]+" "+guide[1],outcomes:[outcome("win",guide[3],ui[5]),outcome("push",guide[5],ui[8]),outcome("loss",ui[4],ui[7])]};
   }
   if(Math.abs(line)===0.5){
-    return {...base,title:d[minus?1:2],condition:d[minus?3:4],equivalent:d[minus?5:6]+" ("+(minus?side:side==="1"?"1X":"X2")+")"};
+    return {...base,title:d[minus?1:2],condition:d[minus?3:4],equivalent:d[minus?5:6]+" ("+(minus?side:side==="1"?"1X":"X2")+")",outcomes:[outcome("win",guide[3],minus?ui[5]:guide[10](0)),outcome("loss",ui[4],minus?ui[6]:ui[7])]};
   }
   // Quarter lines split into adjacent half-lines; integer lines may push.
   const split=Number.isInteger(line*2)?[line,line]:[line-0.25,line+0.25];
@@ -73,11 +86,23 @@ function explain(t, language, identifyLeague) {
   const boundary=fullWin-1;
   const outcomes=split.map(h=>Math.sign(boundary+h));
   let partial="";
+  const rows=[outcome("win",guide[3],guide[10](fullWin))];
   if(outcomes.some(x=>x===0)){
     const label=outcomes.every(x=>x===0)?guide[5]:outcomes.some(x=>x>0)?guide[6]:guide[7];
     partial=" "+label+": "+guide[11](boundary)+".";
+    rows.push(outcome(outcomes.every(x=>x===0)?"push":outcomes.some(x=>x>0)?"half-win":"half-loss",label,guide[11](boundary)));
   }
-  return {...base,title:team+": "+guide[10](fullWin)+".",condition:guide[3]+": "+guide[10](fullWin)+"."+partial+" "+guide[4],equivalent:guide[9],note:(Number.isInteger(line*2)&&!Number.isInteger(line)?"":guide[8]+" ")+guide[1]};
+  return {...base,title:team+": "+guide[10](fullWin)+".",condition:guide[3]+": "+guide[10](fullWin)+"."+partial+" "+guide[4],equivalent:guide[9],note:(Number.isInteger(line*2)&&!Number.isInteger(line)?"":guide[8]+" ")+guide[1],outcomes:[...rows,outcome("loss",ui[4],ui[9])]};
 }
-window.BetInsightTipExplanation={explain:(tip,lang)=>explain(tip,lang,v=>window.BetInsightLeagueGuide?.identify?.(v))};
+const get=(tip,lang)=>explain(tip,lang,v=>window.BetInsightLeagueGuide?.identify?.(v));
+function renderHtml(tip,lang){
+  const x=get(tip,lang);if(!x)return "";
+  const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const colors={win:"#a6f3ce",loss:"#ffb9b9",push:"#ffe0a0","half-win":"#c9efaf","half-loss":"#ffd2a0"};
+  const icons={win:"✓",loss:"×",push:"↔","half-win":"½","half-loss":"½"};
+  const rowHtml=x.outcomes.map(r=>'<div style="display:grid;grid-template-columns:22px minmax(0,1fr);gap:7px;align-items:start;padding:5px 0"><span aria-hidden="true" style="text-align:center;border:1px solid currentColor;border-radius:6px;color:'+colors[r.kind]+';font-weight:700;line-height:20px">'+icons[r.kind]+'</span><div><strong style="display:block;color:'+colors[r.kind]+';font-size:12px;line-height:1.4">'+esc(r.label)+'</strong><span style="display:block;color:#e3f1f7;font-size:13px;line-height:1.4">'+esc(r.value)+'</span></div></div>').join("");
+  const fields=x.fields.map(([k,v])=>'<div style="display:grid;grid-template-columns:minmax(65px,auto) minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(174,221,240,.12)"><dt style="margin:0;color:#a9c9da;font-size:12px">'+esc(k)+'</dt><dd style="margin:0;text-align:right;font-weight:700;color:#f0f9ff;font-size:13px;overflow-wrap:anywhere">'+esc(v)+'</dd></div>').join("");
+  return '<section class="bi-tip-guide" style="margin:10px 0;display:grid;gap:9px;text-align:left;line-height:1.45;overflow-wrap:anywhere"><div style="padding:13px;border:1px solid rgba(82,218,171,.32);border-radius:12px;background:rgba(4,29,35,.52)"><div style="font-size:12px;font-weight:700;color:#a6f3ce;margin-bottom:7px">💡 '+esc(x.label)+'</div><div style="font-size:16px;font-weight:700;color:#f4fbff;margin:0 0 9px">'+esc(x.title)+'</div>'+rowHtml+'</div><div style="padding:13px;border:1px solid rgba(105,216,251,.32);border-radius:12px;background:rgba(4,29,43,.52)"><div style="font-size:12px;font-weight:700;color:#a9e5ff;margin-bottom:5px">🔎 '+esc(x.searchLabel)+'</div><dl style="margin:0">'+fields+'</dl><div style="margin-top:9px;font-size:11px;color:#b9d1df">'+esc(x.shortNote)+'</div></div></section>';
+}
+window.BetInsightTipExplanation={explain:get,renderHtml};
 })();
