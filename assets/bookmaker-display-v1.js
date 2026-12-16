@@ -6,14 +6,14 @@ function currentLocale(){return window.BetInsightI18n?.getLanguage?.()||"de";}
 function token(){return window.BetInsightSession?.getDashboardUuid?.()||window.BetInsightSession?.getProfileToken?.()||"";}
 function bookmakerLabels(lang){
  var map={
- de:["Bei {n} Buchmachern bestätigt","Buchmacher noch nicht bestätigt","Buchmacher: Land im Profil erforderlich","Weitere Anbieter","Anbieter suchen"],
- en:["Confirmed at {n} bookmakers","Bookmakers not yet confirmed","Bookmakers: profile country required","More providers","Search providers"],
- es:["Confirmado en {n} casas de apuestas","Casas de apuestas aún sin confirmar","Se requiere el país del perfil","Más operadores","Buscar operadores"],
- pt:["Confirmado em {n} casas de apostas","Casas de apostas ainda não confirmadas","É necessário o país do perfil","Mais operadores","Buscar operadores"],
- it:["Confermato presso {n} bookmaker","Bookmaker non ancora confermati","È necessario il paese del profilo","Altri operatori","Cerca operatori"],
- fr:["Confirmé chez {n} bookmakers","Bookmakers non encore confirmés","Pays du profil requis","Autres opérateurs","Rechercher un opérateur"],
- nl:["Bevestigd bij {n} bookmakers","Bookmakers nog niet bevestigd","Land in profiel vereist","Meer aanbieders","Aanbieders zoeken"],
- zh:["已確認 {n} 家博彩公司","尚未確認博彩公司","需要設定個人資料中的國家","更多博彩公司","搜尋博彩公司"]
+ de:["Bei {n} Buchmachern bestätigt","Für diesen Tipp noch keine Anbieter bestätigt","Buchmacher: Land im Profil erforderlich","Weitere Anbieter","Anbieter suchen"],
+ en:["Confirmed at {n} bookmakers","No providers confirmed for this tip yet","Bookmakers: profile country required","More providers","Search providers"],
+ es:["Confirmado en {n} casas de apuestas","Sin operadores confirmados para este pronóstico","Se requiere el país del perfil","Más operadores","Buscar operadores"],
+ pt:["Confirmado em {n} casas de apostas","Nenhum operador confirmado para esta análise","É necessário o país do perfil","Mais operadores","Buscar operadores"],
+ it:["Confermato presso {n} bookmaker","Nessun operatore confermato per questo pronostico","È necessario il paese del profilo","Altri operatori","Cerca operatori"],
+ fr:["Confirmé chez {n} bookmakers","Aucun opérateur confirmé pour ce pronostic","Pays du profil requis","Autres opérateurs","Rechercher un opérateur"],
+ nl:["Bevestigd bij {n} bookmakers","Nog geen aanbieders bevestigd voor deze tip","Land in profiel vereist","Meer aanbieders","Aanbieders zoeken"],
+ zh:["已確認 {n} 家博彩公司","尚未確認適用此分析的業者","需要設定個人資料中的國家","更多博彩公司","搜尋博彩公司"]
  };return map[String(lang||"en").toLowerCase().split(/[-_]/)[0]]||map.en;
 }
 function confirmedBookmakers(r){
@@ -134,47 +134,13 @@ function countryDirectoryEntries(rule){
   seen.add(p.id||p.name);return true;
  }).map(function(p){return {id:String(p.id||p.name),name:p.name,domain:bookmakerLogoDomain(p.domains)}});
 }
-function appendCountryDirectory(panel,country){
- var locale=currentLocale(),t=directoryLabels(locale),labels=bookmakerLabels(locale);
- var details=ele("details",""),summary=ele("summary","bi-bookmakers-summary"),label=ele("span","bi-bookmaker-more",t[0]+" ▾"),body=ele("div","");
- summary.appendChild(label);details.appendChild(summary);details.appendChild(body);panel.appendChild(details);
- var link=ele("a","bi-bookmakers-empty",t[4]+" →");link.href="../anbieter/";link.style.color="#a9e5ff";
- var loaded=false,providers=[];
- function fillExpanded(){
-  if(loaded)return;
-  body.replaceChildren();
-  var list=ele("div","bi-bookmakers-list"),items=[];
-  providers.slice(3).forEach(function(p){var item=bookmakerEntry(p,false);items.push(item);list.appendChild(item)});
-  if(providers.length>=50){var search=ele("input","bi-bookmakers-search");search.type="search";search.placeholder=labels[4];search.setAttribute("aria-label",labels[4]);search.addEventListener("input",function(){var q=search.value.trim().toLocaleLowerCase();items.forEach(function(item){item.style.display=item.textContent.toLocaleLowerCase().includes(q)?"":"none"})});body.appendChild(search)}
-  body.appendChild(list);body.appendChild(link);loaded=true;
- }
- if(["AT","CA","US"].includes(country)){body.appendChild(link);return;}
- // The first three register entries are always visible, explicitly NOT verified for this tip.
- // The shared promise prevents duplicate registry downloads across cards.
- label.textContent=t[2];
- loadBookmakerDirectory().then(function(config){
-  if(!panel.isConnected)return;
-  var rule=config.country_rules?.[country];
-  providers=countryDirectoryEntries(rule);
-  if(!providers.length){label.textContent=t[3];body.appendChild(link);return;}
-  var date=String(rule.checked||rule.source_updated||"");
-  var notice=ele("div","bi-bookmakers-title",/^\d{4}-\d{2}-\d{2}$/.test(date)?t[1].replace("{date}",date):t[5]+" · "+labels[1]);
-  panel.insertBefore(notice,details);
-  summary.replaceChildren();
-  providers.slice(0,3).forEach(function(p){summary.appendChild(bookmakerEntry(p,true))});
-  if(providers.length>3){label.textContent="+"+(providers.length-3)+" ▾";label.setAttribute("aria-label",t[0]);summary.appendChild(label)}
-  else{label.textContent=t[0]+" ▾";summary.appendChild(label)}
-  if(details.open)fillExpanded();
-  details.addEventListener("toggle",function(){if(details.open)fillExpanded()});
- }).catch(function(){label.textContent=t[3];body.replaceChildren(link)});
-}
 function appendBookmakerAvailability(card,r){
  if(window.BetInsightRegionalRestrictions?.isBrazilBlocked?.()===true)return;
  var labels=bookmakerLabels(currentLocale()),country=String(r.bookmaker_country||""),providers=confirmedBookmakers(r);
  var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
  if(country==="BR"||localCountry==="BR")return;
  var panel=ele("div","bi-bookmakers");
- if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));if(/^[A-Z]{2}$/.test(country))appendCountryDirectory(panel,country);}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}card.appendChild(panel);return;}
+ if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}card.appendChild(panel);return;}
  panel.appendChild(ele("div","bi-bookmakers-title",labels[0].replace("{n}",String(providers.length))));
  var details=ele(providers.length>3?"details":"div",""),summary=ele(providers.length>3?"summary":"div","bi-bookmakers-summary");
  var visibleLogoItems=[];
