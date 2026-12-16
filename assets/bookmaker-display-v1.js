@@ -32,20 +32,20 @@ function confirmedEventBookmakers(r){
  return a.event_providers.filter(function(p){
   if(!p||p.country_allowed!==true||p.event_verified!==true||typeof p.id!=="string"||!p.id.trim()||typeof p.name!=="string"||!p.name.trim()||seen.has(p.id))return false;
   var checked=Date.parse(p.checked_at||""),until=Date.parse(p.verified_until||"");
-  if(!Number.isFinite(checked)||checked>now+300000||checked+7200000<=now||Number.isFinite(until)&&until<=now)return false;
+  if(!Number.isFinite(checked)||checked>now+300000||!Number.isFinite(until)||until<=now||until<=checked)return false;
   seen.add(p.id);return true;
  }).map(function(p){return {id:p.id,name:p.name,checked_at:p.checked_at,verified_until:p.verified_until};});
 }
 function eventBookmakerLabels(locale){
  var m={
- de:["Begegnung bei {n} Anbietern gemeldet","Nur Spielverfügbarkeit · konkreter Wettmarkt nicht bestätigt","Stand"],
- en:["Event reported at {n} providers","Event availability only · specific market not confirmed","Checked"],
- es:["Evento disponible según {n} operadores","Solo disponibilidad del evento · mercado específico sin confirmar","Consultado"],
- pt:["Evento informado por {n} operadores","Somente disponibilidade do evento · mercado específico não confirmado","Consultado"],
- it:["Evento segnalato da {n} operatori","Solo disponibilità dell'evento · mercato specifico non confermato","Verificato"],
- fr:["Événement signalé chez {n} opérateurs","Disponibilité de l’événement uniquement · marché spécifique non confirmé","Vérifié"],
- nl:["Wedstrijd gemeld bij {n} aanbieders","Alleen wedstrijd beschikbaar · specifieke markt niet bevestigd","Gecontroleerd"],
- zh:["{n} 家業者回報此賽事","僅確認賽事供應，未確認特定投注市場","查詢時間"]
+ de:["Begegnung bei {n} Anbietern gemeldet","Einmalige Spielverfügbarkeitsprüfung · keine Live-Garantie · konkreter Wettmarkt nicht bestätigt","Stand"],
+ en:["Event reported at {n} providers","One-time event check · no live guarantee · specific market not confirmed","Checked"],
+ es:["Evento disponible según {n} operadores","Consulta única del evento · sin garantía en directo · mercado específico sin confirmar","Consultado"],
+ pt:["Evento informado por {n} operadores","Consulta única do evento · sem garantia em tempo real · mercado específico não confirmado","Consultado"],
+ it:["Evento segnalato da {n} operatori","Verifica unica dell'evento · nessuna garanzia in tempo reale · mercato specifico non confermato","Verificato"],
+ fr:["Événement signalé chez {n} opérateurs","Vérification unique de l’événement · sans garantie en direct · marché spécifique non confirmé","Vérifié"],
+ nl:["Wedstrijd gemeld bij {n} aanbieders","Eenmalige wedstrijdcontrole · geen livegarantie · specifieke markt niet bevestigd","Gecontroleerd"],
+ zh:["{n} 家業者回報此賽事","單次賽事供應查詢，非即時保證，未確認特定投注市場","查詢時間"]
  };return m[String(locale||"en").toLowerCase().split(/[-_]/)[0]]||m.en;
 }
 /* Historical country register, deliberately separate from verified tip matches.
@@ -172,8 +172,14 @@ function appendBookmakerAvailability(card,r){
   var stamp="";try{stamp=new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(checked))+" CET/CEST"}catch(_){}
   panel.appendChild(ele("div","bi-bookmakers-empty",eventLabels[1]+(stamp?" · "+eventLabels[2]+": "+stamp:"")));
   // Keep an already-open view from displaying expired evidence indefinitely.
-  var expiry=Math.min.apply(null,providers.map(function(p){return Math.min(Date.parse(p.checked_at)+7200000,Number.isFinite(Date.parse(p.verified_until||""))?Date.parse(p.verified_until):Infinity)}));
-  setTimeout(function(){if(panel.isConnected)panel.replaceChildren(ele("div","bi-bookmakers-empty",labels[1]));},Math.max(0,expiry-Date.now()));
+  var expiry=Math.min.apply(null,providers.map(function(p){return Date.parse(p.verified_until)}));
+  function expireWhenDue(){
+   if(!panel.isConnected)return;
+   var remaining=expiry-Date.now();
+   if(remaining<=0){panel.replaceChildren(ele("div","bi-bookmakers-empty",labels[1]));return;}
+   setTimeout(expireWhenDue,Math.min(remaining,2147483647));
+  }
+  setTimeout(expireWhenDue,Math.min(Math.max(0,expiry-Date.now()),2147483647));
  }
  var details=ele(providers.length>3?"details":"div",""),summary=ele(providers.length>3?"summary":"div","bi-bookmakers-summary");
  var visibleLogoItems=[];
