@@ -39,29 +39,58 @@ async function applyPreferences(v){try{window.BetInsightRegionalRestrictions?.re
 function openDialog(){
  if(dialog?.open||!activeToken||status!=="pending")return;
  if(document.querySelector("dialog[open],#biTipPopupOverlay"))return;
- ensureStyle();const locale=language(),t=T[locale],token=activeToken,gen=generation;
+ ensureStyle();const token=activeToken,gen=generation;
  const d=el("dialog");d.id="biPreferencesDialog";d.setAttribute("aria-labelledby","biPreferencesTitle");dialog=d;
- const form=el("form");const title=el("h2","🌍 "+t[0]);title.id="biPreferencesTitle";form.append(title,el("p",t[1]));
- const lc=el("label",t[2]);lc.htmlFor="biPrefCountry";const country=el("select");country.id="biPrefCountry";country.required=true;countryOptions(country,data?.country||"",locale,t[3]);
- const ll=el("label",t[4]);ll.htmlFor="biPrefLanguage";const lang=el("select");lang.id="biPrefLanguage";lang.required=true;for(const [k,name] of LANGS){const o=el("option",name);o.value=k;lang.appendChild(o)}lang.value=data?.language||locale;
- form.append(lc,country,ll,lang);
- const err=el("p","","bi-pref-error");err.setAttribute("role","status");form.appendChild(err);
- const actions=el("div",undefined,"bi-pref-actions"),save=el("button",data?t[5]:t[11]),later=el("button",t[6]);save.type="submit";later.type="button";actions.append(save,later);form.append(actions,el("p",t[10],"bi-pref-note"));
- if(!data){err.textContent=t[7];country.disabled=true;lang.disabled=true;}
- later.addEventListener("click",dismiss);
+ let selectedLanguage=LANGS.some(x=>x[0]===data?.language)?data.language:"";
+ let selectedCountry=data?.country||"";
+ const form=el("form");d.appendChild(form);
+ const alive=()=>gen===generation&&readToken()===token;
+ const title=(txt,step,locale)=>{const progress=el("p",step+" / 2","bi-pref-note");const h=el("h2",txt);h.id="biPreferencesTitle";form.lang=locale;form.append(progress,h)};
+ const actions=(primary,secondary)=>{const box=el("div",undefined,"bi-pref-actions"),submit=el("button",primary),back=el("button",secondary);submit.type="submit";back.type="button";box.append(submit,back);return {box,submit,back}};
+ function firstStep(){
+  form.replaceChildren();title("🌐 Please select your language",1,"en");
+  const label=el("label","Language");label.htmlFor="biPrefLanguage";
+  const lang=el("select");lang.id="biPrefLanguage";lang.required=!!data;
+  const blank=el("option","Select your language");blank.value="";lang.appendChild(blank);
+  for(const [k,name] of LANGS){const o=el("option",name);o.value=k;o.lang=k;lang.appendChild(o)}lang.value=selectedLanguage;
+  const err=el("p",data?"":T.en[7],"bi-pref-error");err.setAttribute("role","status");
+  const btn=actions(data?"Continue":"Load settings","Later");
+  form.append(label,lang,err,btn.box);lang.disabled=!data;btn.submit.disabled=!!data&&!selectedLanguage;
+  lang.addEventListener("change",()=>{btn.submit.disabled=!LANGS.some(x=>x[0]===lang.value)});
+  btn.back.addEventListener("click",dismiss);
+  form.onsubmit=async e=>{
+   e.preventDefault();if(busy||!alive())return;
+   if(!data){busy=true;btn.submit.disabled=btn.back.disabled=true;btn.submit.textContent="Loading …";
+    try{const loaded=await call(token,"read");if(!alive())return;data=loaded;selectedLanguage=LANGS.some(x=>x[0]===loaded.language)?loaded.language:"";selectedCountry=loaded.country||"";firstStep()}
+    catch(_){if(alive()){err.textContent=T.en[7];btn.submit.textContent="Load settings";btn.submit.disabled=btn.back.disabled=false}}
+    finally{if(gen===generation)busy=false}return;
+   }
+   if(!LANGS.some(x=>x[0]===lang.value))return;selectedLanguage=lang.value;secondStep();
+  };
+ }
+ function secondStep(){
+  const locale=selectedLanguage,t=T[locale];form.replaceChildren();title("🌍 "+t[2],2,locale);
+  const lc=el("label",t[3]);lc.htmlFor="biPrefCountry";const country=el("select");country.id="biPrefCountry";country.required=true;countryOptions(country,selectedCountry,locale,t[3]);
+  const err=el("p","","bi-pref-error");err.setAttribute("role","status");
+  const backLabels={de:"Zurück",en:"Back",es:"Atrás",pt:"Voltar",it:"Indietro",fr:"Retour",nl:"Terug","zh-tw":"返回"};
+  const btn=actions(t[5],backLabels[locale]);btn.submit.disabled=!country.value;
+  const later=el("button",t[6]);later.type="button";btn.box.appendChild(later);
+  form.append(lc,country,err,btn.box,el("p",t[10],"bi-pref-note"));
+  country.addEventListener("change",()=>{selectedCountry=country.value;btn.submit.disabled=!COUNTRIES.includes(country.value)});
+  btn.back.addEventListener("click",()=>{if(!busy){selectedCountry=country.value;firstStep()}});
+  later.addEventListener("click",dismiss);
+  form.onsubmit=async e=>{
+   e.preventDefault();if(busy||!alive()||!COUNTRIES.includes(country.value))return;
+   selectedCountry=country.value;busy=true;btn.submit.disabled=btn.back.disabled=later.disabled=true;country.disabled=true;btn.submit.textContent=t[8];err.textContent="";
+   try{
+    const result=await call(token,"save",{country:selectedCountry,language:selectedLanguage});
+    if(!alive())return;data=result;await applyPreferences(result);if(!alive())return;busy=false;dismiss();
+   }catch(_){if(alive()){err.textContent=t[7];btn.submit.textContent=t[5];btn.submit.disabled=btn.back.disabled=later.disabled=false;country.disabled=false}}
+   finally{if(gen===generation)busy=false}
+  };
+ }
  d.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
- form.addEventListener("submit",async e=>{
-  e.preventDefault();if(busy||gen!==generation||readToken()!==token)return;busy=true;save.disabled=later.disabled=true;save.textContent=t[8];err.textContent="";
-  try{
-   if(!data){const loaded=await call(token,"read");if(gen!==generation||readToken()!==token)return;data=loaded;busy=false;d.close();d.remove();dialog=null;status="pending";openDialog();return}
-   if(!COUNTRIES.includes(country.value)||!LANGS.some(x=>x[0]===lang.value))throw Error("invalid");
-   const result=await call(token,"save",{country:country.value,language:lang.value});
-   if(gen!==generation||readToken()!==token)return;
-   data=result;await applyPreferences(result);if(gen!==generation||readToken()!==token)return;busy=false;dismiss();
-  }catch(_){if(gen===generation&&readToken()===token){err.textContent=t[7];save.textContent=data?t[5]:t[11];save.disabled=later.disabled=false;}}
-  finally{if(gen===generation)busy=false}
- });
- d.appendChild(form);document.body.appendChild(d);status="open";d.showModal();
+ firstStep();document.body.appendChild(d);status="open";d.showModal();
 }
 async function check(){
  const token=readToken();if(token===activeToken){if(status==="pending")openDialog();return}
