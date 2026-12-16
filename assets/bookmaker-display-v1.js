@@ -25,6 +25,29 @@ function confirmedBookmakers(r){
   seen.add(p.id);return true;
  }).map(function(p){return {id:p.id,name:p.name};});
 }
+function confirmedEventBookmakers(r){
+ var a=r&&r.bookmaker_access;
+ if(String(r?.bookmaker_country||"")!=="DE"||!Array.isArray(a?.event_providers))return [];
+ var seen=new Set(),now=Date.now();
+ return a.event_providers.filter(function(p){
+  if(!p||p.country_allowed!==true||p.event_verified!==true||typeof p.id!=="string"||!p.id.trim()||typeof p.name!=="string"||!p.name.trim()||seen.has(p.id))return false;
+  var checked=Date.parse(p.checked_at||""),until=Date.parse(p.verified_until||"");
+  if(!Number.isFinite(checked)||checked>now+300000||checked+7200000<=now||Number.isFinite(until)&&until<=now)return false;
+  seen.add(p.id);return true;
+ }).map(function(p){return {id:p.id,name:p.name,checked_at:p.checked_at,verified_until:p.verified_until};});
+}
+function eventBookmakerLabels(locale){
+ var m={
+ de:["Begegnung bei {n} Anbietern gemeldet","Nur Spielverfügbarkeit · konkreter Wettmarkt nicht bestätigt","Stand"],
+ en:["Event reported at {n} providers","Event availability only · specific market not confirmed","Checked"],
+ es:["Evento disponible según {n} operadores","Solo disponibilidad del evento · mercado específico sin confirmar","Consultado"],
+ pt:["Evento informado por {n} operadores","Somente disponibilidade do evento · mercado específico não confirmado","Consultado"],
+ it:["Evento segnalato da {n} operatori","Solo disponibilità dell'evento · mercato specifico non confermato","Verificato"],
+ fr:["Événement signalé chez {n} opérateurs","Disponibilité de l’événement uniquement · marché spécifique non confirmé","Vérifié"],
+ nl:["Wedstrijd gemeld bij {n} aanbieders","Alleen wedstrijd beschikbaar · specifieke markt niet bevestigd","Gecontroleerd"],
+ zh:["{n} 家業者回報此賽事","僅確認賽事供應，未確認特定投注市場","查詢時間"]
+ };return m[String(locale||"en").toLowerCase().split(/[-_]/)[0]]||m.en;
+}
 /* Historical country register, deliberately separate from verified tip matches.
    Lazy shared load; never convert a register entry into a confirmed match. */
 var bookmakerDirectoryPromise=null;
@@ -122,8 +145,9 @@ function bookmakerEntry(p,compact){
 function hydrateConfirmedLogos(items,country){
  if(!items.length||["BR","AT","CA","US"].includes(country))return;
  loadBookmakerDirectory().then(function(config){
-  var index=new Map(countryDirectoryEntries(config.country_rules?.[country]).map(function(p){return [p.id,p.domain]}));
-  items.forEach(function(pair){if(pair[0].isConnected)addBookmakerLogo(pair[0],index.get(pair[1].id)||"",pair[2])});
+  var normalize=function(v){return String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"")};
+  var index=new Map(countryDirectoryEntries(config.country_rules?.[country]).map(function(p){return [normalize(p.id),p.domain]}));
+  items.forEach(function(pair){if(pair[0].isConnected)addBookmakerLogo(pair[0],index.get(normalize(pair[1].id))||"",pair[2])});
  }).catch(function(){});
 }
 function countryDirectoryEntries(rule){
@@ -136,12 +160,21 @@ function countryDirectoryEntries(rule){
 }
 function appendBookmakerAvailability(card,r){
  if(window.BetInsightRegionalRestrictions?.isBrazilBlocked?.()===true)return;
- var labels=bookmakerLabels(currentLocale()),country=String(r.bookmaker_country||""),providers=confirmedBookmakers(r);
+ var locale=currentLocale(),labels=bookmakerLabels(locale),country=String(r.bookmaker_country||""),exact=confirmedBookmakers(r),eventProviders=confirmedEventBookmakers(r),eventOnly=eventProviders.length>0,providers=eventOnly?eventProviders:exact;
  var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
  if(country==="BR"||localCountry==="BR")return;
  var panel=ele("div","bi-bookmakers");
  if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}card.appendChild(panel);return;}
- panel.appendChild(ele("div","bi-bookmakers-title",labels[0].replace("{n}",String(providers.length))));
+ var eventLabels=eventBookmakerLabels(locale);
+ panel.appendChild(ele("div","bi-bookmakers-title",(eventOnly?eventLabels[0]:labels[0]).replace("{n}",String(providers.length))));
+ if(eventOnly){
+  var checked=Math.min.apply(null,providers.map(function(p){return Date.parse(p.checked_at)}));
+  var stamp="";try{stamp=new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(checked))+" CET/CEST"}catch(_){}
+  panel.appendChild(ele("div","bi-bookmakers-empty",eventLabels[1]+(stamp?" · "+eventLabels[2]+": "+stamp:"")));
+  // Keep an already-open view from displaying expired evidence indefinitely.
+  var expiry=Math.min.apply(null,providers.map(function(p){return Math.min(Date.parse(p.checked_at)+7200000,Number.isFinite(Date.parse(p.verified_until||""))?Date.parse(p.verified_until):Infinity)}));
+  setTimeout(function(){if(panel.isConnected)panel.replaceChildren(ele("div","bi-bookmakers-empty",labels[1]));},Math.max(0,expiry-Date.now()));
+ }
  var details=ele(providers.length>3?"details":"div",""),summary=ele(providers.length>3?"summary":"div","bi-bookmakers-summary");
  var visibleLogoItems=[];
  providers.slice(0,3).forEach(function(p){var chip=bookmakerEntry(p,true);visibleLogoItems.push([chip,p,true]);summary.appendChild(chip)});
