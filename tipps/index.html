@@ -158,12 +158,11 @@ h2{font-size:clamp(21px,2.7vw,26px);margin:0 0 6px;letter-spacing:-.015em}
 .bi-bookmakers-title{font-size:11px;color:#b7d9e8;line-height:1.35;margin-bottom:5px}
 .bi-bookmakers-summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px;list-style:none;cursor:pointer}
 .bi-bookmakers-summary::-webkit-details-marker{display:none}
-.bi-bookmaker-chip{display:inline-flex;align-items:center;justify-content:center;max-width:72px;min-height:20px;padding:2px 5px;border:1px solid #356179;border-radius:4px;background:#103848;color:#e9f7ff;font-size:10px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;text-align:center}
-.bi-bookmaker-logo{display:block;width:55px;height:20px;object-fit:contain;flex:none}
-.bi-bookmaker-chip.has-logo{min-width:55px;max-width:72px}
-.bi-bookmaker-chip.has-logo span{display:none}
-.bi-bookmakers-list .bi-bookmaker-entry{display:flex;align-items:center;gap:5px;min-width:0;padding:2px 4px}
-.bi-bookmakers-list .bi-bookmaker-entry span{padding:0;min-width:0;overflow-wrap:anywhere}
+.bi-bookmaker-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;max-width:126px;min-height:27px;padding:3px 6px;border:1px solid #ffffff30;border-radius:5px;background:var(--bookmaker-tile,#234d67);color:#fff;font-size:10px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.bi-bookmaker-logo{display:block;width:46px;height:18px;object-fit:contain;flex:none;background:#fff;border-radius:3px;padding:2px;box-sizing:border-box}
+.bi-bookmaker-chip.has-logo{min-width:82px}
+.bi-bookmakers-list .bi-bookmaker-entry{display:flex;align-items:center;gap:5px;min-width:0;min-height:26px;padding:3px 5px;border:1px solid #ffffff24;border-radius:5px;background:var(--bookmaker-tile,#234d67);color:#fff}
+.bi-bookmakers-list .bi-bookmaker-entry span{padding:0;min-width:0;color:#fff;overflow-wrap:anywhere}
 .bi-bookmaker-more{color:#a9e5ff;font-size:10px;font-weight:700;padding:2px 4px}
 .bi-bookmakers-list{max-height:150px;overflow:auto;margin-top:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .bi-bookmakers-list span{padding:4px;font-size:11px;line-height:1.4;color:#d6e8f2;overflow-wrap:anywhere}
@@ -716,22 +715,40 @@ function bookmakerLogoDomain(domains){
  }
  return "";
 }
+// Presentation-only color palette; not an assertion of official brand colors.
+// Corporate domains are used for image lookup only, never for links or country permissions.
+var bookmakerLogoAliases={"betano.de":"betano.com","bet-at-home.de":"bet-at-home.com"};
+function bookmakerTileColor(name){
+ var key=String(name||"").toLowerCase();
+ var known={"bet-at-home":"#245d49","betano":"#b94b12","bet365":"#08704e","tipico":"#ab2234","bwin":"#4b4b55","winamax":"#a72e3b"};
+ if(Object.prototype.hasOwnProperty.call(known,key))return known[key];
+ var palette=["#245570","#3d527f","#655183","#326259","#82502d","#704552"],h=0;
+ for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+ return palette[h%palette.length];
+}
 function addBookmakerLogo(container,domain,compact){
  if(!domain||container.dataset.logoRequested)return;
  container.dataset.logoRequested="1";
+ // The German Betway domain returned an apparently unrelated image in the browser.
+ // Keep the readable label until that image can be independently identified.
+ if(domain==="betway.de")return;
+ var host=bookmakerLogoAliases[domain]||domain;
  var img=ele("img","bi-bookmaker-logo");
- img.alt=container.title||"";img.width=55;img.height=20;img.loading="eager";img.decoding="async";
- // Strip URL paths, including customer session parameters, from the referrer.
- img.referrerPolicy="strict-origin";
- img.style.display="none";
+ img.alt="";img.width=46;img.height=18;img.loading="eager";img.decoding="async";
+ img.referrerPolicy="strict-origin";img.style.display="none";
+ var attempt=0;
+ function url(){
+  return "https://cdn.brandfetch.io/domain/"+encodeURIComponent(host)+"/w/128/"+(attempt===0?"theme/dark/":"")+"fallback/404/logo.png?c="+encodeURIComponent(BOOKMAKER_LOGO_CLIENT);
+ }
  img.addEventListener("load",function(){img.style.display="";if(compact)container.classList.add("has-logo")});
- img.addEventListener("error",function(){img.remove()},{once:true});
- container.prepend(img);
- img.src="https://cdn.brandfetch.io/domain/"+encodeURIComponent(domain)+"/w/110/h/40/theme/light/fallback/404/logo?c="+encodeURIComponent(BOOKMAKER_LOGO_CLIENT);
+ img.addEventListener("error",function(){if(attempt===0){attempt=1;img.src=url()}else{img.remove()}});
+ container.prepend(img);img.src=url();
 }
 function bookmakerEntry(p,compact){
  var item=ele("span",compact?"bi-bookmaker-chip":"bi-bookmaker-entry");
- item.title=p.name;item.appendChild(ele("span","",p.name));
+ item.title=p.name;item.style.setProperty("--bookmaker-tile",bookmakerTileColor(p.name));
+ // The brand name remains visible even when an image is returned.
+ item.appendChild(ele("span","",p.name));
  if(p.domain)addBookmakerLogo(item,p.domain,compact);
  return item;
 }
