@@ -656,7 +656,8 @@ function confirmedBookmakers(r){
 }
 function appendBookmakerAvailability(card,r){
  var labels=bookmakerLabels(currentLocale()),country=String(r.bookmaker_country||""),providers=confirmedBookmakers(r);
- if(country==="BR")return;
+ var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
+ if(country==="BR"||localCountry==="BR")return;
  var panel=ele("div","bi-bookmakers");
  if(!providers.length){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));card.appendChild(panel);return;}
  panel.appendChild(ele("div","bi-bookmakers-title",labels[0].replace("{n}",String(providers.length))));
