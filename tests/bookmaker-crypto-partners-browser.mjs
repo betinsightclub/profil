@@ -44,7 +44,9 @@ try{
    return {positive,denied,expired,offsite,oldTrustDice,notEntitled,mismatch,guest,switzerland,austria,translated};
   });
   assert.deepEqual(r.positive.links,[['Stake','sponsored noopener noreferrer']]);
-  assert.match(r.positive.text,/Krypto-Partner · Werbung/);
+  assert.match(r.positive.text,/Krypto-Partner/);
+  assert.match(r.positive.text,/Partnerlinks/);
+  assert.doesNotMatch(r.positive.text,/Krypto-Partner · Werbung/);
   assert.match(r.positive.text,/Wettmarkt nicht geprüft/);
   assert.equal(r.positive.display,'grid');
   assert.equal(r.positive.columns,width===390?1:2);
