@@ -26,8 +26,8 @@ function confirmedBookmakers(r){
  }).map(function(p){return {id:p.id,name:p.name};});
 }
 function confirmedEventBookmakers(r){
- var a=r&&r.bookmaker_access;
- if(!["DE","BG","AT","CH"].includes(String(r?.bookmaker_country||""))||!Array.isArray(a?.event_providers))return [];
+ var a=r&&r.bookmaker_access,country=String(r?.bookmaker_country||"");
+ if(!/^[A-Z]{2}$/.test(country)||["BR","CA","US","XX","ZZ"].includes(country)||a?.event_country_configured===false||!Array.isArray(a?.event_providers))return [];
  var seen=new Set(),now=Date.now();
  return a.event_providers.filter(function(p){
   if(!p||p.country_allowed!==true||p.event_verified!==true||typeof p.id!=="string"||!p.id.trim()||typeof p.name!=="string"||!p.name.trim()||seen.has(p.id))return false;
@@ -35,6 +35,10 @@ function confirmedEventBookmakers(r){
   if(!Number.isFinite(checked)||checked>now+300000||!Number.isFinite(until)||until<=now||until<=checked)return false;
   seen.add(p.id);return true;
  }).map(function(p){return {id:p.id,name:p.name,checked_at:p.checked_at,verified_until:p.verified_until};});
+}
+function pendingCountryLabel(locale){
+ var m={de:"Für dieses Land noch keine Anbieteranbindung freigegeben",en:"No provider connection approved for this country yet",es:"Todavía no hay conexión de operadores aprobada para este país",pt:"Ainda não há integração de operadores aprovada para este país",it:"Nessuna connessione con operatori ancora approvata per questo paese",fr:"Aucune connexion opérateur encore approuvée pour ce pays",nl:"Nog geen goedgekeurde aanbiedersverbinding voor dit land",zh:"此國家尚無已核准的業者連線"};
+ return m[String(locale||"en").toLowerCase().split(/[-_]/)[0]]||m.en;
 }
 function eventBookmakerLabels(locale){
  var m={
@@ -134,16 +138,16 @@ function addBookmakerLogo(container,domain,compact){
  img.addEventListener("error",function(){if(attempt===0){attempt=1;img.src=url()}else{img.remove()}});
  container.prepend(img);img.src=url();
 }
-function bookmakerEntry(p,compact){
+function bookmakerEntry(p,compact,neutral){
  var item=ele("span",compact?"bi-bookmaker-chip":"bi-bookmaker-entry");
- item.title=p.name;item.style.setProperty("--bookmaker-tile",bookmakerTileColor(p.name));
+ item.title=p.name;item.style.setProperty("--bookmaker-tile",neutral?"#245570":bookmakerTileColor(p.name));
  // The brand name remains visible even when an image is returned.
  item.appendChild(ele("span","",p.name));
- if(p.domain)addBookmakerLogo(item,p.domain,compact);
+ if(p.domain&&!neutral)addBookmakerLogo(item,p.domain,compact);
  return item;
 }
 function hydrateConfirmedLogos(items,country){
- if(!items.length||["BR","AT","CA","US"].includes(country))return;
+ if(!items.length||["BR","AT","CA","US","IT"].includes(country))return;
  loadBookmakerDirectory().then(function(config){
   var normalize=function(v){return String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"")};
   var index=new Map(countryDirectoryEntries(config.country_rules?.[country]).map(function(p){return [normalize(p.id),p.domain]}));
@@ -171,7 +175,7 @@ var cryptoPartnerHead={de:["Krypto-Partner","Partnerlinks · Wettmarkt nicht gep
  "zh-tw":["加密貨幣合作夥伴","聯盟連結 · 未驗證投注市場"]};
 function approvedCryptoPartners(r,localCountry){
  var a=r?.bookmaker_access,country=String(r?.bookmaker_country||"");
- if(!token()||localCountry!==country||!/^[A-Z]{2}$/.test(country)||["AT","BR","CA","CH","DE","US"].includes(country))return [];
+ if(!token()||localCountry!==country||!/^[A-Z]{2}$/.test(country)||["AT","BR","CA","CH","DE","IT","US"].includes(country))return [];
  if(a?.crypto_promotion_region_verified!==true||!Array.isArray(a.crypto_partners))return [];
  var seen=new Set();
  return a.crypto_partners.flatMap(function(p){
@@ -210,7 +214,7 @@ function appendBookmakerAvailability(card,r){
  var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
  if(country==="BR"||localCountry==="BR")return;
  var panel=ele("div","bi-bookmakers");
- if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?labels[1]:labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}mountBookmakerPanels(card,panel,r,localCountry,locale);return;}
+ if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?(r?.bookmaker_access?.event_country_configured===false?pendingCountryLabel(locale):labels[1]):labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}mountBookmakerPanels(card,panel,r,localCountry,locale);return;}
  var eventLabels=eventBookmakerLabels(locale);
  panel.appendChild(ele("div","bi-bookmakers-title",(eventOnly?eventLabels[0]:labels[0]).replace("{n}",String(providers.length))));
  if(eventOnly){
@@ -230,13 +234,13 @@ function appendBookmakerAvailability(card,r){
  }
  var details=ele(providers.length>3?"details":"div",""),summary=ele(providers.length>3?"summary":"div","bi-bookmakers-summary");
  var visibleLogoItems=[];
- providers.slice(0,3).forEach(function(p){var chip=bookmakerEntry(p,true);visibleLogoItems.push([chip,p,true]);summary.appendChild(chip)});
+ providers.slice(0,3).forEach(function(p){var chip=bookmakerEntry(p,true,country==="IT");visibleLogoItems.push([chip,p,true]);summary.appendChild(chip)});
  if(providers.length>3){
   var more=ele("span","bi-bookmaker-more","+"+(providers.length-3)+" ▾");more.setAttribute("aria-label",labels[3]);summary.appendChild(more);
   details.appendChild(summary);
   var list=ele("div","bi-bookmakers-list"),items=[];
   var hiddenLogoItems=[];
-  providers.slice(3).forEach(function(p){var item=bookmakerEntry(p,false);hiddenLogoItems.push([item,p,false]);items.push(item);list.appendChild(item)});
+  providers.slice(3).forEach(function(p){var item=bookmakerEntry(p,false,country==="IT");hiddenLogoItems.push([item,p,false]);items.push(item);list.appendChild(item)});
   details.addEventListener("toggle",function(){if(details.open)hydrateConfirmedLogos(hiddenLogoItems,country)});
   if(providers.length>=50){var search=ele("input","bi-bookmakers-search");search.type="search";search.placeholder=labels[4];search.setAttribute("aria-label",labels[4]);search.addEventListener("input",function(){var q=search.value.trim().toLocaleLowerCase();items.forEach(function(item){item.style.display=item.textContent.toLocaleLowerCase().includes(q)?"":"none"})});details.appendChild(search)}
   details.appendChild(list);
