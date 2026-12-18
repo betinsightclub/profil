@@ -54,7 +54,7 @@ for(const language of ['de','en','es','fr','it','nl','pt','zh-tw']) {
   assert.ok(dictionary.providersPage?.backToCountrySelection,language+' missing localized back-button label');
 }
 assert.doesNotMatch(legacy,/<meta http-equiv="refresh" content="0;url=\.\.\/anbieter\//,'international provider overview must not redirect back to local list');
-assert.doesNotMatch(legacy,/location\.replace\("\.\.\/anbieter\/"\)/,'international provider overview must remain reachable');
+assert.match(legacy,/location\.replace\(verifiedDirectory\.toString\(\)\)/,'legacy international catalog must return to the verified directory');
 assert.match(legacy,/href="https:\/\/stake\.com\/\?c=betinsightclub"/,'Stake partner link must be present');
 assert.match(legacy,/country==="BR"/,'international provider overview must block Brazil');
 assert.match(legacy,/BetInsight-Partnerlink/,'Stake partner disclosure must be present');
@@ -63,7 +63,8 @@ assert.match(selector,/function ruleHasPublishedList/);
 assert.match(selector,/returnParams\.get\('return'\)==='anbieter-auswahl'/,'return route must be recognized');
 assert.match(selector,/populateCountries\(returnCountry\)/,'country must be restored on return');
 assert.match(selector,/populateRegions\(countrySelect\.value,returnRegion\)/,'region must be restored on return');
-assert.match(selector,/destination=new URL\('\.\.\/anbieter-auswahl\/',location\.href\)/,'Keine Präferenz must route to the international provider overview');
+assert.match(selector,/await renderProviders\(mode\)/,'no-preference and other modes remain in verified regional directory');
+assert.match(selector,/policy\.tips_restricted\|\|!\["standard","neutral"\]\.includes\(policy\.bookmaker_policy\)/,'directory uses centralized country policy');
 assert.doesNotMatch(selector,/Date\.now\(\) - checked/);
 assert.doesNotMatch(selector,/Für \\?\$\{locationText\} sind noch keine von BetInsight verifizierten Anbieter hinterlegt/);
 assert.match(selector,/Bonusbedingungen: ungeprüft/);
@@ -88,7 +89,7 @@ assert.match(guard,/isFreshAllowedRule/);
 assert.match(guard,/return type === "WHITELISTED" && approved\.includes\(value\)/);
 assert.doesNotMatch(guard,/subtree:\s*true/);
 
-for (const path of ['assets/regional-restrictions.js','assets/premium-provider-details.js']) {
+for (const path of ['assets/regional-restrictions.js','assets/premium-provider-details.js','assets/tip-country-guard-v1.js']) {
  new vm.Script(read(path),{filename:path});
 }
 for(const path of ['anbieter/index.html','anbieter-auswahl/index.html','premium-upgrade/index.html']) {
@@ -99,4 +100,4 @@ for(const path of ['anbieter/index.html','anbieter-auswahl/index.html','premium-
  }
  assert.ok(scripts>0,path+' must have inline JS');
 }
-console.log('PASS BetInsight production whitelist regression: DE 31; CH 2; AT 9x7 restored; FR 17 restored; BR denied; 93 merge files; international no-preference route; Stake referral; Premium unchanged; all inline scripts parse.');
+console.log('PASS BetInsight production whitelist regression: DE 31; CH 2; AT 9x7 restored; FR 17 restored; BR denied; 93 merge files; regional-only no-preference; legacy catalog redirected; Premium unchanged; all inline scripts parse.');

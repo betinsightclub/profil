@@ -650,6 +650,11 @@
     async function renderProviders(mode=activeMode) {
       if (!selectedCountry) return;
       const generation=++providerRenderGeneration,checkedCountry=selectedCountry;
+      activeMode=mode;
+      document.querySelectorAll('.choice').forEach(button=>{
+        button.classList.toggle('active',button.dataset.mode===mode);
+        button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+      });
       providerGrid.innerHTML="";
       results.classList.remove("hidden");
       if(!await window.BetInsightTipCountryGuard.ensure(false,true))return;
@@ -754,8 +759,8 @@
       if (selectedCountry==='BR' || regional?.isBrazilBlocked?.(selectedCountry)) { showBrazilBlocked(); return; }
       filterStep.classList.remove('hidden');
       // Nach der Länderbestätigung ist die geprüfte Landesliste die Standardansicht.
-      // Die Auswahl „Keine Präferenz“ öffnet separat die internationale Krypto-Übersicht.
-      renderProviders('allowed');
+      // Keine Präferenz bleibt in der regional geprüften Landesliste.
+      await renderProviders('allowed');
     });
     changeCountry.addEventListener('click',()=>{
       selectedCountry=''; selectedRegion=''; activeMode='';
@@ -765,10 +770,9 @@
       countrySelect.value=''; renderCountryDropdown(); setCountryDropdownOpen(false);
       populateRegions('',''); updateConfirmState(); countrySearch.focus();
     });
-    document.querySelectorAll('.choice').forEach(button=>button.addEventListener('click',()=>{
+    document.querySelectorAll('.choice').forEach(button=>button.addEventListener('click',async()=>{
       const mode=button.dataset.mode;
-      if(mode==='any'){renderProviders('allowed');return;}
-      renderProviders(mode);
+      await renderProviders(mode);
       results.scrollIntoView({behavior:'smooth',block:'start'});
     }));
     window.addEventListener('bi:languagechange',refreshLanguage);

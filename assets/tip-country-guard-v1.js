@@ -36,7 +36,7 @@ async function countryPolicy(country){
 }
 let last=null, inflight=null, sequence=0;
 async function memberPolicy(force=false){
- const t=token(),local=current(),key=t?"member:"+t:"visitor:"+local;
+ const t=token(),local=providerPage?"":current(),key=t?"member:"+t:"visitor:"+local;
  if(!force&&last?.key===key&&Date.now()-last.at<30000)return last.value;
  if(!force&&inflight?.key===key)return inflight.promise;
  const id=++sequence;

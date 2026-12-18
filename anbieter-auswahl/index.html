@@ -44,7 +44,11 @@ Version: 2026.08.25-04
       return;
     }
     // Legacy international affiliate catalogue is not a verified regional whitelist.
-    location.replace("../anbieter/");
+    const verifiedDirectory=new URL("../anbieter/?return=anbieter-auswahl",location.href);
+    verifiedDirectory.searchParams.set("country",country);
+    const region=new URLSearchParams(location.search).get("region");
+    if(region)verifiedDirectory.searchParams.set("region",region);
+    location.replace(verifiedDirectory.toString());
     return;
     if (!regional || country==="BR" || urlCountry==="BR" || regional.isBrazilBlocked?.(country)) {
       const showBlock=()=>{

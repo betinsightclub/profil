@@ -74,7 +74,17 @@ const document={
   documentElement:{lang:'de'},
   activeElement:null
 };
+const red=new Set(['BR','CN','IN','ID','NZ','TH']);
+const neutral=new Set(['DK','SE']);
+const standard=new Set(['AT','BG','CH','CO','DE','ES','FR','IT','NL','PL','PT']);
+const holds=new Set(['AU','CA','GB','GH','GR','HK','JP','KR','MY','PH','SG','TR','TW','TZ','US','VN']);
+const modeFor=c=>red.has(c)?'blocked':neutral.has(c)?'neutral':standard.has(c)?'standard':holds.has(c)?'hold':'review';
 const window={
+  BetInsightTipCountryGuard:{
+    ensure:async()=>true,
+    countryPolicy:async country=>({country,tips_restricted:red.has(country),bookmaker_policy:modeFor(country)}),
+    messages:()=>['Tips unavailable in this country','Tips and bookmakers are unavailable in this country due to regional rules.','','','','Bookmaker listings await regional clearance.']
+  },
   BetInsightI18n:{
     getLanguage:()=> 'de',
     t:(key,vars={},fallback='')=>{
@@ -113,7 +123,8 @@ let cases=0,verifiedWithProviders=0,verifiedEmpty=0,pending=0,blocked=0,regional
 const confirmed=el('confirmCountry'),change=el('changeCountry');
 function assertView(country,region,mode,rule) {
   assert.equal(el('results').classList.contains('hidden'),false,country+'/'+region+'/'+mode+' must display a result');
-  const noRule= !rule || rule.status!=='verified'||!Array.isArray(rule.providers);
+  const policyAllowed=['standard','neutral'].includes(modeFor(country));
+  const noRule= !policyAllowed || !rule || rule.status!=='verified'||!Array.isArray(rule.providers);
   const permitted=noRule?[]:rule.providers.filter(x=>typeof x==='string'||x.allowed!==false);
   const expected=mode==='crypto'?permitted.filter(x=>typeof x!=='string'&&(x.crypto===true||x.crypto_status==='yes'||x.crypto_status==='confirmed')):permitted;
   const actual=(el('providerGrid').innerHTML.match(/class="provider-card"/g)||[]).length;
@@ -124,7 +135,7 @@ function assertView(country,region,mode,rule) {
   }else{
     assert.equal(el('statusBox').classList.contains('hidden'),true,country+'/'+region+'/'+mode+' should not show an error');
   }
-  if(country==='AL' && !region && (mode==='any'||mode==='allowed')){
+  if(policyAllowed && country==='AL' && !region && (mode==='any'||mode==='allowed')){
     assert.match(el('statusBox').textContent,/albanisch/i,'Albania must show its verified-empty explanation');
     assert.equal(el('statusBox').children.filter(x=>x.id==='a').length,1,'Albania must link to official register');
   }
@@ -158,18 +169,17 @@ async function select(country,region){
   for(const mode of ['allowed','crypto']){
     const choice=choices.find(x=>x.dataset.mode===mode);
     assert.ok(choice.events.click,country+' missing '+mode+' handler');
-    choice.events.click();
+    await choice.events.click();
     assert.equal(choice.classList.contains('active'),true,country+'/'+region+'/'+mode+' must be visibly selected');
     assertView(country,region,mode,getExpectedRule(country,region));
   }
   location.assigned='';
   const noPreference=choices.find(x=>x.dataset.mode==='any');
   assert.ok(noPreference.events.click,country+' missing any handler');
-  noPreference.events.click();
-  const destination=new URL(location.assigned);
-  assert.equal(destination.pathname,'/anbieter-auswahl/',country+'/'+region+' no-preference destination');
-  assert.equal(destination.searchParams.get('country'),country,country+'/'+region+' country must be passed to international overview');
-  assert.equal(destination.searchParams.get('region')||'',region,country+'/'+region+' region must be passed to international overview');
+  await noPreference.events.click();
+  assert.equal(location.assigned,'',country+'/'+region+' no-preference must stay on the country list');
+  assert.equal(noPreference.classList.contains('active'),true,country+'/'+region+' no-preference selection');
+  assertView(country,region,'any',getExpectedRule(country,region));
 
 }
 function getExpectedRule(country,region){
