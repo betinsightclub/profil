@@ -20,6 +20,7 @@
   const baseTitle = String(document.title || "BetInsight").replace(/^\(\d+\)\s*/, "");
 
   let currentStatus = null;
+  let countryEligible = false;
   let dashboardToken = "";
   let seenSequence = null;
   let initialized = false;
@@ -173,7 +174,7 @@
   }
 
   function unread() {
-    if (!currentStatus || seenSequence === null) return 0;
+    if (!countryEligible || !currentStatus || seenSequence === null) return 0;
     if (Array.isArray(currentStatus.tips) && currentStatus.tips.length) {
       const now = Date.now();
       return currentStatus.tips.reduce((count, item) => {
@@ -397,6 +398,15 @@
     }
     checking = true;
     try {
+      if(window.BetInsightTipCountryGuard?.memberPolicy){
+        const policy=await window.BetInsightTipCountryGuard.memberPolicy();
+        countryEligible=!policy.country_required&&!policy.tips_restricted;
+      }else{
+        const url=new URL(OPEN_TIPS_URL);url.searchParams.set("action","country-access");url.searchParams.set("token",dashboardToken);
+        const response=await fetch(url.toString(),{cache:"no-store",credentials:"omit"});const policy=await response.json();
+        countryEligible=response.ok&&policy.ok===true&&!policy.country_required&&!policy.tips_restricted;
+      }
+      if(!countryEligible){currentStatus=null;render();return;}
       const next = await loadStatus();
       if (getDashboardToken() !== dashboardToken) return;
       const previous = lastObservedSequence;
@@ -428,6 +438,7 @@
       }
       lastObservedSequence = next.sequence;
     } catch (error) {
+      countryEligible=false;render();
       console.warn("BetInsight Tipp-Benachrichtigung: Statusprüfung fehlgeschlagen", error);
     } finally {
       checking = false;
@@ -448,7 +459,8 @@
     if (!isDashboard() && !isTips()) return;
     installUserTipFiltering();
     installClickCapture();
-    window.addEventListener("bi:profile-preferences-ready",()=>{if(isDashboard()&&initialized&&currentStatus)showLoginPopup();});
+    window.addEventListener("bi:profile-preferences-ready",()=>check(false,true));
+    window.addEventListener("bi:country-access",e=>{if(e.detail?.allowed===false){countryEligible=false;render();}else if(e.detail?.allowed===true&&!countryEligible){check(false,true);}});
     check(true);
     setTimeout(renderBadge, 1200);
     setTimeout(renderBadge, 3200);

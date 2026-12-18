@@ -141,8 +141,9 @@ Version: 2026.09.28-02
 <script src="assets/regional-restrictions.js?v=20260927-2"></script>
 <script src="assets/app-navigation.js?v=20261123-dashboard-translations-1" defer></script>
 <script src="assets/profile-preferences-v1.js?v=20261216-3" defer></script>
-<script src="assets/tip-country-guard-v1.js?v=20261218-1" data-country-dashboard defer></script>
-<script src="assets/tip-notifications.js?v=20261216-profile-order-1" defer></script>
+<script src="assets/time-clash-regional-v1.js?v=20261218-1" defer></script>
+<script src="assets/tip-country-guard-v1.js?v=20261218-2" data-country-dashboard defer></script>
+<script src="assets/tip-notifications.js?v=20261218-country-policy-2" defer></script>
 <script src="assets/welcome-guides-v1.js?v=20261018-1" defer></script>
 
 <style>
@@ -2098,8 +2099,11 @@ function biSocialTipHtml(row){
  '<div class="bi-social-tip-footer">'+(result?'':'<span>'+e([row.date,row.kickoff,row.price?row.price+" Units":""].filter(Boolean).join(" · "))+'</span>')+ '<a class="bi-social-button" data-sf-label="'+e(actionText)+'" href="'+href+'">'+e(biSocialT(actionText))+'</a></div></div></article>';
 }
 async function biSocialRead(url){
+ const requestUrl=new URL(url,location.href);
+ const isTipList=requestUrl.pathname.endsWith("/betinsight-tips-api")&&requestUrl.searchParams.get("action")==="list";
+ if(isTipList){const t=String(getConfirmedDashboardToken()||getActiveToken()||"").trim();if(t)requestUrl.searchParams.set("token",t);}
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
- try{const response=await fetch(url,{cache:"no-store",credentials:"omit",signal:controller.signal});if(!response.ok)throw Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}
+ try{const response=await fetch(requestUrl.toString(),{cache:"no-store",credentials:"omit",signal:controller.signal});if(isTipList&&response.status===403){const denied=await response.json().catch(()=>null);if(["TIPS_COUNTRY_REQUIRED","TIPS_COUNTRY_RESTRICTED"].includes(denied?.error))return [];}if(!response.ok)throw Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}
 }
 function biSocialMerge(groups){
  const map=new Map();

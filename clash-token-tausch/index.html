@@ -29,6 +29,7 @@ button{width:100%;margin-top:16px;padding:15px 18px;border:0;border-radius:13px;
 .pill{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:7px;background:rgba(31,224,172,.1);color:#aaf6e1;font-size:11px;font-weight:900}
 @media(max-width:620px){.top{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:1fr}.rate{gap:11px}.coin{width:54px;height:54px}.card{padding:23px 16px}}
 </style>
+<script src="../assets/time-clash-regional-v1.js?v=20261218-1"></script>
 </head>
 <body>
 <main class="page">
@@ -55,14 +56,15 @@ button{width:100%;margin-top:16px;padding:15px 18px;border:0;border-radius:13px;
 </main>
 <script>
 (()=>{"use strict";const RATE=50,amount=document.getElementById("amount"),result=document.getElementById("result"),max=document.getElementById("maxBtn"),swap=document.getElementById("swap"),status=document.getElementById("status");
-let available=0,permanentBalance=0,weeklyBalance=0,totalCtBalance=0,activeCredential="";
+let available=0,permanentBalance=0,weeklyBalance=0,totalCtBalance=0,activeCredential="",regionalAccess=null;
 const profileApi="https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-member-gateway?route=profile-read";
 const clashApi="https://lszlaglwlixejzytrurg.supabase.co/functions/v1/time-clash-club";
 function num(v){const n=Number(String(v==null?0:v).replace(",","."));return Number.isFinite(n)?n:0}
 function fmt(v){return new Intl.NumberFormat("de-DE",{maximumFractionDigits:2}).format(num(v))}
 function accessVariants(){const a=[];const d=String(window.BetInsightSession?.getDashboardUuid?.()||"").trim();const p=String(window.BetInsightSession?.getProfileToken?.()||"").trim();if(p)a.push(p);if(d&&d!==p)a.push(d);return a}
-function setSwapState(){const n=num(amount.value);const valid=available>=0&&n>=0.02&&n<=available&&Math.abs(n*50-Math.round(n*50))<1e-7;swap.disabled=!valid;}function calc(){const n=Math.max(0,num(amount.value));const ct=Math.floor((n*RATE)+1e-9);result.textContent=ct.toLocaleString("de-DE")+" CT";const nb=document.getElementById("newBalance");if(nb)nb.textContent=(totalCtBalance+ct).toLocaleString("de-DE")+" CT";setSwapState();return ct}
+function setSwapState(){const n=num(amount.value);const valid=regionalAccess?.paid_allowed===true&&available>=0&&n>=0.02&&n<=available&&Math.abs(n*50-Math.round(n*50))<1e-7;swap.disabled=!valid;}function calc(){const n=Math.max(0,num(amount.value));const ct=Math.floor((n*RATE)+1e-9);result.textContent=ct.toLocaleString("de-DE")+" CT";const nb=document.getElementById("newBalance");if(nb)nb.textContent=(totalCtBalance+ct).toLocaleString("de-DE")+" CT";setSwapState();return ct}
 async function loadBalances(){
+ regionalAccess=null;amount.disabled=max.disabled=true;setSwapState();
  const variants=accessVariants();
  if(!variants.length){document.getElementById("status").textContent="Bitte öffne diese Seite über dein BetInsight-Profil bzw. die Unit-Wechselstube.";amount.disabled=true;max.disabled=true;return}
  try{
@@ -85,11 +87,12 @@ async function loadBalances(){
    activeCredential=credential;
    const url=new URL(clashApi);url.searchParams.set("action","balance");url.searchParams.set("credential",credential);if(data.ref_code)url.searchParams.set("ref_code",data.ref_code);
    const cr=await fetch(url.toString(),{cache:"no-store",credentials:"omit"});
-   if(cr.ok){const cd=await cr.json();permanent=num(cd.permanent_game_credits??cd.balance?.permanent_game_credits??permanent);weeklyBalance=Math.max(0,Math.floor(num(cd.weekly_free_remaining??cd.balance?.weekly_free_remaining??0)));totalCtBalance=Math.max(0,Math.floor(num(cd.clash_tokens??cd.balance?.clash_tokens??(permanent+weeklyBalance))))}
+   if(cr.ok){const cd=await cr.json();regionalAccess=cd.regional_access||null;permanent=num(cd.permanent_game_credits??cd.balance?.permanent_game_credits??permanent);weeklyBalance=Math.max(0,Math.floor(num(cd.weekly_free_remaining??cd.balance?.weekly_free_remaining??0)));totalCtBalance=Math.max(0,Math.floor(num(cd.clash_tokens??cd.balance?.clash_tokens??(permanent+weeklyBalance))))}
    else throw new Error("clash_balance_http_"+cr.status);
   }catch(e){console.error("ClashToken-Kontostand konnte nicht geladen werden:",e)}
-  permanentBalance=Math.max(0,Math.floor(permanent));if(totalCtBalance<=0)totalCtBalance=permanentBalance+weeklyBalance;document.getElementById("credits").textContent=totalCtBalance.toLocaleString("de-DE")+" CT";calc();
-  document.getElementById("status").textContent="Tausch aktiv: Dein echter verfügbarer Unitbestand ist geladen. Prüfe den Betrag und bestätige den endgültigen Tausch.";
+  permanentBalance=Math.max(0,Math.floor(permanent));if(regionalAccess?.paid_allowed===true&&totalCtBalance<=0)totalCtBalance=permanentBalance+weeklyBalance;document.getElementById("credits").textContent=totalCtBalance.toLocaleString("de-DE")+" CT";calc();
+  amount.disabled=max.disabled=regionalAccess?.paid_allowed!==true;
+  document.getElementById("status").textContent=regionalAccess?.paid_allowed===false?(window.BetInsightTimeClashRegional?.message(regionalAccess)||"Regional exchange is unavailable."):regionalAccess?.paid_allowed===true?"Tausch aktiv: Dein echter verfügbarer Unitbestand ist geladen. Prüfe den Betrag und bestätige den endgültigen Tausch.":"Der regionale Zugang konnte nicht bestätigt werden. Bitte lade die Seite erneut.";
  }catch(e){
   document.getElementById("units").textContent="Nicht geladen";
   document.getElementById("credits").textContent="Nicht geladen";
@@ -99,6 +102,7 @@ async function loadBalances(){
 amount.addEventListener("input",()=>{if(available>=0&&num(amount.value)>available)amount.value=String(available);calc()});amount.addEventListener("change",()=>{let n=num(amount.value);if(n>0&&n<0.02)n=0.02;n=Math.floor((n+1e-9)*50)/50;if(n>available)n=Math.floor((available+1e-9)*50)/50;amount.value=n?String(n):"";calc()});
 max.addEventListener("click",()=>{const usable=Math.floor((available+1e-9)*50)/50;amount.value=String(usable);calc()});
 swap.addEventListener("click",async()=>{
+ if(regionalAccess?.paid_allowed!==true){status.textContent=window.BetInsightTimeClashRegional?.message(regionalAccess)||"Regional exchange is unavailable.";return;}
  let n=num(amount.value);
  if(n<0.02||Math.abs(n*50-Math.round(n*50))>1e-7){status.textContent="Bitte einen Betrag in 0,02-Unit-Schritten eingeben.";return}
  if(n>available){status.textContent="Nicht genügend Units verfügbar.";return}
@@ -110,6 +114,7 @@ swap.addEventListener("click",async()=>{
  try{
   const resp=await fetch(clashApi,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"exchange_units",credential,units:n,request_id:requestId})});
   const d=await resp.json();
+  if(d.error==="TIMECLASH_PAID_COUNTRY_RESTRICTED"){regionalAccess={...regionalAccess,paid_allowed:false};amount.disabled=max.disabled=true;status.textContent=window.BetInsightTimeClashRegional?.message(regionalAccess)||"Regional exchange is unavailable.";return;}
   if(!resp.ok||!d.ok)throw new Error(d.error||"exchange_failed");
   const confirmedUnits=(d.unit_balance!=null)?num(d.unit_balance):Math.max(0,available-n);
   const confirmedCt=(d.permanent_game_credits!=null)?num(d.permanent_game_credits):(permanentBalance+num(d.ct||Math.round(n*50)));
@@ -128,7 +133,7 @@ swap.addEventListener("click",async()=>{
   const successText=status.textContent;
   setTimeout(async()=>{try{await loadBalances();status.textContent=successText}catch(e){}},250);
  }catch(e){status.textContent="Tausch nicht durchgeführt: "+String(e.message||e)+". Deine Anzeige wurde nicht als erfolgreicher Tausch bestätigt."}
- finally{swap.disabled=false}
+ finally{setSwapState()}
 });
 document.addEventListener("DOMContentLoaded",loadBalances,{once:true});
 window.addEventListener("pageshow",event=>{if(event.persisted)loadBalances();});
