@@ -10,6 +10,7 @@
 <link rel="icon" href="../favicon.ico">
 <link rel="stylesheet" href="../assets/app-navigation.css">
 <script src="../assets/app-session.js?v=20260905-4"></script>
+<script src="../assets/tip-country-guard-v1.js?v=20261218-1"></script>
 <script src="../assets/app-navigation-v2.js?v=20261104-dashboard-route-1" defer></script>
 <script src="../assets/tip-view-cache-v1.js?v=20261104-1"></script>
 <script src="../assets/league-guide-v1.js?v=20261009-1"></script>
@@ -701,6 +702,8 @@ function newCard(r){
  return c;
 }
 async function unlockTip(tip,button,feedback){
+ if(!window.BetInsightTipCountryGuard||!await window.BetInsightTipCountryGuard.ensure(true))return;
+
  var access=token();
  if(!access){feedback.textContent=tr("needLogin","Bitte öffne zuerst dein angemeldetes BetInsight-Profil.");return}
  var tipId=str(tip.tipp_id);
@@ -1149,7 +1152,9 @@ async function requestWeeklySpecial(){
   return weeklySpecial(r)&&numeric(r.preis_units)===1&&numeric(r.quote_exakt)>1;
  });
 }
-async function load(force){if(state.loading||(!force&&Date.now()-lastNetworkRefreshAt<25000))return;lastNetworkRefreshAt=Date.now();state.loading=true;$("reload").disabled=true;$("dataInfo").textContent=tr("liveFetching","Aktuelle Tipps und Ergebnisse werden abgefragt …");
+async function load(force){
+ if(!window.BetInsightTipCountryGuard||!await window.BetInsightTipCountryGuard.ensure())return;
+if(state.loading||(!force&&Date.now()-lastNetworkRefreshAt<25000))return;lastNetworkRefreshAt=Date.now();state.loading=true;$("reload").disabled=true;$("dataInfo").textContent=tr("liveFetching","Aktuelle Tipps und Ergebnisse werden abgefragt …");
 var t=token();state.hasAccess=!!t;state.privateError="";
 var req=[requestCompleteResults(),request("list",t)];if(t)req.push(request("unlocked",t));
 var weeklyRequestIndex=req.length;req.push(requestWeeklySpecial());
@@ -1186,6 +1191,8 @@ window.addEventListener("focus",function(){if(!document.hidden)load(false)});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load(false)});
 setInterval(function(){if(!document.hidden)load(false)},30000);
 async function start(){
+ if(!window.BetInsightTipCountryGuard||!await window.BetInsightTipCountryGuard.ensure())return;
+
  var access=token();
  if(access&&window.BetInsightTipViewCache){
   try{

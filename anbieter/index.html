@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="../assets/app-navigation.css">
   <script src="../assets/i18n/core-v2.js"></script>
   <script src="../assets/regional-restrictions.js?v=20260927-2"></script>
+  <script src="../assets/app-session.js?v=20260905-4"></script>
+  <script src="../assets/tip-country-guard-v1.js?v=20261218-1"></script>
   <script src="../assets/app-navigation.js?v=20261104-keine-praeferenz-fix1" defer></script>
   <style>
     :root{
@@ -643,8 +645,23 @@
       resultsSubtitle.textContent=msg.title;
       showStatus(msg.body);
     }
-    function renderProviders(mode=activeMode) {
+    window.BetInsightTipCountryGuard.ensure(false,true);
+    let providerRenderGeneration=0;
+    async function renderProviders(mode=activeMode) {
       if (!selectedCountry) return;
+      const generation=++providerRenderGeneration,checkedCountry=selectedCountry;
+      providerGrid.innerHTML="";
+      results.classList.remove("hidden");
+      if(!await window.BetInsightTipCountryGuard.ensure(false,true))return;
+      try{
+        const policy=await window.BetInsightTipCountryGuard.countryPolicy(checkedCountry);
+        if(generation!==providerRenderGeneration||checkedCountry!==selectedCountry)return;
+        if(policy.tips_restricted||!["standard","neutral"].includes(policy.bookmaker_policy)){
+          const msg=window.BetInsightTipCountryGuard.messages(checkedCountry);
+          resultsSubtitle.textContent=policy.tips_restricted?msg[0]:msg[5];
+          showStatus(policy.tips_restricted?msg[1]:msg[5]);return;
+        }
+      }catch(_){if(generation===providerRenderGeneration)showStatus(window.BetInsightTipCountryGuard.messages(checkedCountry)[4]);return;}
       const regional=window.BetInsightRegionalRestrictions;
       if (selectedCountry==='BR' || regional?.isBrazilBlocked?.(selectedCountry)) { showBrazilBlocked(); return; }
       activeMode=mode;
@@ -750,16 +767,7 @@
     });
     document.querySelectorAll('.choice').forEach(button=>button.addEventListener('click',()=>{
       const mode=button.dataset.mode;
-      if(mode==='any'){
-        if(!selectedCountry) return;
-        const regional=window.BetInsightRegionalRestrictions;
-        if(selectedCountry==='BR'||regional?.isBrazilBlocked?.(selectedCountry)){showBrazilBlocked();return;}
-        const destination=new URL('../anbieter-auswahl/',location.href);
-        destination.searchParams.set('country',selectedCountry);
-        if(selectedRegion) destination.searchParams.set('region',selectedRegion);
-        location.assign(destination.toString());
-        return;
-      }
+      if(mode==='any'){renderProviders('allowed');return;}
       renderProviders(mode);
       results.scrollIntoView({behavior:'smooth',block:'start'});
     }));

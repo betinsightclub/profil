@@ -28,6 +28,8 @@ Version: 2026.08.25-04
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <script src="../assets/i18n/core-v2.js"></script>
   <script src="../assets/regional-restrictions.js?v=20260927-2"></script>
+  <script src="../assets/app-session.js?v=20260905-4"></script>
+  <script src="../assets/tip-country-guard-v1.js?v=20261218-1"></script>
   <style>html.bi-regional-block body,html.bi-regional-pending body{visibility:hidden}</style>
   <script>
   (async() => {
@@ -41,7 +43,9 @@ Version: 2026.08.25-04
       location.replace("../anbieter/?return=anbieter-auswahl");
       return;
     }
-    if (urlCountry) regional?.rememberCountry?.(urlCountry);
+    // Legacy international affiliate catalogue is not a verified regional whitelist.
+    location.replace("../anbieter/");
+    return;
     if (!regional || country==="BR" || urlCountry==="BR" || regional.isBrazilBlocked?.(country)) {
       const showBlock=()=>{
         const msg=regional?.getMessages?.() || {title:"Für Brasilien derzeit nicht verfügbar",body:"Dieser Anbieterbereich ist in Brasilien derzeit deaktiviert."};

@@ -9,6 +9,7 @@
 <link rel="icon" href="../../favicon.ico">
 <link rel="stylesheet" href="../../assets/app-navigation.css">
 <script src="../../assets/app-session.js?v=20260905-4"></script>
+<script src="../../assets/tip-country-guard-v1.js?v=20261218-1"></script>
 <script src="../../assets/app-navigation-v2.js?v=20260922-1" defer></script>
 <style>
 :root{--bg:#051720;--panel:#082b39;--panel2:#0c3547;--line:#225568;--cyan:#18b5f7;--teal:#43dfb4;--red:#ff7583;--yellow:#ffd077;--mute:#a3beca;--white:#f2fcff}
@@ -304,9 +305,11 @@ async function requestCompleteResults(){
  if(!data.ok||!Array.isArray(data.results)||!Array.isArray(data.records))throw new Error("UNEXPECTED_RESULTS");
  return data;
 }
-async function load(){if(state.loading)return;state.loading=true;$("reload").disabled=true;$("dataInfo").textContent="Aktuelle Tipps und Ergebnisse werden abgefragt …";
+async function load(){
+ if(!window.BetInsightTipCountryGuard||!await window.BetInsightTipCountryGuard.ensure())return;
+if(state.loading)return;state.loading=true;$("reload").disabled=true;$("dataInfo").textContent="Aktuelle Tipps und Ergebnisse werden abgefragt …";
 var t=token();state.hasAccess=!!t;
-var req=[requestCompleteResults(),request("list")];if(t)req.push(request("unlocked",t));
+var req=[requestCompleteResults(),request("list",t)];if(t)req.push(request("unlocked",t));
 var out=await Promise.allSettled(req);if(out[0].status==="fulfilled"){
  state.results=out[0].value.results;state.resultsLoaded=true;
  state.performanceResults=out[0].value.records;state.performanceLoaded=true;
