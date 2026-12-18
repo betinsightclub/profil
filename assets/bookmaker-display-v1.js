@@ -18,6 +18,7 @@ function bookmakerLabels(lang){
 }
 function confirmedBookmakers(r){
  var a=r&&r.bookmaker_access, country=String(r?.bookmaker_country||"");
+ if(a?.country_policy&&!["standard","neutral"].includes(a.country_policy))return [];
  if(!/^[A-Z]{2}$/.test(country)||["BR","AT","CA","US"].includes(country)||!a||a.mode!=="restricted"||a.country_verified!==true||!Array.isArray(a.providers))return [];
  var seen=new Set();
  return a.providers.filter(function(p){
@@ -27,6 +28,7 @@ function confirmedBookmakers(r){
 }
 function confirmedEventBookmakers(r){
  var a=r&&r.bookmaker_access,country=String(r?.bookmaker_country||"");
+ if(a?.country_policy&&!["standard","neutral"].includes(a.country_policy))return [];
  if(!/^[A-Z]{2}$/.test(country)||["BR","CA","US","XX","ZZ"].includes(country)||a?.event_country_configured===false||!Array.isArray(a?.event_providers))return [];
  var seen=new Set(),now=Date.now();
  return a.event_providers.filter(function(p){
@@ -175,6 +177,7 @@ var cryptoPartnerHead={de:["Krypto-Partner","Partnerlinks · Wettmarkt nicht gep
  "zh-tw":["加密貨幣合作夥伴","聯盟連結 · 未驗證投注市場"]};
 function approvedCryptoPartners(r,localCountry){
  var a=r?.bookmaker_access,country=String(r?.bookmaker_country||"");
+ if(a?.neutral_display===true||(a?.country_policy&&a.country_policy!=="standard")||["DK","SE"].includes(country))return [];
  if(!token()||localCountry!==country||!/^[A-Z]{2}$/.test(country)||["AT","BR","CA","CH","DE","IT","US"].includes(country))return [];
  if(a?.crypto_promotion_region_verified!==true||!Array.isArray(a.crypto_partners))return [];
  var seen=new Set();
@@ -213,6 +216,7 @@ function appendBookmakerAvailability(card,r){
  var locale=currentLocale(),labels=bookmakerLabels(locale),country=String(r.bookmaker_country||""),exact=confirmedBookmakers(r),eventProviders=confirmedEventBookmakers(r),eventOnly=eventProviders.length>0,providers=eventOnly?eventProviders:exact;
  var localCountry="";try{localCountry=String(localStorage.getItem("betinsight_country_code")||"").trim().toUpperCase()}catch(_){}
  if(country==="BR"||localCountry==="BR")return;
+ var neutral=country==="IT"||["DK","SE"].includes(country)||r?.bookmaker_access?.neutral_display===true;
  var panel=ele("div","bi-bookmakers");
  if(!providers.length){if(country||!token()){panel.appendChild(ele("div","bi-bookmakers-empty",country?(r?.bookmaker_access?.event_country_configured===false?pendingCountryLabel(locale):labels[1]):labels[2]));}else{var pref=ele("a","bi-bookmakers-empty",labels[2]+" →");pref.href=(window.BetInsightSession?.appPath?.("")||"../")+"?profile-settings=1";pref.style.color="#a9e5ff";panel.appendChild(pref);}mountBookmakerPanels(card,panel,r,localCountry,locale);return;}
  var eventLabels=eventBookmakerLabels(locale);
@@ -234,19 +238,19 @@ function appendBookmakerAvailability(card,r){
  }
  var details=ele(providers.length>3?"details":"div",""),summary=ele(providers.length>3?"summary":"div","bi-bookmakers-summary");
  var visibleLogoItems=[];
- providers.slice(0,3).forEach(function(p){var chip=bookmakerEntry(p,true,country==="IT");visibleLogoItems.push([chip,p,true]);summary.appendChild(chip)});
+ providers.slice(0,3).forEach(function(p){var chip=bookmakerEntry(p,true,neutral);visibleLogoItems.push([chip,p,true]);summary.appendChild(chip)});
  if(providers.length>3){
   var more=ele("span","bi-bookmaker-more","+"+(providers.length-3)+" ▾");more.setAttribute("aria-label",labels[3]);summary.appendChild(more);
   details.appendChild(summary);
   var list=ele("div","bi-bookmakers-list"),items=[];
   var hiddenLogoItems=[];
-  providers.slice(3).forEach(function(p){var item=bookmakerEntry(p,false,country==="IT");hiddenLogoItems.push([item,p,false]);items.push(item);list.appendChild(item)});
-  details.addEventListener("toggle",function(){if(details.open)hydrateConfirmedLogos(hiddenLogoItems,country)});
+  providers.slice(3).forEach(function(p){var item=bookmakerEntry(p,false,neutral);hiddenLogoItems.push([item,p,false]);items.push(item);list.appendChild(item)});
+  details.addEventListener("toggle",function(){if(details.open&&!neutral)hydrateConfirmedLogos(hiddenLogoItems,country)});
   if(providers.length>=50){var search=ele("input","bi-bookmakers-search");search.type="search";search.placeholder=labels[4];search.setAttribute("aria-label",labels[4]);search.addEventListener("input",function(){var q=search.value.trim().toLocaleLowerCase();items.forEach(function(item){item.style.display=item.textContent.toLocaleLowerCase().includes(q)?"":"none"})});details.appendChild(search)}
   details.appendChild(list);
  }else details.appendChild(summary);
  panel.appendChild(details);mountBookmakerPanels(card,panel,r,localCountry,locale);
- hydrateConfirmedLogos(visibleLogoItems,country);
+ if(!neutral)hydrateConfirmedLogos(visibleLogoItems,country);
 }
 
 window.BetInsightBookmakers={append:appendBookmakerAvailability};
