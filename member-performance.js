@@ -30,14 +30,58 @@
     "ADM-004":"assets/social-feed/banners/money-football.webp",
     "ADM-005":"assets/social-feed/banners/oltre-men.webp"
   };
+  // Index automatically refreshed when an approved tipster announcement banner
+  // is added to assets/social-feed/banners/. No hard-coded names are needed.
+  const FEED_BANNER_DIR="assets/social-feed/banners/";
+  let feedBannerFiles=[];
+  async function loadFeedBannerIndex(){
+    try{
+      const response=await fetch(FEED_BANNER_DIR+"manifest.json",{cache:"no-store",credentials:"omit"});
+      if(!response.ok)return;
+      const manifest=await response.json();
+      if(!manifest||!Array.isArray(manifest.files))return;
+      feedBannerFiles=manifest.files.filter(name=>
+        typeof name==="string"&&/^[a-z0-9][a-z0-9-]*\.(?:webp|png|jpe?g)$/i.test(name)
+      );
+    }catch(_){}
+  }
+  function bannerSlug(value){
+    return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase().replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-")
+      .replace(/^-+|-+$/g,"");
+  }
   function tipsterBanner(t){
     const id=String(t?.id||"").trim();
     if(id.startsWith("CATEGORY:"))return "";
+    // Preserve the approved original feed images for established tipsters.
     if(TIPSTER_FEED_BANNERS[id])return TIPSTER_FEED_BANNERS[id];
+
+    // New banner files automatically become eligible when their filename starts
+    // with the tipster's public alias (or the account ID), e.g.
+    // "james-pacheco-cricket.webp" or "adm-006-football.webp".
+    const candidateSlugs=[bannerSlug(t?.name),bannerSlug(id)].filter(Boolean);
+    let best="",bestScore=0;
+    for(const file of feedBannerFiles){
+      const stem=bannerSlug(file.replace(/\.(?:webp|png|jpe?g)$/i,""));
+      for(const slug of candidateSlugs){
+        const match=stem===slug||stem.startsWith(slug+"-")||
+          stem.endsWith("-"+slug)||stem.includes("-"+slug+"-");
+        if(!match)continue;
+        let score=100+(stem===slug?30:0);
+        if(/(?:^|-)football(?:-|$)/.test(stem))score+=5;
+        if(score>bestScore){best=FEED_BANNER_DIR+file;bestScore=score}
+      }
+    }
+    if(best)return best;
+
+    // If a future tipster already has a sport-specific image in the feed
+    // resolver, reuse it as well (including tennis, basketball and harness).
     try{
       if(typeof biSocialBannerPath==="function"){
-        const path=biSocialBannerPath({author:String(t?.name||""),sport:"⚽",league:"",fixture:""});
-        if(/^assets\/social-feed\/banners\/[a-z0-9-]+\.(?:webp|png|jpg)$/i.test(String(path||"")))return path;
+        for(const sport of ["⚽","🎾","🏀","🏏","🐎"]){
+          const path=biSocialBannerPath({author:String(t?.name||""),sport,league:"",fixture:""});
+          if(/^assets\/social-feed\/banners\/[a-z0-9-]+\.(?:webp|png|jpe?g)$/i.test(String(path||"")))return path;
+        }
       }
     }catch(_){}
     return "";
@@ -287,6 +331,7 @@
     let token=getDashboardToken();
     for(let i=0;!token&&i<24;i++){await new Promise(r=>setTimeout(r,500));token=getDashboardToken()}
     if(!token)return;
+    await loadFeedBannerIndex();
     await refresh();
     document.getElementById("bmpMode")?.addEventListener("change",e=>{selected.mode=e.target.value;refresh()});
     document.getElementById("bmpSelectAll")?.addEventListener("click",()=>{
