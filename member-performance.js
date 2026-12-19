@@ -2,6 +2,42 @@
   "use strict";
   const API="https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-member-performance";
   const MODULE_ID="betinsightMemberPerformance";
+  // An empty selection displays the member's own unlocks. Checkboxes are unlimited.
+  const selected={ids:new Set(),all:false,userId:"",catalog:[],mode:"fixed"};
+  let requestVersion=0;
+  const STORAGE_PREFIX="betinsight_perf_tipsters_v1_";
+  function saveSelection(){
+    if(!selected.userId)return;
+    try{localStorage.setItem(STORAGE_PREFIX+selected.userId,JSON.stringify({all:selected.all,ids:[...selected.ids]}))}catch(_){}
+  }
+  function restoreSelection(userId){
+    selected.userId=String(userId||"");selected.ids=new Set();selected.all=false;
+    if(!selected.userId)return;
+    try{
+      const saved=JSON.parse(localStorage.getItem(STORAGE_PREFIX+selected.userId)||"null");
+      if(saved&&typeof saved==="object"){
+        selected.all=saved.all===true;
+        selected.ids=new Set(Array.isArray(saved.ids)?saved.ids.filter(x=>typeof x==="string"):[]);
+      }
+    }catch(_){}
+  }
+  function renderSelection(){
+    const list=document.getElementById("bmpTipsterList");
+    const status=document.getElementById("bmpTipsterStatus");
+    if(!list||!status)return;
+    const known=new Set(selected.catalog.map(t=>t.id));
+    selected.ids=new Set([...selected.ids].filter(id=>known.has(id)));
+    if(selected.all)selected.ids=new Set(known);
+    list.innerHTML=selected.catalog.length?selected.catalog.map(t=>
+      '<label class="bmp-tipster-choice"><input type="checkbox" data-tipster-id="'+esc(t.id)+'"'+(selected.ids.has(t.id)?' checked':'')+'><span>'+esc(t.name)+'</span></label>'
+    ).join(""):'<span class="bmp-no-tipsters">Noch keine Tippgeber verfügbar.</span>';
+    const n=selected.ids.size;
+    status.textContent=selected.all?"Alle "+selected.catalog.length+" Tippgeber ausgewählt (auch zukünftige Neuzugänge).":
+      n?n+" Tippgeber ausgewählt – gemeinsame Simulation.":"Keine Auswahl – nur deine eigenen Freischaltungen.";
+    const all=document.getElementById("bmpSelectAll");
+    if(all)all.setAttribute("aria-pressed",selected.all?"true":"false");
+  }
+
 
   function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
   function euro(v){return new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v)||0)}
@@ -23,7 +59,7 @@
       headers:{"Content-Type":"application/json"},
       cache:"no-store",
       credentials:"omit",
-      body:JSON.stringify({action:"self",dashboard_token:token,mode:mode||"fixed"})
+      body:JSON.stringify({action:"self",dashboard_token:token,mode:mode||"fixed",tipster_ids:selected.all?[]:[...selected.ids],all_tipsters:selected.all})
     });
     const raw=await response.text();
     let data={};
@@ -42,6 +78,21 @@
       #${MODULE_ID} .bmp-mode{min-width:190px}
       #${MODULE_ID} .bmp-mode label{display:block;margin-bottom:5px;color:#86bdd8;font-size:10px;text-transform:uppercase;font-weight:800}
       #${MODULE_ID} select{width:100%;min-height:38px;padding:8px 10px;border:1px solid rgba(133,202,236,.24);border-radius:10px;background:#082536;color:#fff}
+      #${MODULE_ID} .bmp-tipster-filter{margin:0 0 14px;padding:13px;border:1px solid rgba(133,202,236,.18);border-radius:12px;background:rgba(255,255,255,.025)}
+      #${MODULE_ID} .bmp-filter-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+      #${MODULE_ID} .bmp-filter-heading strong{font-size:13px;color:#e6f4fc}
+      #${MODULE_ID} .bmp-filter-controls{display:flex;gap:8px;flex-wrap:wrap}
+      #${MODULE_ID} .bmp-filter-controls button{border:1px solid rgba(133,202,236,.35);border-radius:8px;padding:7px 10px;background:#103a4d;color:#e4f6ff;font:inherit;font-size:12px;cursor:pointer}
+      #${MODULE_ID} .bmp-filter-controls button:hover{background:#16506a}
+      #${MODULE_ID} .bmp-filter-controls button:focus-visible,#${MODULE_ID} .bmp-tipster-choice input:focus-visible{outline:2px solid #18d89f;outline-offset:2px}
+      #${MODULE_ID} .bmp-tipster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin:10px 0;max-height:192px;overflow-y:auto}
+      #${MODULE_ID} .bmp-tipster-choice{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(133,202,236,.16);border-radius:9px;background:rgba(8,37,54,.8);color:#d4e8f3;font-size:12px;cursor:pointer;min-width:0}
+      #${MODULE_ID} .bmp-tipster-choice input{accent-color:#18d89f;width:16px;height:16px;flex-shrink:0}
+      #${MODULE_ID} .bmp-tipster-choice span{overflow-wrap:anywhere}
+      #${MODULE_ID} .bmp-tipster-status{font-size:11px;color:#9dbfcf}
+      #${MODULE_ID} .bmp-no-tipsters{color:#98b1c0;font-size:12px}
+      #${MODULE_ID} .bmp-compare-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 13px}
+      #${MODULE_ID} .bmp-compare-summary[hidden]{display:none}
       #${MODULE_ID} .bmp-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:13px}
       #${MODULE_ID} .bmp-kpi{padding:11px;border:1px solid rgba(159,208,233,.13);border-radius:11px;background:rgba(255,255,255,.03)}
       #${MODULE_ID} .bmp-kpi span{display:block;color:#85aabd;font-size:10px;text-transform:uppercase;font-weight:800;margin-bottom:5px}
@@ -59,7 +110,8 @@
         #${MODULE_ID}{padding:15px}
         #${MODULE_ID} .bmp-head{display:block}
         #${MODULE_ID} .bmp-mode{margin-top:10px;min-width:0}
-        #${MODULE_ID} .bmp-kpis{grid-template-columns:1fr 1fr}
+        #${MODULE_ID} .bmp-kpis,#${MODULE_ID} .bmp-compare-summary{grid-template-columns:1fr 1fr}
+        #${MODULE_ID} .bmp-tipster-list{grid-template-columns:1fr 1fr}
         #${MODULE_ID} svg{height:230px}
       }
     `;document.head.appendChild(s);
@@ -74,6 +126,12 @@
         <div><h2>Meine Performance</h2><p class="bmp-sub">Deine tatsächlichen Freischaltungen im Vergleich zu allen gewerteten BetInsight-Tipps, die dir seit deiner Registrierung zur Verfügung standen.</p></div>
         <div class="bmp-mode"><label for="bmpMode">Berechnung</label><select id="bmpMode"><option value="fixed">Konstantes Stammkapital</option><option value="compound">Mit Zinseszins</option></select></div>
       </div>
+
+      <div class="bmp-tipster-filter">
+        <div class="bmp-filter-heading"><strong>Tippgeber für Vergleich auswählen</strong><div class="bmp-filter-controls"><button id="bmpSelectAll" type="button" aria-pressed="false">Alle auswählen</button><button id="bmpClearTipsters" type="button">Auswahl zurücksetzen</button></div></div>
+        <div id="bmpTipsterList" class="bmp-tipster-list" role="group" aria-label="Mehrere Tippgeber auswählen"></div>
+        <div id="bmpTipsterStatus" class="bmp-tipster-status">Keine Auswahl – nur deine eigenen Freischaltungen.</div>
+      </div>
       <div class="bmp-kpis">
         <div class="bmp-kpi"><span>Startkapital</span><strong>1.000,00 €</strong></div>
         <div class="bmp-kpi"><span>Freischaltungen gesamt</span><strong id="bmpUnlocks">–</strong></div>
@@ -82,11 +140,18 @@
         <div class="bmp-kpi"><span>Dein Modellstand</span><strong id="bmpActual">–</strong></div>
         <div class="bmp-kpi"><span>Trefferquote</span><strong id="bmpRate">–</strong></div>
       </div>
+
+      <div class="bmp-compare-summary" id="bmpCompareStats" hidden aria-live="polite">
+        <div class="bmp-kpi"><span>Ausgewählte Tippgeber</span><strong id="bmpCompareCount">–</strong></div>
+        <div class="bmp-kpi"><span>Gewertete Vergleichstipps</span><strong id="bmpCompareSettled">–</strong></div>
+        <div class="bmp-kpi"><span>Simulierter Modellstand</span><strong id="bmpCompareCapital">–</strong></div>
+        <div class="bmp-kpi"><span>Trefferquote Vergleich</span><strong id="bmpCompareRate">–</strong></div>
+      </div>
       <div class="bmp-chart">
-        <div class="bmp-legend"><span><i class="bmp-dot actual"></i>Deine Entwicklung</span><span><i class="bmp-dot compare"></i>Alle verfügbaren Tipps seit Registrierung</span><span><i class="bmp-dot start"></i>Startkapital: 1.000 €</span></div>
+        <div class="bmp-legend"><span><i class="bmp-dot actual"></i>Deine Entwicklung</span><span id="bmpCompareLegend" hidden><i class="bmp-dot compare"></i>Ausgewählte Tippgeber (Simulation)</span><span><i class="bmp-dot start"></i>Startkapital: 1.000 €</span></div>
         <div id="bmpChart" class="bmp-empty">Performance wird geladen …</div>
       </div>
-      <div class="bmp-note">Modellrechnung ab 1.000 €. Nur bestätigte Ergebnisse werden gewertet; abgesagte/void Tipps sind kapitalneutral. Die Vergleichslinie zeigt keine Inhalte von Tipps, die du nicht freigeschaltet hast. Vergangene Ergebnisse sind keine Garantie für zukünftige Ergebnisse.</div>
+      <div class="bmp-note">Modellrechnung ab 1.000 €. Ohne Tippgeberauswahl wird nur deine eigene Freischalt-Historie angezeigt. Die zusätzliche Kurve zeigt eine hypothetische Entwicklung mit ausgewählten Tippgebern ab deiner Registrierung, keine tatsächlich platzierten Wetten. Nur bestätigte Ergebnisse werden gewertet; abgesagte/void Tipps sind kapitalneutral. Nicht freigeschaltete Tippinhalte werden nicht angezeigt. Vergangene Ergebnisse sind keine Garantie für zukünftige Ergebnisse.</div>
     `;
     footer.parentNode.insertBefore(box,footer);return box;
   }
@@ -136,17 +201,42 @@
       '<text x="'+(W-pR)+'" y="'+(H-12)+'" text-anchor="end" fill="#789dad" font-size="11">'+last+'</text>'+
       '</svg>';
   }
+
   async function load(mode){
-    const data=await api(mode);
+    selected.mode=mode||"fixed";
+    const current=++requestVersion;
+    const data=await api(selected.mode);
+    if(current!==requestVersion)return;
     const box=createModule();if(!box)return;
     if(data.visible!==true){box.classList.remove("visible");return}
     box.classList.add("visible");
+    if(data.user?.user_id&&selected.userId!==String(data.user.user_id)){
+      restoreSelection(data.user.user_id);
+      selected.catalog=Array.isArray(data.tipsters)?data.tipsters:[];
+      renderSelection();
+      if(selected.all||selected.ids.size)return load(selected.mode);
+    }
+    selected.catalog=Array.isArray(data.tipsters)?data.tipsters:[];
+    renderSelection();
     document.getElementById("bmpUnlocks").textContent=String(data.actual?.unlocks_total??0);
     document.getElementById("bmpSettled").textContent=String(data.actual?.settled??data.actual?.tips??0)+" / "+String(data.actual?.open??0);
     document.getElementById("bmpActual").textContent=euro(data.actual?.end_capital);
     document.getElementById("bmpWL").textContent=(data.actual?.wins??0)+" / "+(data.actual?.losses??0)+" / "+(data.actual?.neutral??0);
     document.getElementById("bmpRate").textContent=pct(data.actual?.hit_rate??0);
-    chart(data.points);
+    const compareOn=data.comparison_active===true&&(selected.all||selected.ids.size>0);
+    document.getElementById("bmpCompareLegend").hidden=!compareOn;
+    document.getElementById("bmpCompareStats").hidden=!compareOn;
+    if(compareOn){
+      document.getElementById("bmpCompareCount").textContent=String(selected.all?selected.catalog.length:selected.ids.size);
+      document.getElementById("bmpCompareSettled").textContent=String(data.benchmark?.tips??0);
+      document.getElementById("bmpCompareCapital").textContent=euro(data.benchmark?.end_capital);
+      document.getElementById("bmpCompareRate").textContent=pct(data.benchmark?.hit_rate??0);
+    }
+    const points=compareOn?data.points:(data.points||[]).map(p=>({...p,benchmark:p.actual}));
+    chart(points);
+  }
+  async function refresh(){
+    try{await load(selected.mode)}catch(err){console.warn("Performance-Modul:",err)}
   }
   async function init(){
     injectStyles();
@@ -154,9 +244,27 @@
     let token=getDashboardToken();
     for(let i=0;!token&&i<24;i++){await new Promise(r=>setTimeout(r,500));token=getDashboardToken()}
     if(!token)return;
-    try{await load("fixed")}catch(e){console.warn("Performance-Modul:",e)}
-    document.getElementById("bmpMode")?.addEventListener("change",async e=>{
-      const target=e.target;try{await load(target.value)}catch(err){console.warn("Performance-Modul:",err)}
+    await refresh();
+    document.getElementById("bmpMode")?.addEventListener("change",e=>{selected.mode=e.target.value;refresh()});
+    document.getElementById("bmpSelectAll")?.addEventListener("click",()=>{
+      selected.all=true;selected.ids=new Set(selected.catalog.map(t=>t.id));
+      renderSelection();saveSelection();refresh();
+    });
+    document.getElementById("bmpClearTipsters")?.addEventListener("click",()=>{
+      selected.all=false;selected.ids.clear();
+      renderSelection();saveSelection();refresh();
+    });
+    document.getElementById("bmpTipsterList")?.addEventListener("change",event=>{
+      const input=event.target.closest('input[data-tipster-id]');
+      if(!input)return;
+      const id=input.dataset.tipsterId;
+      if(!selected.catalog.some(t=>t.id===id))return;
+      if(selected.all){
+        selected.all=false;
+        selected.ids=new Set(selected.catalog.map(t=>t.id));
+      }
+      if(input.checked)selected.ids.add(id);else selected.ids.delete(id);
+      renderSelection();saveSelection();refresh();
     });
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,500));else setTimeout(init,500);
