@@ -21,6 +21,27 @@
       }
     }catch(_){}
   }
+  // Reuse the original announcement banners from the dashboard social feed.
+  // The same file paths are used in biSocialBannerPath() in index.html.
+  // Future tipsters can use that existing resolver without changing this form.
+  const TIPSTER_FEED_BANNERS={
+    "ADM-002":"assets/social-feed/banners/martin-football.webp",
+    "ADM-003":"assets/social-feed/banners/volltreffer-football.webp",
+    "ADM-004":"assets/social-feed/banners/money-football.webp",
+    "ADM-005":"assets/social-feed/banners/oltre-men.webp"
+  };
+  function tipsterBanner(t){
+    const id=String(t?.id||"").trim();
+    if(id.startsWith("CATEGORY:"))return "";
+    if(TIPSTER_FEED_BANNERS[id])return TIPSTER_FEED_BANNERS[id];
+    try{
+      if(typeof biSocialBannerPath==="function"){
+        const path=biSocialBannerPath({author:String(t?.name||""),sport:"⚽",league:"",fixture:""});
+        if(/^assets\/social-feed\/banners\/[a-z0-9-]+\.(?:webp|png|jpg)$/i.test(String(path||"")))return path;
+      }
+    }catch(_){}
+    return "";
+  }
   function renderSelection(){
     const list=document.getElementById("bmpTipsterList");
     const status=document.getElementById("bmpTipsterStatus");
@@ -28,9 +49,15 @@
     const known=new Set(selected.catalog.map(t=>t.id));
     selected.ids=new Set([...selected.ids].filter(id=>known.has(id)));
     if(selected.all)selected.ids=new Set(known);
-    list.innerHTML=selected.catalog.length?selected.catalog.map(t=>
-      '<label class="bmp-tipster-choice"><input type="checkbox" data-tipster-id="'+esc(t.id)+'"'+(selected.ids.has(t.id)?' checked':'')+'><span>'+esc(t.name)+'</span></label>'
-    ).join(""):'<span class="bmp-no-tipsters">Noch keine Tippgeber verfügbar.</span>';
+    list.innerHTML=selected.catalog.length?selected.catalog.map(t=>{
+      const banner=tipsterBanner(t);
+      const chosen=selected.ids.has(t.id);
+      const image=banner?
+        '<span class="bmp-tipster-image"><img src="'+esc(banner)+'" alt="" loading="lazy" decoding="async"></span>':"";
+      return '<label class="bmp-tipster-choice '+(banner?'has-image':'text-only')+(chosen?' is-selected':'')+'">'+
+        '<input type="checkbox" data-tipster-id="'+esc(t.id)+'"'+(chosen?' checked':'')+' aria-label="'+esc(t.name)+' auswählen">'+
+        image+'<span class="bmp-tipster-footer"><span class="bmp-tipster-name">'+esc(t.name)+'</span></span></label>';
+    }).join(""):'<span class="bmp-no-tipsters">Noch keine Tippgeber verfügbar.</span>';
     const n=selected.ids.size;
     status.textContent=selected.all?"Alle "+selected.catalog.length+" Tippgeber ausgewählt (auch zukünftige Neuzugänge).":
       n?n+" Tippgeber ausgewählt – gemeinsame Simulation.":"Keine Auswahl – nur deine eigenen Freischaltungen.";
@@ -85,10 +112,22 @@
       #${MODULE_ID} .bmp-filter-controls button{border:1px solid rgba(133,202,236,.35);border-radius:8px;padding:7px 10px;background:#103a4d;color:#e4f6ff;font:inherit;font-size:12px;cursor:pointer}
       #${MODULE_ID} .bmp-filter-controls button:hover{background:#16506a}
       #${MODULE_ID} .bmp-filter-controls button:focus-visible,#${MODULE_ID} .bmp-tipster-choice input:focus-visible{outline:2px solid #18d89f;outline-offset:2px}
-      #${MODULE_ID} .bmp-tipster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin:10px 0;max-height:192px;overflow-y:auto}
-      #${MODULE_ID} .bmp-tipster-choice{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(133,202,236,.16);border-radius:9px;background:rgba(8,37,54,.8);color:#d4e8f3;font-size:12px;cursor:pointer;min-width:0}
-      #${MODULE_ID} .bmp-tipster-choice input{accent-color:#18d89f;width:16px;height:16px;flex-shrink:0}
-      #${MODULE_ID} .bmp-tipster-choice span{overflow-wrap:anywhere}
+      #${MODULE_ID} .bmp-tipster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:11px;margin:12px 0;max-height:min(490px,65vh);overflow-y:auto;align-items:stretch}
+      #${MODULE_ID} .bmp-tipster-choice{position:relative;display:flex;flex-direction:column;gap:0;align-items:stretch;min-width:0;min-height:140px;padding:0;overflow:hidden;cursor:pointer;border:1px solid rgba(133,202,236,.28);border-radius:12px;color:#e7f4fc;background:linear-gradient(150deg,#103c50,#082536);box-shadow:0 5px 14px rgba(0,0,0,.15);transition:border-color .18s,box-shadow .18s,transform .18s}
+      #${MODULE_ID} .bmp-tipster-choice:hover{border-color:rgba(139,221,255,.64);transform:translateY(-1px)}
+      #${MODULE_ID} .bmp-tipster-choice.is-selected{border-color:#26e5b2;box-shadow:0 0 0 2px rgba(38,229,178,.28),0 10px 25px rgba(4,188,139,.15)}
+      #${MODULE_ID} .bmp-tipster-choice:focus-within{outline:2px solid #a9f9e4;outline-offset:2px}
+      #${MODULE_ID} .bmp-tipster-choice input{position:absolute;right:10px;top:10px;z-index:3;accent-color:#18d89f;width:19px;height:19px;cursor:pointer;box-shadow:0 0 0 4px rgba(4,26,37,.83);border-radius:3px}
+      #${MODULE_ID} .bmp-tipster-image{display:block;height:98px;width:100%;position:relative;overflow:hidden;background:#0a3042}
+      #${MODULE_ID} .bmp-tipster-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .25s}
+      #${MODULE_ID} .bmp-tipster-choice:hover img{transform:scale(1.035)}
+      #${MODULE_ID} .bmp-tipster-image:after{content:"";position:absolute;inset:52% 0 0;background:linear-gradient(transparent,rgba(5,29,43,.75));pointer-events:none}
+      #${MODULE_ID} .bmp-tipster-footer{display:flex;align-items:center;flex:1;min-height:42px;padding:9px 34px 10px 12px}
+      #${MODULE_ID} .bmp-tipster-name{font-size:12px;font-weight:750;line-height:1.35;overflow-wrap:anywhere;letter-spacing:.01em}
+      #${MODULE_ID} .bmp-tipster-choice.text-only{justify-content:center;background:linear-gradient(135deg,#14445c,#0a2d43 65%,#092739)}
+      #${MODULE_ID} .bmp-tipster-choice.text-only .bmp-tipster-footer{justify-content:center;padding:24px 36px 24px 14px;text-align:center}
+      #${MODULE_ID} .bmp-tipster-choice.text-only .bmp-tipster-name{font-size:13px;font-weight:800}
+      #${MODULE_ID} .bmp-tipster-status{font-size:11px;color:#9dbfcf}
       #${MODULE_ID} .bmp-tipster-status{font-size:11px;color:#9dbfcf}
       #${MODULE_ID} .bmp-no-tipsters{color:#98b1c0;font-size:12px}
       #${MODULE_ID} .bmp-compare-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 13px}
@@ -111,7 +150,11 @@
         #${MODULE_ID} .bmp-head{display:block}
         #${MODULE_ID} .bmp-mode{margin-top:10px;min-width:0}
         #${MODULE_ID} .bmp-kpis,#${MODULE_ID} .bmp-compare-summary{grid-template-columns:1fr 1fr}
-        #${MODULE_ID} .bmp-tipster-list{grid-template-columns:1fr 1fr}
+        #${MODULE_ID} .bmp-tipster-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(450px,60vh)}
+        #${MODULE_ID} .bmp-tipster-image{height:82px}
+        #${MODULE_ID} .bmp-tipster-choice{min-height:124px}
+        #${MODULE_ID} .bmp-tipster-footer{padding:8px 29px 8px 9px}
+        #${MODULE_ID} .bmp-tipster-name{font-size:11px}
         #${MODULE_ID} svg{height:230px}
       }
     `;document.head.appendChild(s);
