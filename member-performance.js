@@ -123,7 +123,7 @@
     box=document.createElement("section");box.id=MODULE_ID;
     box.innerHTML=`
       <div class="bmp-head">
-        <div><h2>Meine Performance</h2><p class="bmp-sub">Deine tatsächlichen Freischaltungen im Vergleich zu allen gewerteten BetInsight-Tipps, die dir seit deiner Registrierung zur Verfügung standen.</p></div>
+        <div><h2>Meine Performance</h2><p class="bmp-sub">Deine eigene Performance oder eine frei wählbare Simulation: Wähle einen, mehrere oder alle Tippgeber aus.</p></div>
         <div class="bmp-mode"><label for="bmpMode">Berechnung</label><select id="bmpMode"><option value="fixed">Konstantes Stammkapital</option><option value="compound">Mit Zinseszins</option></select></div>
       </div>
 
