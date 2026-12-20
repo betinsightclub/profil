@@ -218,6 +218,12 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 
 /* Direct-to-tips primary action + optional performance per active category. */
 .provider-grid .provider[data-provider]{cursor:default;min-height:280px}
+.provider-grid .pro-banner{display:block;width:100%;aspect-ratio:2.05/1;max-height:124px;overflow:hidden;border-radius:11px;border:1px solid #31617a;background:#072331;box-shadow:0 3px 10px rgba(0,0,0,.18);flex-shrink:0}
+.provider-grid .pro-banner[hidden]{display:none!important}
+.provider-grid .pro-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.provider-grid .provider.has-banner .pro-top{gap:6px}
+@media(max-width:600px){.provider-grid .pro-banner{aspect-ratio:1.9/1;border-radius:8px;max-height:100px}}
+
 .provider-grid .provider[data-provider]:focus-within{border-color:#50c4f2;box-shadow:0 0 0 2px rgba(65,192,241,.14)}
 .provider-grid .provider-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin-top:6px}
 .provider-grid .provider-action{display:flex;justify-content:center;align-items:center;text-align:center;min-width:0;min-height:41px;padding:8px 5px;border-radius:10px;font-size:11px;line-height:1.25;font-weight:900;white-space:normal;overflow-wrap:anywhere;transition:background .12s,border-color .12s}
@@ -1047,6 +1053,51 @@ function updateSeasonDescription(){
  $("seasonLongTermDescription").textContent=tr("seasonLongTermDescription","Langzeittipps für die Saison · je 1 Unit · Details nach Freischaltung");
 }
 function providerCards(){return Array.from(document.querySelectorAll(".provider-grid > .provider[data-provider]"))}
+var tipsterBannerDir="/assets/social-feed/banners/",tipsterBannerFiles=[],tipsterBannerLoading=false;
+var tipsterBannerKnown={"ADM-002":"martin-football.webp","ADM-003":"volltreffer-football.webp","ADM-004":"money-football.webp","ADM-005":"oltre-men.webp","ADM-006":"santo-harness-italy.png"};
+var tipsterBannerNameIds={"martin":"ADM-002","volltreffer":"ADM-003","money-of-the-line":"ADM-004","oltre-il-mercato":"ADM-005","santo-pezzella":"ADM-006"};
+function tipsterBannerSlug(value){return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
+function providerBanner(card){
+ var name=card.dataset.provider;if(!name||specialProviders.has(name))return "";
+ var row=(providerRegistry||[]).find(function(r){return r.name.toLowerCase()===name.toLowerCase()});
+ var slug=tipsterBannerSlug(name),id=row?.id||tipsterBannerNameIds[slug]||"";
+ if(tipsterBannerKnown[id])return tipsterBannerDir+tipsterBannerKnown[id];
+ var slugs=[slug,tipsterBannerSlug(id)].filter(Boolean),best="",score=0;
+ tipsterBannerFiles.forEach(function(file){
+  var stem=tipsterBannerSlug(file.replace(/\.(?:webp|png|jpe?g)$/i,""));
+  slugs.forEach(function(key){
+   if(!(stem===key||stem.startsWith(key+"-")||stem.endsWith("-"+key)||stem.includes("-"+key+"-")))return;
+   var n=100+(stem===key?30:0)+(/(?:^|-)football(?:-|$)/.test(stem)?5:0);
+   if(n>score){score=n;best=file}
+  })
+ });
+ return best?tipsterBannerDir+best:"";
+}
+function renderProviderBanners(){
+ providerCards().forEach(function(card){
+  var src=providerBanner(card),old=card.querySelector(".pro-banner");
+  if(old&&old.dataset.bannerSrc===src)return;
+  if(old)old.remove();card.classList.remove("has-banner");
+  if(!src)return;
+  var wrap=document.createElement("span"),img=document.createElement("img");
+  wrap.className="pro-banner";wrap.dataset.bannerSrc=src;
+  img.alt="";img.loading="lazy";img.decoding="async";img.src=src;
+  img.addEventListener("error",function(){wrap.hidden=true;card.classList.remove("has-banner")},{once:true});
+  wrap.appendChild(img);card.querySelector(".pro-top").after(wrap);card.classList.add("has-banner");
+ });
+}
+async function loadTipsterBannerIndex(){
+ if(tipsterBannerLoading)return;tipsterBannerLoading=true;
+ var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},5000);
+ try{
+  var response=await fetch(tipsterBannerDir+"manifest.json",{cache:"no-store",credentials:"omit",signal:controller.signal});
+  if(!response.ok)return;
+  var manifest=await response.json();if(!Array.isArray(manifest?.files))return;
+  tipsterBannerFiles=manifest.files.filter(function(name){return typeof name==="string"&&/^[a-z0-9][a-z0-9-]*\.(?:webp|png|jpe?g)$/i.test(name)});
+  renderProviderBanners();
+ }catch(_){}finally{clearTimeout(timer);tipsterBannerLoading=false}
+}
+
 function syncProviderCards(){
  if(!providerRegistry)return;
  var grid=document.querySelector(".provider-grid"),archive=document.querySelector(".filter-row [data-archive]")?.parentElement;
@@ -1062,7 +1113,7 @@ function syncProviderCards(){
   var who=r.name;if(specialProviders.has(who)||providerCards().some(function(c){return c.dataset.provider.toLowerCase()===who.toLowerCase()}))return;
   var template=providerCards().find(function(c){return c.dataset.provider==="Martin"});if(!template)return;
   var card=template.cloneNode(true),serial=++providerSerial,id="providerNameDynamic"+serial;
-  card.dataset.provider=who;card.dataset.dynamicTipster="true";card.classList.remove("selected");
+  card.dataset.provider=who;card.dataset.dynamicTipster="true";card.classList.remove("selected","has-banner");card.querySelector(".pro-banner")?.remove();
   var label=card.querySelector(".pro-name");label.id=id;label.textContent=who;
   var sub=card.querySelector(".pro-sub");sub.removeAttribute("data-bi-i18n");sub.textContent="";
   card.querySelector(".pro-icon").textContent="📊";
@@ -1092,10 +1143,10 @@ async function requestProviderRegistry(){
   var response=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tipcenter-providers",{cache:"no-store",credentials:"omit",signal:controller.signal});
   if(!response.ok)throw Error("PROVIDER_REGISTRY_UNAVAILABLE");
   var data=await response.json();if(data.ok!==true||!Array.isArray(data.providers))throw Error("PROVIDER_REGISTRY_INVALID");
-  return data.providers.filter(function(r){return typeof r.name==="string"&&r.name.trim()&&r.name.length<=150}).map(function(r){return {name:r.name.trim(),lastTipAt:r.lastTipAt,sports:Array.isArray(r.sports)?r.sports:[]}});
+  return data.providers.filter(function(r){return typeof r.name==="string"&&r.name.trim()&&r.name.length<=150}).map(function(r){return {id:typeof r.id==="string"?r.id:"",name:r.name.trim(),lastTipAt:r.lastTipAt,sports:Array.isArray(r.sports)?r.sports:[]}});
  }finally{clearTimeout(timer)}
 }
-function rerender(){syncProviderCards();updateSeasonDescription();mini();updateProviderTipCounts();performance();drawNew();drawMine();drawArchive()}
+function rerender(){syncProviderCards();renderProviderBanners();updateSeasonDescription();mini();updateProviderTipCounts();performance();drawNew();drawMine();drawArchive()}
 function selectArea(area){state.area=area;document.querySelectorAll(".navtab").forEach(function(b){var yes=b.dataset.tab===area;b.classList.toggle("selected",yes);b.setAttribute("aria-current",yes?"page":"false")});document.querySelectorAll(".area").forEach(function(el){el.classList.toggle("active",el.id==="area-"+area)})}
 document.querySelectorAll(".navtab").forEach(function(b){b.addEventListener("click",function(){selectArea(b.dataset.tab)})});
 var socialLinkHandled=false;
@@ -1164,6 +1215,7 @@ async function requestWeeklySpecial(){
  });
 }
 async function load(force){
+ loadTipsterBannerIndex();
  if(!window.BetInsightTipCountryGuard||!await window.BetInsightTipCountryGuard.ensure())return;
 if(state.loading||(!force&&Date.now()-lastNetworkRefreshAt<25000))return;lastNetworkRefreshAt=Date.now();state.loading=true;$("reload").disabled=true;$("dataInfo").textContent=tr("liveFetching","Aktuelle Tipps und Ergebnisse werden abgefragt …");
 var t=token();state.hasAccess=!!t;state.privateError="";
