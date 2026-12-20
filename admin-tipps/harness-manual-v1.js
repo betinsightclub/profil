@@ -227,6 +227,16 @@ function useQuote(){
  set('manualSourceName',q.provider);set('manualQuote',q.decimal);set('manualSourceUrl','');
  quoteState='used';renderQuote();
 }
+function chooseRecommendedBookmaker(name){
+ if(!active||!applied||!['BetFlag','Sisal Matchpoint','SNAI'].includes(name))return;
+ const field=$('manualSourceName');if(!field)return;
+ if(clean(field.value)!==name){
+  referenceQuote=null;quoteState='idle';
+  set('manualQuote','');set('manualSourceUrl','');
+  set('manualSourceName',name);
+  renderQuote();
+ }
+}
 function mountQuote(){
  const fields=$('manualSourceName');
  if(!fields)return;
@@ -235,13 +245,14 @@ function mountQuote(){
  quotePanel.id='biRaceQuoteBox';
  quotePanel.hidden=true;
  quotePanel.style.cssText='margin:12px 0;padding:12px;border:1px solid rgba(0,218,255,.35);border-radius:12px';
- quotePanel.innerHTML='<button type="button" class="btn" id="biRaceQuoteFetch" data-q-de="Originalquote abrufen" data-q-en="Retrieve reference odds" style="width:100%"></button><p id="biRaceQuoteStatus" role="status" style="font-size:13px;margin:8px 0"></p><button type="button" class="btn secondary" id="biRaceQuoteOption" hidden style="width:100%"></button>';
+ quotePanel.innerHTML='<p data-q-de="Von Santo genannte Originalquellen" data-q-en="Original sources named by Santo" style="font-weight:700;margin:0 0 8px"></p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"><button type="button" class="btn secondary" data-race-source="BetFlag">BetFlag</button><button type="button" class="btn secondary" data-race-source="Sisal Matchpoint">Sisal Matchpoint</button><button type="button" class="btn secondary" data-race-source="SNAI">SNAI</button></div><p data-q-de="Auswahl übernimmt nur den Namen. Bitte die tatsächliche feste Quote für dieses Rennen selbst prüfen und eintragen. Keine bestätigte Verfügbarkeit." data-q-en="Selection fills the source name only. Verify and enter the actual fixed price for this race. Availability is not confirmed." style="font-size:12px;color:#b9d8e8;margin:0 0 12px"></p><button type="button" class="btn" id="biRaceQuoteFetch" data-q-de="Originalquote abrufen" data-q-en="Retrieve reference odds" style="width:100%"></button><p id="biRaceQuoteStatus" role="status" style="font-size:13px;margin:8px 0"></p><button type="button" class="btn secondary" id="biRaceQuoteOption" hidden style="width:100%"></button>';
  anchor.before(quotePanel);
+ for(const button of quotePanel.querySelectorAll('[data-race-source]'))button.addEventListener('click',()=>chooseRecommendedBookmaker(button.dataset.raceSource));
  $('biRaceQuoteFetch').addEventListener('click',findQuote);
  $('biRaceQuoteOption').addEventListener('click',useQuote);
  renderQuote();
 }
-function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='function'){clear();status('Bitte gültige Renndaten und unterschiedliche Pferdenummern eingeben.','Enter valid race data and distinct horse numbers.');return}
+function apply(){const s=spec();if(!s||typeof root.__biUseManualEvent!=='function'){clear();const date=$('biRaceDate').value,time=$('biRaceTime').value;if(date&&time&&date+'T'+time<=nowBerlin())status('Die Startzeit des Rennens liegt bereits in der Vergangenheit (Rom).','The race start time is already in the past (Rome).');else status('Bitte gültige Renndaten und unterschiedliche Pferdenummern eingeben.','Enter valid race data and distinct horse numbers.');return}
  clear();const slug=s.track.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').slice(0,40);
  root.__biUseManualEvent({manual_event_id:'BI-HARNESS-IT-'+s.date.replaceAll('-','')+'-'+slug+'-'+s.race,api_event_id:'',sport_key:'harness_racing_manual',race_country_code:s.race_country_code,event_source:'MANUAL_HARNESS_RACING',spielart:'Trabrennen',sportart:'Trabrennen',wettbewerb:s.league,home_team:s.track,away_team:'Rennen '+s.race,spiel_datum:s.date,anpfiff:s.time});
  set('sportart','Trabrennen');set('markt','Eigener Markt','change');set('referenceMode','own','change');set('customMarketName',s.marketLabel);set('customSelectionName',s.pick);applied=s;renderAppliedLabels();renderQuote();status('Übernommen. Bitte Buchmacher und feste Originalquote erfassen.','Applied. Enter bookmaker and fixed original odds.');
