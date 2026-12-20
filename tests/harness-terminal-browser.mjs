@@ -25,7 +25,7 @@ try{
  const calendar=JSON.parse(await readFile('admin-tipps/harness-calendar-it-v1.json','utf8'));
  const napoli=calendar.courses.find(c=>c.city==='Napoli');
  calendar.meetings=[{date:romeDate,key:napoli.key}];
- let oddsCalls=0,empty=false,harnessEmpty=false,harnessCalls=0;const publishes=[];
+ let oddsCalls=0,empty=false,harnessEmpty=false,harnessCalls=0;const publishes=[],privatePractices=[];
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.text().startsWith('BI_PARSE'))console.log(m.text())});
  await page.route('**/*',async route=>{
   if(route.request().url().startsWith(origin+'/admin-tipps/harness-calendar-it-v1.json'))return route.fulfill({json:calendar});
@@ -38,6 +38,7 @@ try{
     if(p.action==='events')body={ok:true,events:[basketEvent]};
     if(p.action==='odds')body={ok:true,odds:{...basketEvent,bookmakers:[{key:'mock',title:'Mock book',markets:[{key:'totals',outcomes:[{name:'Over',point:160.5,price:1.92},{name:'Under',point:160.5,price:1.99},{name:'Over',point:161.5,price:3.5}]}]}]}};
   }
+  if(route.request().url().includes('betinsight-admin-tipster-access')&&p.payload?.practice_operation==='submit'){privatePractices.push(p.payload);body={ok:true,practice_id:'test-private-only',mode:'PRACTICE_ONLY'};}
   if(p.tipp_id&&(/route=tip-historical-publish|betinsight-admin-tip-publish|jnj854h9aeg5iqny6prd3owgt4mpcd51/.test(route.request().url()))){publishes.push(p);body={ok:true,status:'success',tipp_id:p.tipp_id,message:'Mock published'};}
 
   if(p.action==='odds_events'||route.request().url().includes('betinsight_odds_event_search_admin'))body.events=[event];
@@ -138,6 +139,18 @@ try{
  const unlocked=await page.locator('#customerPreview').textContent();assert.ok(unlocked.includes('#5 – #3'),unlocked);
  await page.selectOption('#previewState','locked');await page.click('#customerPreviewBtn');
  const locked=await page.locator('#customerPreview').textContent();assert.ok(!locked.includes('#5 – #3'),locked);
+ // With no verified practice access, the wrapper must not transmit a private prediction.
+ const sendPractice=()=>page.evaluate(async ({future})=>{
+  const url='https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tipster-access';
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'contract-update',session_hash:'a'.repeat(64),request_id:'offline-practice-test',payload:{practice_operation:'submit',sport:'harness_racing',event_date:future,event_time:'15:30:00',event_timezone:'Europe/Rome',event_start_utc:future+'T14:30:00Z',units:1.25,analysis:'Mock'}})});
+  return res.json();
+ },{future});
+ assert.equal((await sendPractice()).error,'HARNESS_PREVIEW_ONLY_V1');assert.equal(privatePractices.length,0);
+ // Simulate the verified V6_SELF response; no real account or external requests.
+ await page.evaluate(()=>{document.documentElement.dataset.biHarnessAccess='practice'});
+ const privateResult=await sendPractice();assert.equal(privateResult.mode,'PRACTICE_ONLY');assert.equal(privatePractices.length,1);
+ assert.equal(privatePractices[0].market,'Trabrennen · Zweierwette / Exacta');assert.equal(privatePractices[0].pick,'#5 – #3');assert.equal(privatePractices[0].odds,12.5);
+ await page.evaluate(()=>{delete document.documentElement.dataset.biHarnessAccess});
  await page.selectOption('#biRaceMarket','trifecta');await page.fill('#biRaceHorse2','3');await page.fill('#biRaceHorse3','8');await page.click('#biRaceApply');
  assert.equal(await page.locator('#customSelectionName').inputValue(),'#5 – #3 – #8');
  await page.fill('#biRaceHorse3','5');await page.click('#biRaceApply');assert.ok(!(await page.locator('#customSelectionName').inputValue()).includes('#5 – #3 – #8'));
