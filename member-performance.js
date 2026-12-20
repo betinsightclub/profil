@@ -29,7 +29,7 @@
     "ADM-003":"assets/social-feed/banners/volltreffer-football.webp",
     "ADM-004":"assets/social-feed/banners/money-football.webp",
     "ADM-005":"assets/social-feed/banners/oltre-men.webp",
-    "ADM-006":"assets/social-feed/banners/santo-harness-italy.png"
+    "ADM-006":"assets/social-feed/banners/santo-harness-italy.png?v=20261220-public-santo"
   };
   // Index automatically refreshed when an approved tipster announcement banner
   // is added to assets/social-feed/banners/. No hard-coded names are needed.
