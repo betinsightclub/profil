@@ -1064,10 +1064,21 @@ function syncProviderCards(){
   var card=template.cloneNode(true),serial=++providerSerial,id="providerNameDynamic"+serial;
   card.dataset.provider=who;card.dataset.dynamicTipster="true";card.classList.remove("selected");
   var label=card.querySelector(".pro-name");label.id=id;label.textContent=who;
+  var sub=card.querySelector(".pro-sub");sub.removeAttribute("data-bi-i18n");sub.textContent="";
+  card.querySelector(".pro-icon").textContent="📊";
   var mini=card.querySelector(".pro-stat");mini.id="providerMiniDynamic"+serial;mini.replaceChildren();
   card.querySelectorAll(".provider-action").forEach(function(b){b.dataset.provider=who;b.setAttribute("aria-describedby",id);if(b.hasAttribute("aria-expanded"))b.setAttribute("aria-expanded","false")});
   grid.appendChild(card);
   var b=ele("button","",who);b.type="button";b.dataset.archive=who;b.dataset.dynamicTipster="true";archive.appendChild(b);
+ });
+ var sportNames={football:["⚽","Fußball","Football","Calcio"],tennis:["🎾","Tennis","Tennis","Tennis"],basketball:["🏀","Basketball","Basketball","Pallacanestro"],harness_racing:["🏇","Trabrennen","Harness racing","Corse al trotto"],horse_racing:["🏇","Pferderennen","Horse racing","Corse ippiche"],cricket:["🏏","Cricket","Cricket","Cricket"]};
+ var lang=currentLocale().split("-")[0],langIndex=lang==="de"?1:lang==="it"?3:2;
+ providerRegistry.forEach(function(r){
+  var c=providerCards().find(function(x){return x.dataset.dynamicTipster==="true"&&x.dataset.provider.toLowerCase()===r.name.toLowerCase()});if(!c)return;
+  var sports=(r.sports||[]).filter(function(x){return typeof x==="string"&&/^[a-z_]{1,40}$/.test(x)});
+  var labels=sports.map(function(x){return sportNames[x]?.[langIndex]||x.replace(/_/g," ").replace(/^./,function(y){return y.toUpperCase()})});
+  c.querySelector(".pro-sub").textContent=labels.join(" · ");
+  c.querySelector(".pro-icon").textContent=sports.length===1?(sportNames[sports[0]]?.[0]||"📊"):"📊";
  });
  var timestamps=new Map(providerRegistry.map(function(r){return [r.name.toLowerCase(),time(r.lastTipAt)]}));
  var original=Array.from(grid.children),human=providerCards().filter(function(c){return !specialProviders.has(c.dataset.provider)});
@@ -1081,7 +1092,7 @@ async function requestProviderRegistry(){
   var response=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-tipcenter-providers",{cache:"no-store",credentials:"omit",signal:controller.signal});
   if(!response.ok)throw Error("PROVIDER_REGISTRY_UNAVAILABLE");
   var data=await response.json();if(data.ok!==true||!Array.isArray(data.providers))throw Error("PROVIDER_REGISTRY_INVALID");
-  return data.providers.filter(function(r){return typeof r.name==="string"&&r.name.trim()&&r.name.length<=150}).map(function(r){return {name:r.name.trim(),lastTipAt:r.lastTipAt}});
+  return data.providers.filter(function(r){return typeof r.name==="string"&&r.name.trim()&&r.name.length<=150}).map(function(r){return {name:r.name.trim(),lastTipAt:r.lastTipAt,sports:Array.isArray(r.sports)?r.sports:[]}});
  }finally{clearTimeout(timer)}
 }
 function rerender(){syncProviderCards();updateSeasonDescription();mini();updateProviderTipCounts();performance();drawNew();drawMine();drawArchive()}
