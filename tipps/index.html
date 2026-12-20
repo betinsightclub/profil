@@ -298,6 +298,7 @@ footer{text-align:center;color:#7da6b7;font-size:11px;line-height:1.6;margin-top
 .weekly-compact .demo-feedback:empty{display:none}
 @media(max-width:750px){.weekly-compact .demo-row{font-size:11px}.weekly-compact .demo-row strong{font-size:11px}}
 </style>
+<script src="/assets/social-feed/tipster-banners-v1.js?v=20261221"></script>
 </head>
 <body>
 <main>
@@ -643,7 +644,9 @@ function newCard(r){
  if(typeText)meta.appendChild(ele("span","pill bet-type "+(str(r.wettart).toUpperCase()==="KOMBI"?"combo":"single"),typeText));
  meta.appendChild(ele("span","",shortDate(r.spiel_datum)+" · "+str(r.anpfiff||"–")));
  c.appendChild(meta);
- c.appendChild(ele("h3","",tr("newAnalysis","Neue Sportanalyse von {{who}}",{who:isTraining?"BetInsight":str(r.tippgeber||"BetInsight")})));
+ var title=ele("h3","",tr("newAnalysis","Neue Sportanalyse von {{who}}",{who:isTraining?"BetInsight":str(r.tippgeber||"BetInsight")}));
+ c.appendChild(title);
+ if(!isTraining)window.BiTipsterBanners?.append(c,{author:r.tippgeber||r.ersteller,id:r.admin_id,sport:r.sportart,league:r.liga,fixture:r.spiel},title);
  if(isTraining){
   var rows=[
    [tr("sport","⚽ Sport"),str(r.sportart||tr("football","Fußball"))],
