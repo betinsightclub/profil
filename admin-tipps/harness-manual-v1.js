@@ -274,9 +274,11 @@ function mount(host){panel=host;panel.setAttribute('data-bi-props','harness');co
 // Preserve the preview hold for all accounts without verified V6 harness permissions.
 const accessMode=()=>document.documentElement.dataset.biHarnessAccess||'blocked';
 document.addEventListener('click',e=>{
- if(!active||!e.target.closest?.('#saveBtn,#publishBtn')||['practice','live'].includes(accessMode()))return;
+ if(!active||!e.target.closest?.('#saveBtn,#publishBtn')||document.documentElement.dataset.biHarnessSharedSave==='true'||['practice','live'].includes(accessMode()))return;
  e.preventDefault();e.stopImmediatePropagation();
- status('Vorschau – Speichern und Veröffentlichung noch gesperrt.','Preview – saving and publication not enabled yet.');
+ const de='Tippabgabe noch nicht freigegeben. Bitte Seite aktualisieren.',en='Prediction submission not enabled. Please refresh the page.';
+ status(de,en);const btn=e.target.closest('#saveBtn,#publishBtn');let msg=document.getElementById('biHarnessSaveFeedback');
+ if(!msg){msg=document.createElement('p');msg.id='biHarnessSaveFeedback';msg.setAttribute('role','status');msg.style.color='#ffcf82';btn.parentElement.insertAdjacentElement('afterend',msg)}msg.textContent=tr(de,en);
 },true);
 const prior=root.fetch.bind(root);
 root.fetch=async(input,init)=>{
