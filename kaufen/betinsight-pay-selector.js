@@ -52,6 +52,7 @@ function showOrder(o){
  if(key!==renderedKey){
   renderedKey=key;clearInterval(countdown);details.replaceChildren();
   const summary=node("div","bi-checkout-summary");node("strong","",o.units+" Units",summary);node("span","",Number(o.priceEur).toLocaleString("de-DE",{style:"currency",currency:"EUR"}),summary);
+  if(o.packageCode==="basic"&&o.status==="UNPAID"&&window.BIChristmasBasic2026?.active()){const [title,body,deadline]=window.BIChristmasBasic2026.words();node("p","bi-xmas-preview",title+" · "+body+" "+deadline,details);}
   if(o.recipient&&o.status==="UNPAID"&&Date.parse(o.expiresAt)>Date.now()){
    node("div","bi-checkout-network",networkLabel({network:o.network,asset:o.asset}));
    node("div","bi-checkout-amount",o.amount+" "+o.asset);
