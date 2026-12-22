@@ -1792,10 +1792,10 @@ function dashboardFeedPostHtml(post){
   const comments=Array.isArray(post.comments)?post.comments.length:0;
   const reactions=Array.isArray(post.reactions)?post.reactions.length:0;
   const external=post.external_url||"";
-  return '<article class="dashboard-feed-post" data-post-id="'+dashboardFeedEsc(post.id||"")+'" data-unit-paid="'+(post.unit_charge_status==="PAID"?"true":"false")+'" data-official="'+(post.is_official===true?"true":"false")+'">'+
+  return '<article class="dashboard-feed-post" data-post-id="'+dashboardFeedEsc(post.id||"")+'" data-bi-feed-id="'+dashboardFeedEsc(post.id||"")+'" data-bi-feed-source="'+dashboardFeedEsc(post.body||"")+'" data-bi-feed-official="'+(post.is_official===true?"1":"0")+'" data-unit-paid="'+(post.unit_charge_status==="PAID"?"true":"false")+'" data-official="'+(post.is_official===true?"true":"false")+'">'+
     '<div class="dashboard-feed-author">'+dashboardFeedAvatarHtml(post)+
       '<div class="dashboard-feed-author-copy"><strong>'+dashboardFeedEsc(post.author||"Trainer")+'</strong><small>'+dashboardFeedEsc(post.team_name||"BetInsight")+' · '+dashboardFeedEsc(dashboardFeedDate(post.created_at))+'</small></div></div>'+
-    (post.body?'<p class="dashboard-feed-text">'+dashboardFeedEsc(post.body)+'</p>':'')+
+    (post.body?'<p class="dashboard-feed-text" data-bi-i18n-ignore>'+dashboardFeedEsc(post.body)+'</p>':'')+
     (image?'<img class="dashboard-feed-image" src="'+dashboardFeedEsc(image)+'" alt="Beitragsbild" loading="lazy">':'')+
     (external?'<div class="dashboard-feed-link-slot" data-url="'+dashboardFeedEsc(external)+'"><div class="dashboard-feed-empty">Linkvorschau wird geladen …</div></div>':'')+
     '<div class="dashboard-feed-meta"><span>👍 '+dashboardFeedEsc(reactions)+' · 💬 '+dashboardFeedEsc(comments)+'</span>'+
@@ -1826,11 +1826,11 @@ function dashboardOfficialTileHtml(post){
   const reactions=Array.isArray(post.reactions)?post.reactions:[];
   const likes=reactions.filter(r=>r.reaction==="LIKE").length;
   const thanks=reactions.filter(r=>r.reaction==="THANKS").length;
-  return '<article class="dashboard-official-card" data-official-post-id="'+dashboardFeedEsc(post.id)+'">'+
+  return '<article class="dashboard-official-card" data-official-post-id="'+dashboardFeedEsc(post.id)+'" data-bi-feed-id="'+dashboardFeedEsc(post.id)+'" data-bi-feed-source="'+dashboardFeedEsc(post.body||"")+'" data-bi-feed-official="1">'+
     '<a class="dashboard-official-main" href="'+dashboardFeedEsc(url)+'" aria-label="'+dashboardFeedEsc(title)+' – vollständigen Beitrag öffnen">'+
       '<div class="dashboard-official-source"><span>● BETINSIGHT · '+dashboardFeedEsc(post.author||"Offizielle Meldung")+'</span><time class="dashboard-official-time">'+dashboardFeedEsc(shortDate)+'</time></div>'+
-      '<strong class="dashboard-official-title">'+dashboardFeedEsc(title)+'</strong>'+
-      '<span class="dashboard-official-excerpt">'+dashboardFeedEsc(excerpt)+'</span>'+
+      '<strong class="dashboard-official-title" data-bi-i18n-ignore>'+dashboardFeedEsc(title)+'</strong>'+
+      '<span class="dashboard-official-excerpt" data-bi-i18n-ignore>'+dashboardFeedEsc(excerpt)+'</span>'+
       '<span class="dashboard-official-more">Beitrag vollständig lesen →</span>'+
     '</a>'+
     '<div class="dashboard-official-actions" aria-label="Reaktionen auf diese Meldung">'+
@@ -2265,5 +2265,6 @@ setTimeout(biSocialRefresh,250);
 
 <!-- Dashboard social cards use a single expanded list; tile enhancer remains unchanged for other pages. -->
 <script src="./assets/dashboard-community-actions-v1.js?v=20261013" defer></script>
+<script src="assets/social-feed/feed-translation-v1.js?v=20261222" defer></script>
 </body>
 </html>

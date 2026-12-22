@@ -2636,6 +2636,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         try{
           var result=await communityCall("update_post",{credential:memberCredential,post_id:post.id,text:changed,emotion:post.emotion&&post.emotion.name?post.emotion.name:""});
           post.text=changed;
+          if(article&&post.server===true)article.dataset.biFeedSource=changed;
           var textNode=article&&article.querySelector(".post-text");
           if(textNode)textNode.textContent=changed;
           showToast("Beitrag geändert · keine zusätzlichen Units berechnet.");
@@ -2709,6 +2710,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
       function renderPost(post){
         var article = document.createElement("article");
         article.className = "card post";
+        if(post.server===true){article.dataset.biFeedId=post.id;article.dataset.biFeedSource=post.text||"";article.dataset.biFeedOfficial=post.isOfficial===true?"1":"0";}
         article.dataset.unitPaid=post.unitChargeStatus==="PAID"?"true":"false";
         article.dataset.official=post.isOfficial===true?"true":"false";
         article.dataset.authorName=post.author||trainerName||"Community-Profil";
@@ -2750,7 +2752,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
             (ownServerPost ? '<button type="button" class="post-option" data-action="edit">✏️ Bearbeiten</button><button type="button" class="post-option" data-action="replace-image">🖼️ Bild ersetzen (ohne Units)</button><button type="button" class="post-option danger" data-action="delete">🗑️ Löschen</button>' : (isMember ? '<button type="button" class="post-option danger" data-action="report">⚑ Melden</button>' : '')) +
             '</div></div>' +
           '</div>' +
-          '<div class="post-body"><p class="post-text">' + esc(post.text) + '</p>' + emotionHtml + imageHtml + linkHtml + '</div>' +
+          '<div class="post-body"><p class="post-text" data-bi-i18n-ignore>' + esc(post.text) + '</p>' + emotionHtml + imageHtml + linkHtml + '</div>' +
           '<div class="post-metrics"><div class="reaction-summary"><div class="reaction-stack">' + reactionStickers.map(function(r){return stickerHtml(r,"sticker-stack-art");}).join("") + '</div><span class="reaction-count">' + esc(post.reactions || 0) + '</span></div><span><span class="comment-count">' + commentCount + '</span> Kommentare · <span class="share-count">0</span> geteilt</span></div>' +
           '<div class="post-actions">' +
             '<button class="post-action react-toggle" ' + (isMember ? "" : "disabled") + '>Reagieren</button>' +
@@ -3956,5 +3958,6 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
   </script>
 <script src="../assets/session-reconnect.js?v=20260930-1" defer></script>
 <script src="../assets/community-tiles-v1.js?v=20261013" defer></script>
+<script src="../assets/social-feed/feed-translation-v1.js?v=20261222" defer></script>
 </body>
 </html>

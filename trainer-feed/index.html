@@ -154,7 +154,7 @@ function renderPosts(posts){
   box.innerHTML="";
   if(!postsCache.length){box.innerHTML='<div class="state">'+esc(t("empty"))+'</div>';return}
   postsCache.forEach(post=>{
-    const article=document.createElement("article");article.className="post";article.dataset.unitPaid=post.unit_charge_status==="PAID"?"true":"false";article.dataset.official=post.is_official===true?"true":"false";
+    const article=document.createElement("article");article.className="post";article.dataset.biFeedId=post.id||"";article.dataset.biFeedSource=post.body||"";article.dataset.biFeedOfficial=post.is_official===true?"1":"0";article.dataset.unitPaid=post.unit_charge_status==="PAID"?"true":"false";article.dataset.official=post.is_official===true?"true":"false";
     const inner=document.createElement("div");inner.className="post-inner";article.appendChild(inner);
     const head=document.createElement("div");head.className="post-head";inner.appendChild(head);
     const link=document.createElement("a");link.className="author-link";link.href=profileHref(post);head.appendChild(link);
@@ -167,7 +167,7 @@ function renderPosts(posts){
     const small=document.createElement("small");small.textContent=(post.team_name||t("team"))+" · "+localDate(post.created_at);author.appendChild(small);
     link.appendChild(author);
     const rank=rankFromWins(post.author_wins);const badge=document.createElement("span");badge.className="rank";badge.textContent=rank.icon+" "+rank.label;head.appendChild(badge);
-    const body=document.createElement("div");body.className="body";body.textContent=post.body||"";inner.appendChild(body);
+    const body=document.createElement("div");body.className="body";body.setAttribute("data-bi-i18n-ignore","");body.textContent=post.body||"";inner.appendChild(body);
     if(post.media&&post.media.public_url){
       const media=document.createElement("div");media.className="media";const img=document.createElement("img");img.src=post.media.public_url;img.alt="";img.loading="lazy";media.appendChild(img);inner.appendChild(media);
     }
@@ -217,5 +217,6 @@ window.addEventListener("bi:languagechange",event=>{
 </script>
 <script src="../assets/session-reconnect.js?v=20260930-1" defer></script>
 <script src="../assets/community-tiles-v1.js?v=20261013" defer></script>
+<script src="../assets/social-feed/feed-translation-v1.js?v=20261222" defer></script>
 </body>
 </html>
