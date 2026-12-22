@@ -27,7 +27,8 @@ async function open(card,id){
  heading.id="bi-reward-heading";dialog.setAttribute("aria-labelledby",heading.id);
  const saved=readPending();if(saved){amount.value=String(saved.units);amount.readOnly=true;}
  for(const n of [0.25,0.50,1,3,5]){const b=btn("bi-reward-preset",format(n));b.disabled=!!saved;b.addEventListener("click",()=>{amount.value=String(n);status.textContent=""});preset.append(b)}
- actions.append(cancel,confirm);form.append(preset,amountLabel,amount,actions,status);dialog.append(heading,label,form);document.body.append(dialog);
+ const termsLang=locale(),terms=el("a","bi-reward-terms",({de:"Bedingungen für Belohnungen",en:"Reward terms",es:"Condiciones de recompensas",pt:"Termos das recompensas",it:"Condizioni delle ricompense",fr:"Conditions des récompenses",nl:"Voorwaarden voor beloningen","zh-tw":"獎勵條款"})[termsLang]);terms.href="https://betinsight.club/"+(termsLang==="de"?"de/agb/":termsLang+"/terms/")+"#rewards";terms.target="_blank";terms.rel="noopener noreferrer";terms.style.cssText="color:#9bdbff;font-size:.83rem;display:block;margin:4px 0";
+ actions.append(cancel,confirm);form.append(preset,amountLabel,amount,terms,actions,status);dialog.append(heading,label,form);document.body.append(dialog);
  let busy=false,done=false;
  function close(){if(busy)return;dialog.close();dialog.remove()}
  cancel.addEventListener("click",close);dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
