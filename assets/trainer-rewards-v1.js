@@ -13,13 +13,19 @@ function btn(cls,txt){const b=el("button",cls,txt);b.type="button";return b}
 function format(n){return new Intl.NumberFormat(locale(),{maximumFractionDigits:2}).format(n)}
 function author(card){return card.dataset.authorName||card.querySelector(".post-author strong,.author strong,.dashboard-feed-author strong,.dashboard-feed-author-name")?.textContent?.trim()||""}
 const pending=new Map();
-function open(card,id){
+async function open(card,id){
  if(document.querySelector(".bi-reward-dialog"))return;
  const token=credential();
+ let storageKey="";
+ if(token){try{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));storageKey="bi_reward_pending_v1:"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")+":"+id}catch{}}
+ if(document.querySelector(".bi-reward-dialog"))return;
+ function readPending(){if(storageKey){try{const v=JSON.parse(localStorage.getItem(storageKey)||"null");if(v&&uuid.test(v.id)&&Number.isSafeInteger(v.units*4)&&v.units>=0.25)return v}catch{}}return pending.get(storageKey||id)}
+ function writePending(v){pending.set(storageKey||id,v);if(storageKey){try{localStorage.setItem(storageKey,JSON.stringify(v))}catch{}}}
+ function clearPending(){pending.delete(storageKey||id);if(storageKey){try{localStorage.removeItem(storageKey)}catch{}}}
  const dialog=el("dialog","bi-reward-dialog"),heading=el("h3","",tr(1)),label=el("p","bi-reward-recipient",tr(2)+": "+(author(card)||tr(1))),form=el("form","bi-reward-form"),preset=el("div","bi-reward-presets"),amountLabel=el("label","",tr(3)),amount=el("input","bi-reward-amount"),actions=el("div","bi-reward-actions"),cancel=btn("bi-reward-cancel",tr(5)),confirm=btn("bi-reward-confirm",tr(4)),status=el("p","bi-reward-status","");
  amount.type="number";amount.min="0.25";amount.step="0.25";amount.inputMode="decimal";amount.required=true;amount.value="1";amount.id="bi-reward-value";amountLabel.htmlFor=amount.id;status.setAttribute("role","status");
  heading.id="bi-reward-heading";dialog.setAttribute("aria-labelledby",heading.id);
- const saved=pending.get(id);if(saved){amount.value=String(saved.units);amount.readOnly=true;}
+ const saved=readPending();if(saved){amount.value=String(saved.units);amount.readOnly=true;}
  for(const n of [0.25,0.50,1,3,5]){const b=btn("bi-reward-preset",format(n));b.disabled=!!saved;b.addEventListener("click",()=>{amount.value=String(n);status.textContent=""});preset.append(b)}
  actions.append(cancel,confirm);form.append(preset,amountLabel,amount,actions,status);dialog.append(heading,label,form);document.body.append(dialog);
  let busy=false,done=false;
@@ -31,12 +37,12 @@ function open(card,id){
  form.addEventListener("submit",async e=>{
  e.preventDefault();if(busy||done||!token)return;
  const units=Number(amount.value);if(!Number.isFinite(units)||units<0.25||!Number.isSafeInteger(units*4)){status.textContent=tr(12);return}
- let request=pending.get(id);if(!request){request={units,id:crypto.randomUUID()};pending.set(id,request)}
+ let request=readPending();if(request&&request.units!==units){amount.value=String(request.units);amount.readOnly=true;status.textContent=tr(10);return}if(!request){request={units,id:crypto.randomUUID()};writePending(request)}
  busy=true;confirm.disabled=true;cancel.disabled=true;amount.readOnly=true;preset.querySelectorAll("button").forEach(x=>x.disabled=true);status.textContent="";
  try{
   const r=await fetch(api,{method:"POST",cache:"no-store",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:token,post_id:id,request_id:request.id,units:request.units})});
-  const data=await r.json();if(r.ok&&data.ok===true){pending.delete(id);done=true;status.textContent=tr(6)+" · "+format(request.units)+" U";confirm.hidden=true;cancel.textContent=tr(5);try{if(typeof loadUnits==="function")loadUnits(true)}catch{}}
-  else if(r.status===400||r.status===401||r.status===422||data.error==="SUPPORT_NOT_ENABLED"){pending.delete(id);amount.readOnly=false;preset.querySelectorAll("button").forEach(x=>x.disabled=false);status.textContent=data.error==="SUPPORT_INSUFFICIENT_ELIGIBLE"?tr(8):["SUPPORT_SELF_OR_SYSTEM","SUPPORT_POST_UNAVAILABLE","SUPPORT_ACCOUNT_RESTRICTED"].includes(data.error)?tr(9):data.error==="INVALID_IDENTITY"?tr(7):tr(11)}
+  const data=await r.json();if(r.ok&&data.ok===true){clearPending();done=true;status.textContent=tr(6)+" · "+format(request.units)+" U";confirm.hidden=true;cancel.textContent=tr(5);try{if(typeof loadUnits==="function")loadUnits(true)}catch{}}
+  else if(r.status===400||r.status===401||r.status===422||data.error==="SUPPORT_NOT_ENABLED"){clearPending();amount.readOnly=false;preset.querySelectorAll("button").forEach(x=>x.disabled=false);status.textContent=data.error==="SUPPORT_INSUFFICIENT_ELIGIBLE"?tr(8):["SUPPORT_SELF_OR_SYSTEM","SUPPORT_POST_UNAVAILABLE","SUPPORT_ACCOUNT_RESTRICTED"].includes(data.error)?tr(9):data.error==="INVALID_IDENTITY"?tr(7):tr(11)}
   else status.textContent=tr(10);
  }catch{status.textContent=tr(10)}
  finally{busy=false;cancel.disabled=false;if(!done)confirm.disabled=false}
