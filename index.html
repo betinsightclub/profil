@@ -2007,21 +2007,24 @@ function biSocialInit(){
 }
 function biQuickInit(){
  const frame=document.getElementById("biQuickFrame"),editor=document.getElementById("biQuickEditor"),launch=document.getElementById("biQuickLaunch");
+ let composeBusy=false;
  function open(photo){
   if(!document.body.classList.contains("bi-member")){biSocialOpenLogin();return}
   launch.hidden=true;editor.hidden=false;
   if(!frame.getAttribute("src")){
    let lang="de";try{lang=localStorage.getItem("betinsight_language")||"de"}catch(e){}
-   frame.src="trainer/?compose=1&lang="+encodeURIComponent(lang)+(photo?"&photo=1":"");
+   frame.src="trainer/?compose=1&v=20261222-feed-publish&lang="+encodeURIComponent(lang)+(photo?"&photo=1":"");
   }else{try{frame.contentWindow.document.getElementById("postText")?.focus()}catch(e){}}
  }
  document.getElementById("biQuickStart").addEventListener("click",()=>open(false));
  document.getElementById("biQuickPhoto").addEventListener("click",()=>open(true));
- document.getElementById("biQuickClose").addEventListener("click",()=>{editor.hidden=true;launch.hidden=false});
+ document.getElementById("biQuickClose").addEventListener("click",()=>{if(composeBusy)return;editor.hidden=true;launch.hidden=false});
+ window.addEventListener("beforeunload",e=>{if(composeBusy){e.preventDefault();e.returnValue="";}});
  window.addEventListener("message",event=>{
   if(event.origin!==location.origin||event.source!==frame.contentWindow||!event.data)return;
+  if(event.data.type==="bi-compose-busy"){composeBusy=event.data.busy===true;document.getElementById("biQuickClose").disabled=composeBusy;}
   if(event.data.type==="bi-compose-size"){const h=Number(event.data.height);if(Number.isFinite(h))frame.style.height=Math.min(1600,Math.max(180,h+8))+"px"}
-  if(event.data.type==="bi-compose-posted"){biSocialSet(document.getElementById("biQuickStatus"),event.data.published===true?(event.data.scope==="GLOBAL"?"Beitrag veröffentlicht.":"Beitrag kostenlos auf deinem Profil veröffentlicht."):"Beitrag gespeichert und zur Prüfung geschickt.");biSocialRefresh();lastLiveUnitRefreshAt=0;refreshLiveUnitBalance();if(event.data.scope==="GLOBAL"&&event.data.published===true){editor.hidden=true;launch.hidden=false;}}
+  if(event.data.type==="bi-compose-posted"){biSocialSet(document.getElementById("biQuickStatus"),event.data.published===true?(event.data.scope==="GLOBAL"?"Beitrag veröffentlicht.":"Beitrag kostenlos auf deinem Profil veröffentlicht."):"Beitrag gespeichert und zur Prüfung geschickt.");biSocialRefresh();setTimeout(biSocialRefresh,1500);lastLiveUnitRefreshAt=0;refreshLiveUnitBalance();if(event.data.scope==="GLOBAL"&&event.data.published===true){editor.hidden=true;launch.hidden=false;}}
  });
  window.addEventListener("bi:languagechange",()=>{if(editor.hidden)frame.removeAttribute("src")});
 }

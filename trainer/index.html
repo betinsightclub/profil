@@ -852,14 +852,15 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
           </div>
 
           <div class="post-scope" id="postScope">
-            <button class="post-scope-btn active" id="scopeProfileBtn" type="button" data-scope="PROFILE">
+            <button class="post-scope-btn" id="scopeProfileBtn" type="button" data-scope="PROFILE">
               <b>Nur auf meinem Profil</b><small>Kostenlos · 0 Units</small>
             </button>
-            <button class="post-scope-btn global" id="scopeGlobalBtn" type="button" data-scope="GLOBAL">
-              <b>Trainer Feed + alle Profile</b><small id="globalPostPrice">Preis wird geladen …</small>
+            <button class="post-scope-btn global active" id="scopeGlobalBtn" type="button" data-scope="GLOBAL">
+              <b>Öffentlicher Feed + Dashboard</b><small id="globalPostPrice">Preis wird geladen …</small>
             </button>
           </div>
           <div class="post-billing-hint" id="postBillingHint">Eigene Profilbeiträge bleiben kostenlos. Nur die globale Veröffentlichung kostet Units.</div>
+          <div id="postPublishProgress" role="status" aria-live="polite" hidden style="padding:10px 12px;margin:8px 0;border:1px solid #349ac1;border-radius:8px;color:inherit;font-size:13px"></div>
           <div class="post-link-option hidden" id="postLinkOption">
             <label class="post-link-check">
               <input type="checkbox" id="postLinkEnabled" disabled>
@@ -1221,6 +1222,8 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         TRAINER_LANGUAGES.nl={flag:"🇳🇱",code:"NL"};TRAINER_LANGUAGES["zh-tw"]={flag:"🇹🇼",code:"ZH"};
         for(var lang of Object.keys(window.BiSocialWords))TRAINER_TEXT[lang]=Object.assign({},TRAINER_TEXT[lang]||{},window.BiSocialWords[lang]);
       }
+      var postProgressTranslations={"en":{"Öffentlicher Feed + Dashboard":"Public feed + dashboard","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"Preparing post. Keep this window open.","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"Publishing post. Keep this window open.","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"Image security check in progress. Keep this window open.","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Image check complete. Saving post…","Beitrag wird gespeichert …":"Saving post…","Beitrag im öffentlichen Feed veröffentlicht.":"Post published in the public feed.","Beitrag nur auf deinem Profil veröffentlicht.":"Post published only on your profile."},"es":{"Öffentlicher Feed + Dashboard":"Feed público + panel","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"Preparando publicación. Mantén esta ventana abierta.","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"Publicando. Mantén esta ventana abierta.","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"Comprobando la seguridad de la imagen. Mantén esta ventana abierta.","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Imagen comprobada. Guardando publicación…","Beitrag wird gespeichert …":"Guardando publicación…","Beitrag im öffentlichen Feed veröffentlicht.":"Publicación en el feed público.","Beitrag nur auf deinem Profil veröffentlicht.":"Publicación solo en tu perfil."},"pt":{"Öffentlicher Feed + Dashboard":"Feed público + painel","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"A preparar publicação. Mantém esta janela aberta.","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"A publicar. Mantém esta janela aberta.","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"A verificar a segurança da imagem. Mantém esta janela aberta.","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Imagem verificada. A guardar publicação…","Beitrag wird gespeichert …":"A guardar publicação…","Beitrag im öffentlichen Feed veröffentlicht.":"Publicação no feed público.","Beitrag nur auf deinem Profil veröffentlicht.":"Publicação apenas no teu perfil."},"it":{"Öffentlicher Feed + Dashboard":"Feed pubblico + dashboard","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"Preparazione del post. Tieni aperta questa finestra.","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"Pubblicazione in corso. Tieni aperta questa finestra.","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"Verifica di sicurezza dell’immagine. Tieni aperta questa finestra.","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Immagine verificata. Salvataggio del post…","Beitrag wird gespeichert …":"Salvataggio del post…","Beitrag im öffentlichen Feed veröffentlicht.":"Post pubblicato nel feed pubblico.","Beitrag nur auf deinem Profil veröffentlicht.":"Post pubblicato solo sul tuo profilo."},"fr":{"Öffentlicher Feed + Dashboard":"Fil public + tableau de bord","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"Préparation de la publication. Garde cette fenêtre ouverte.","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"Publication en cours. Garde cette fenêtre ouverte.","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"Vérification de l’image. Garde cette fenêtre ouverte.","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Image vérifiée. Enregistrement…","Beitrag wird gespeichert …":"Enregistrement…","Beitrag im öffentlichen Feed veröffentlicht.":"Publication dans le fil public.","Beitrag nur auf deinem Profil veröffentlicht.":"Publication uniquement sur ton profil."},"nl":{"Öffentlicher Feed + Dashboard":"Openbare feed + dashboard","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"Bericht voorbereiden. Houd dit venster open.","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"Bericht publiceren. Houd dit venster open.","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"Afbeelding wordt gecontroleerd. Houd dit venster open.","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Afbeelding gecontroleerd. Bericht opslaan…","Beitrag wird gespeichert …":"Bericht opslaan…","Beitrag im öffentlichen Feed veröffentlicht.":"Bericht gepubliceerd in de openbare feed.","Beitrag nur auf deinem Profil veröffentlicht.":"Bericht alleen op je profiel gepubliceerd."},"zh-tw":{"Öffentlicher Feed + Dashboard":"公開動態 + 儀表板","Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.":"正在準備貼文，請保持視窗開啟。","Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.":"正在發布貼文，請保持視窗開啟。","Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.":"正在進行圖片安全檢查，請保持視窗開啟。","Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"圖片已通過檢查，正在儲存貼文…","Beitrag wird gespeichert …":"正在儲存貼文…","Beitrag im öffentlichen Feed veröffentlicht.":"貼文已發布至公開動態。","Beitrag nur auf deinem Profil veröffentlicht.":"貼文僅發布至你的個人檔案。"}};
+      for(var lang of Object.keys(postProgressTranslations))TRAINER_TEXT[lang]=Object.assign({},TRAINER_TEXT[lang]||{},postProgressTranslations[lang]);
       var trainerOriginalText=new WeakMap(),trainerLastText=new WeakMap(),trainerObserver=null;
       function trainerLocale(){
         return ({de:"de-DE",en:"en-GB",es:"es-ES",fr:"fr-FR",it:"it-IT",pt:"pt-PT",nl:"nl-NL","zh-tw":"zh-TW"})[trainerLanguage]||"de-DE";
@@ -1390,7 +1393,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
       var selectedImageDimensions = {width:0,height:0};
       var postImagePreparing = false;
       var postImageSelectionCounter = 0;
-      var selectedDistributionScope = "PROFILE";
+      var selectedDistributionScope = "GLOBAL";
       var globalPricingState = null;
       var feedMode = params.get("feed")==="global" ? "global" : "profile";
       var postLinkEnabled = false;
@@ -1476,6 +1479,11 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         startTrainerTranslationObserver();
       }
 
+      function setPostProgress(message){
+        var el=document.getElementById("postPublishProgress");
+        el.textContent=message?trainerTranslateText(message):"";el.hidden=!message;
+      }
+      window.addEventListener("beforeunload",function(e){if(composePosting){e.preventDefault();e.returnValue="";}});
       function showToast(message){
         var el = document.getElementById("toast");
         el.textContent = embeddedComposer?trainerTranslateText(message):message;
@@ -3057,7 +3065,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
       async function waitForPostImageScan(payload){
         var done=await communityCall("finish_post_upload",payload);
         if(done.scan_pending!==true)return done;
-        showToast("Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.");
+        setPostProgress("Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.");
         for(var attempt=0;attempt<50;attempt++){
           await new Promise(function(resolve){setTimeout(resolve,3000);});
           done=await communityCall("finish_post_upload",payload);
@@ -3711,13 +3719,16 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         var counterWrap=document.getElementById("postCharCounter");
         if(counterWrap)counterWrap.classList.toggle("at-limit",count>=maxLen);
         var hasText = postField.value.trim().length > 0;
-        document.getElementById("publishPostBtn").disabled = (embeddedComposer&&(!isOwner||!serverMode||composePosting)) || postImagePreparing || count>maxLen || !(hasText || selectedImageFile || selectedImageData || selectedEmotion);
+        document.getElementById("publishPostBtn").disabled = composePosting || (embeddedComposer&&(!isOwner||!serverMode)) || postImagePreparing || count>maxLen || !(hasText || selectedImageFile || selectedImageData || selectedEmotion);
       }
       document.getElementById("postText").addEventListener("input",updatePublishState);
 
       document.getElementById("publishPostBtn").addEventListener("click",async function(){
-        if(embeddedComposer&&(!isOwner||!serverMode||composePosting))return;
-        if(embeddedComposer){composePosting=true;updatePublishState()}
+        if(composePosting||(embeddedComposer&&(!isOwner||!serverMode)))return;
+        composePosting=true;updatePublishState();setPostProgress("Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen.");
+        if(embeddedComposer)window.parent.postMessage({type:"bi-compose-busy",busy:true},location.origin);
+        var composerControls=[...document.querySelectorAll("#composerCard button,#composerCard input,#composerCard textarea")].filter(el=>el.id!=="publishPostBtn"&&!el.disabled);
+        composerControls.forEach(el=>el.disabled=true);
         try{
         if(isMember&&!serverMode){
           try{await loadProfileContext();}catch(_e){}
@@ -3756,6 +3767,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
               var ok=confirm(embeddedComposer?trainerTranslateText(postLinkEnabled?"Diesen Link-Beitrag global veröffentlichen? Kosten:":"Diesen Beitrag im Trainer Feed und auf allen Profilen veröffentlichen? Kosten:")+" "+unitLabel(gp.unit_cost)+".":confirmText);
               if(!ok)return;
             }
+            setPostProgress("Beitrag wird veröffentlicht. Bitte das Fenster geöffnet lassen.");
             var mediaId=null;
             if(selectedImageFile){
               var uploaded=await uploadOriginalPostImage(selectedImageFile,selectedImageDimensions);
@@ -3777,6 +3789,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
               mediaId=uploadedLegacy.media.id;
             }
 
+            setPostProgress(mediaId?"Bildprüfung abgeschlossen. Beitrag wird gespeichert …":"Beitrag wird gespeichert …");
             var saved=await communityCall("create_post",{
               credential:memberCredential,
               club_id:clubId,
@@ -3807,6 +3820,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
             document.getElementById("composerLinkPreview").innerHTML="";
             updatePublishState();
 
+            setPostProgress(saved.moderation?.status==="PENDING_REVIEW"?"Beitrag gespeichert und zur Prüfung geschickt.":selectedDistributionScope==="GLOBAL"?"Beitrag im öffentlichen Feed veröffentlicht.":"Beitrag nur auf deinem Profil veröffentlicht.");
             if(saved.moderation && saved.moderation.status === "PENDING_REVIEW"){
               showToast("Beitrag gespeichert und zur Prüfung geschickt.");
             }else if(saved.billing&&saved.billing.scope==="GLOBAL"){
@@ -3815,10 +3829,11 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
               showToast("Beitrag kostenlos auf deinem Profil veröffentlicht.");
             }
             if(embeddedComposer)window.parent.postMessage({type:"bi-compose-posted",scope:selectedDistributionScope,published:saved.moderation?.status!=="PENDING_REVIEW"},location.origin);
-            if(selectedDistributionScope==="GLOBAL"&&!isRadarEditor())await loadPostPricing();
+            if(selectedDistributionScope==="GLOBAL"&&!isRadarEditor())await loadPostPricing().catch(()=>{});
             if(!embeddedComposer)loadServerFeed(feedMode);
             return;
           }catch(error){
+            setPostProgress(trainerTranslateText("Beitrag konnte nicht gespeichert werden")+": "+String(error.data?.error||error.message||"unbekannter Fehler").replaceAll("_"," "));
             if(error.data && error.data.flags)showToast(moderationMessage(error.data.flags));
             else if(error.data&&error.data.error==="INSUFFICIENT_UNITS")showToast("Nicht genügend Units für die globale Veröffentlichung.");
             else if(error.data&&error.data.error==="MONTHLY_GLOBAL_LIMIT")showToast("Monatslimit für globale Beiträge erreicht.");
@@ -3874,7 +3889,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         updatePublishState();
         renderPosts();
         showToast("Beitrag im Prototyp veröffentlicht");
-        }finally{if(embeddedComposer){composePosting=false;updatePublishState()}}
+        }catch(error){setPostProgress(trainerTranslateText("Beitrag konnte nicht gespeichert werden")+": "+String(error.message||error));}finally{composePosting=false;composerControls.forEach(el=>el.disabled=false);renderPostPricing();updatePublishState();if(embeddedComposer)window.parent.postMessage({type:"bi-compose-busy",busy:false},location.origin);if(document.getElementById("postPublishProgress").textContent===trainerTranslateText("Beitrag wird vorbereitet. Bitte das Fenster geöffnet lassen."))setPostProgress("");}
       });
 
       if(embeddedComposer){
@@ -3886,7 +3901,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
         if("ResizeObserver" in window){var composeObserver=new ResizeObserver(sendComposeSize);["composerCard","biEmbedStatus","toast"].forEach(function(id){composeObserver.observe(document.getElementById(id))})}
         window.addEventListener("load",sendComposeSize);sendComposeSize();
       }
-      selectPostScope("PROFILE");
+      selectPostScope("GLOBAL");
             document.getElementById("newPostTopBtn").addEventListener("click",function(){
         document.getElementById("composerCard").scrollIntoView({behavior:"smooth",block:"center"});
         setTimeout(function(){document.getElementById("postText").focus();},350);
