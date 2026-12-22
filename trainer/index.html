@@ -1485,6 +1485,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
       }
       window.addEventListener("beforeunload",function(e){if(composePosting){e.preventDefault();e.returnValue="";}});
       function showToast(message){
+        if(composePosting&&message==="Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.")setPostProgress(message);
         var el = document.getElementById("toast");
         el.textContent = embeddedComposer?trainerTranslateText(message):message;
         el.classList.add("show");
@@ -3065,7 +3066,7 @@ html:not(.bi-embedded-compose) #biEmbedStatus{display:none!important}
       async function waitForPostImageScan(payload){
         var done=await communityCall("finish_post_upload",payload);
         if(done.scan_pending!==true)return done;
-        setPostProgress("Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.");
+        showToast("Bild wird auf Sicherheit geprüft. Bitte das Fenster geöffnet lassen.");
         for(var attempt=0;attempt<50;attempt++){
           await new Promise(function(resolve){setTimeout(resolve,3000);});
           done=await communityCall("finish_post_upload",payload);
