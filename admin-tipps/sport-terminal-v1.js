@@ -772,6 +772,8 @@ function mount(){
       '</div><button id="biTennisApplyManual" type="button" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#a66b13;color:#fff;font-weight:900;cursor:pointer">✓ Manuelles Match übernehmen</button></div>'+
     '</div><div id="biBasketballPanel" hidden></div><div id="biHarnessPanel" hidden></div>';
   anchor.insertAdjacentElement('beforebegin',wrap);
+  // Cricket remains a separate, non-publishing preflight until source and permissions are verified.
+  const cricket=document.createElement('a');cricket.href='/admin-tipps/cricket-preflight.html';cricket.textContent='🏏 Cricket · Vorbereitung / Preview';cricket.style.cssText='display:block;margin-top:10px;padding:12px;text-align:center;border:1px solid rgba(0,218,255,.35);border-radius:12px;color:#a9edff;font-weight:800;text-decoration:none';cricket.target='_blank';cricket.rel='noopener';wrap.append(cricket);
   const genderStyle=document.createElement('style');genderStyle.textContent='html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #biManualGameWrap,html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #lookupBtn{display:none!important}';document.head.appendChild(genderStyle);
   syncFootballGender();
   new MutationObserver(syncFootballGender).observe(document.body,{childList:true,subtree:true});
