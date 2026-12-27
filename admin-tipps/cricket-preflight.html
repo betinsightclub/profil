@@ -38,7 +38,7 @@ const providerMatch=q=>!$("provider").value||String(q.provider_id)===$("provider
 const countryMatch=q=>!$("country").value||q.country_code===$("country").value;
 const freshQuotes=(f,filtered=true)=>(Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
 const freshMarkets=(f,filtered=true)=>(Array.isArray(f?.markets)?f.markets:Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
-const historicalMarkets=(f,filtered=true)=>(Array.isArray(f?.last_markets)?f.last_markets:[]).filter(q=>Date.parse(q.checked_at)>Date.now()-86400000&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
+const historicalMarkets=(f,filtered=true)=>(Array.isArray(f?.last_markets)?f.last_markets:[]).filter(q=>Date.parse(q.history_until)>Date.now()&&Date.parse(q.checked_at)>Date.now()-86400000&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
 const available=f=>freshMarkets(f).length>0;
 const hasHistory=f=>historicalMarkets(f).length>0;
 const matchKey=f=>f?.id?f.sport_key+"|"+f.id:"";
