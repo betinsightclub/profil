@@ -69,5 +69,69 @@ function propose(p,r,rule){
  }
  return hold("unknown_market");
 }
-root.BetInsightCricket=Object.freeze({competitions,markets,validate,propose});
+// Quote identity is exact and never inferred from a display name or a price.
+function outcomeIdentity(market,o){
+ if(!o||typeof o!=="object")return null;
+ if(["winner_2way","winner_3way"].includes(market)){
+  const sides=market==="winner_3way"?["home","away","draw"]:["home","away"];
+  return sides.includes(o.side)?JSON.stringify([o.side]):null;
+ }
+ if(market==="runouts_total"){
+  if(!["over","under"].includes(o.side)||!num(o.line)||Number(o.line)<0)return null;
+  return JSON.stringify([o.side,Number(o.line)]);
+ }
+ if(!["top_batsman_team","top_bowler_team","player_of_match","player_50","player_100"].includes(market))return null;
+ // A name is not a stable player identifier. Team-specific markets must also
+ // supply the exact team scope; neither field is inferred from visible text.
+ if(typeof o.player_id!=="string"||!clean(o.player_id))return null;
+ const teamScoped=["top_batsman_team","top_bowler_team"].includes(market);
+ if(teamScoped&&!["home","away"].includes(o.team))return null;
+ return JSON.stringify(teamScoped?[o.player_id,o.team]:[o.player_id]);
+}
+function isUpcoming(f,now=Date.now()){return Boolean(f&&Number.isFinite(Date.parse(f.start))&&Date.parse(f.start)>now);}
+function quoteFingerprint(f,q,o){
+ const identity=outcomeIdentity(q?.market,o);
+ if(identity===null||!clean(f?.id)||!clean(f?.sport_key)||!clean(q?.provider_id)||!clean(q?.country_code)||q.period!=="game"||!Number.isFinite(Date.parse(q.updated_at))||!Number.isFinite(o?.price)||o.price<=1)return null;
+ return JSON.stringify([f.sport_key,f.id,q.provider_id,q.country_code,q.market,q.period,identity,q.updated_at,o.price]);
+}
+function isFreshVerifiedQuote(f,q,now=Date.now()){
+ // Current server cricket_catalog contract exposes only complete winner markets.
+ // Specialized quote identities above are deterministic but remain unverified until
+ // the server implements and validates the exact line/player/team/outcome contract.
+ if(!isUpcoming(f,now)||!clean(f.id)||!q||!["winner_2way","winner_3way"].includes(q.market)||q.period!=="game"||!(Date.parse(q.valid_until)>now)||!Array.isArray(q.outcomes))return false;
+ const required=q.market==="winner_3way"?["home","away","draw"]:["home","away"];
+ return q.outcomes.length===required.length&&required.every(side=>q.outcomes.filter(o=>o?.side===side&&quoteFingerprint(f,q,o)!==null).length===1);
+}
+function verifiedQuotes(f,scope={},now=Date.now()){
+ const candidates=(Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>isFreshVerifiedQuote(f,q,now)&&(!scope.provider||String(q.provider_id)===String(scope.provider))&&(!scope.country||q.country_code===scope.country)&&(!Array.isArray(scope.allowedCountries)||scope.allowedCountries.includes(q.country_code)));
+ const groups=new Map();
+ for(const q of candidates){
+  const key=JSON.stringify([q.provider_id,q.country_code,q.market,q.period,q.updated_at]);
+  const identity=JSON.stringify(q.outcomes.map(o=>quoteFingerprint(f,q,o)).sort());
+  if(!groups.has(key))groups.set(key,new Map());
+  groups.get(key).set(identity,q);
+ }
+ // Do not count a bookmaker as verified if the same capture contradicts itself.
+ return [...groups.values()].filter(x=>x.size===1).map(x=>[...x.values()][0]);
+}
+function verifiedQuoteItems(f,selection,scope={},now=Date.now()){
+ const market=selection?.market, target=outcomeIdentity(market,selection);
+ if(target===null)return [];
+ const items=verifiedQuotes(f,scope,now).filter(q=>q.market===market).flatMap(q=>q.outcomes.filter(o=>outcomeIdentity(market,o)===target).map(o=>({q,o,fingerprint:quoteFingerprint(f,q,o)})));
+ // Ignore contradictory duplicate records for an identical provider and capture.
+ const groups=new Map();
+ for(const item of items){
+  const group=JSON.stringify([item.q.provider_id,item.q.country_code,item.q.updated_at,target]);
+  if(!groups.has(group))groups.set(group,new Map());
+  groups.get(group).set(item.fingerprint,item);
+ }
+ return [...groups.values()].filter(x=>x.size===1).map(x=>[...x.values()][0]);
+}
+function catalogRows(fixtures,scope={},now=Date.now()){
+ const upcoming=(Array.isArray(fixtures)?fixtures:[]).filter(f=>isUpcoming(f,now)&&(!scope.sportKey||f.sport_key===scope.sportKey));
+ const rows=upcoming.map(f=>({fixture:f,quotes:verifiedQuotes(f,scope,now)})).sort((a,b)=>Date.parse(a.fixture.start)-Date.parse(b.fixture.start));
+ const verified=rows.filter(r=>r.quotes.length),unverified=rows.filter(r=>!r.quotes.length);
+ return {verified,unverified,upcoming:upcoming.length,providerCount:new Set(verified.flatMap(r=>r.quotes.map(q=>q.provider_id))).size};
+}
+root.BetInsightCricket=Object.freeze({competitions,markets,validate,propose,isUpcoming,outcomeIdentity,quoteFingerprint,isFreshVerifiedQuote,verifiedQuotes,verifiedQuoteItems,catalogRows});
 })(globalThis);
