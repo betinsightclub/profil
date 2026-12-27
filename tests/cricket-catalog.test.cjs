@@ -142,3 +142,45 @@ test("freshness identity includes checked time while price change remains distin
  assert.match(html,/Letzter Nachweis \(abgelaufen\)/);
  assert.match(html,/activeStale=item/);
 });
+
+test("fixture-scoped specialist options require stable IDs, exact market and team, not names",()=>{
+ const start=html.indexOf("function specialistChoices("),end=html.indexOf("const playerKey=",start);
+ assert.ok(start>=0&&end>start);
+ const choose=new Function("const clean=x=>String(x??'').trim();const teamMarket=m=>['top_batsman_team','top_bowler_team'].includes(m);"+html.slice(start,end)+";return specialistChoices;")();
+ const f={specialist_selections:[
+ {market:"top_batsman_team",player_id:"a",player_name:"Same Name",team:"home"},
+ {market:"top_batsman_team",player_id:"b",player_name:"Same Name",team:"home"},
+ {market:"top_batsman_team",player_id:"away",player_name:"Same Name",team:"away"},
+ {market:"top_batsman_team",player_name:"No stable ID",team:"home"},
+ {market:"top_bowler_team",player_id:"bowler",player_name:"Different market",team:"home"},
+ {market:"top_batsman_team",player_id:"conflict",player_name:"First",team:"home"},
+ {market:"top_batsman_team",player_id:"conflict",player_name:"Second",team:"home"}
+ ]};
+ assert.deepEqual(choose(f,"top_batsman_team","home").map(x=>x.player_id),["a","b"]);
+ assert.deepEqual(choose(f,"top_batsman_team","away").map(x=>x.player_id),["away"]);
+ assert.deepEqual(choose(f,"top_bowler_team","home").map(x=>x.player_id),["bowler"]);
+ assert.deepEqual(choose({},"top_batsman_team","home"),[]);
+ assert.match(html,/manual_unverified/);
+ assert.match(html,/Keine bestätigte API-Spielerliste/);
+});
+test("registered provider candidates are informational, scoped and expired routes excluded",()=>{
+ const start=html.indexOf("function candidateRows("),end=html.indexOf("function renderBookmakerSelect(",start);
+ const make=new Function("providerCandidates","allowedCountries","quoteScope","now","const clean=x=>String(x??'').trim();const Date={now:()=>now,parse:globalThis.Date.parse};"+html.slice(start,end)+";return candidateRows;");
+ const candidate=(provider_id,country_code,route_valid_until,cricket_source_candidate=true)=>({provider_id,provider_name:provider_id,country_code,registered_route:true,route_valid_until,cricket_source_candidate});
+ const items=[candidate("fresh","DE",iso(NOW+60000)),candidate("other","DE",iso(NOW+60000)),candidate("last","DE",iso(NOW+60000)),candidate("expired","DE",iso(NOW-1)),candidate("at","AT",iso(NOW+60000),false),candidate("blocked","IN",iso(NOW+60000))];
+ const rows=make(items,["DE","AT"],()=>({country:"",provider:""}),NOW)([{q:{provider_id:"fresh",country_code:"DE"}}],[],[{provider_id:"last",country_code:"DE"}]);
+ assert.deepEqual(rows.map(q=>q.provider_id),["at","other"]);
+ assert.equal(rows[0].cricket_source_candidate,false);
+ assert.deepEqual(make(items,["DE","AT"],()=>({country:"AT",provider:""}),NOW)([],[],[]).map(q=>q.provider_id),["at"]);
+ assert.match(html,/nur allgemeine Anbindung, Cricket nicht bestätigt/);
+ assert.match(html,/Keine aktuell bestätigte Quote für dieses Spiel/);
+});
+test("exact bookmaker picker is separate from generic source and focus refresh is explicit",()=>{
+ assert.match(html,/id="biCricketBookmaker"/);
+ assert.match(html,/id="biCricketCandidateList"/);
+ assert.match(html,/if\(item\)useFresh\(item\)/);
+ assert.match(html,/selectedKey=selectedVerified\(\)\?activeQuote\.fingerprint/);
+ assert.match(html,/focus_event_id:selected\.id,focus_sport_key:selected\.sport_key,focus_market:market\(\)/);
+ assert.match(html,/load\(\{focus:true\}\)/);
+ assert.doesNotMatch(html,/setInterval\(\(\)=>\{[^\n]*load\(/);
+});

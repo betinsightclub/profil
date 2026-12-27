@@ -13,16 +13,17 @@ try {
  page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE_ERROR",e.message)});
  const future=new Date(Date.now()+86400000*2).toISOString(),updated=new Date(Date.now()-1000).toISOString(),until=new Date(Date.now()+600000).toISOString();
  const q={provider_id:"testbook",provider_name:"Mock bookmaker",country_code:"DE",market:"winner_2way",period:"game",updated_at:updated,checked_at:updated,valid_until:until,outcomes:[{side:"home",price:1.8},{side:"away",price:2.1}]};
- const catalog={ok:true,countries:["DE","AT"],coverage:[{sport_key:"cricket_big_bash",status:"ok"}],events:[
-  {id:"fixture-current",home:"Mock Cricket Home",away:"Mock Cricket Away",start:future,sport_key:"cricket_big_bash",source:"mock_api",quotes:[q],markets:[q]},
+ const q2={...q,provider_id:"secondbook",provider_name:"Second bookmaker",outcomes:[{side:"home",price:1.95},{side:"away",price:1.99}]};
+ const catalog={ok:true,countries:["DE","AT"],provider_candidates:[{provider_id:"testbook",provider_name:"Mock bookmaker",country_code:"DE",registered_route:true,cricket_source_candidate:true,route_valid_until:until},{provider_id:"secondbook",provider_name:"Second bookmaker",country_code:"DE",registered_route:true,cricket_source_candidate:true,route_valid_until:until},{provider_id:"candidate",provider_name:"Candidate bookmaker",country_code:"DE",registered_route:true,cricket_source_candidate:true,route_valid_until:until},{provider_id:"at-general",provider_name:"AT general bookmaker",country_code:"AT",registered_route:true,cricket_source_candidate:false,route_valid_until:until},{provider_id:"expired",provider_name:"Expired bookmaker",country_code:"DE",registered_route:true,cricket_source_candidate:true,route_valid_until:updated}],coverage:[{sport_key:"cricket_big_bash",status:"ok"}],events:[
+  {id:"fixture-current",home:"Mock Cricket Home",away:"Mock Cricket Away",start:future,sport_key:"cricket_big_bash",source:"mock_api",quotes:[q,q2],markets:[q,q2],specialist_selections:[{market:"top_batsman_team",player_id:"stable-home-a",player_name:"Same Name",team:"home"},{market:"top_batsman_team",player_id:"stable-home-b",player_name:"Same Name",team:"home"},{market:"top_batsman_team",player_id:"stable-away",player_name:"Same Name",team:"away"}]},
   {id:"fixture-no-quote",home:"Other Cricket Home",away:"Other Cricket Away",start:future,sport_key:"cricket_test_match",source:"mock_api",quotes:[],markets:[],last_markets:[]}
  ]};
  await page.route("**/*",async route=>{
   const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();
   let p={};try{p=route.request().postDataJSON()||{}}catch{}
-  requests.push({url,action:p.action});if(/tip-historical-publish|admin-tip-publish|jnj854h9aeg5iqny6prd3owgt4mpcd51/.test(url)||p.payload?.practice_operation==="submit")writes.push({url,p});
+  requests.push({url,action:p.action,focus_event_id:p.focus_event_id,focus_sport_key:p.focus_sport_key,focus_market:p.focus_market});if(/tip-historical-publish|admin-tip-publish|jnj854h9aeg5iqny6prd3owgt4mpcd51/.test(url)||p.payload?.practice_operation==="submit")writes.push({url,p});
   let body={ok:true,session_valid:"JA",adminId:"ADM-001",admin_id:"ADM-001",role:"MASTER",master:"JA",name:"Local Cricket test",events:[]};
-  if(p.action==="cricket_catalog"){assert.match(p.session_hash,/^[0-9a-f]{64}$/);body=catalog}
+  if(p.action==="cricket_catalog"){assert.match(p.session_hash,/^[0-9a-f]{64}$/);body={...catalog,...(p.focus_event_id?{focus_refresh:{status:p.focus_market.startsWith("winner_")?"ok":"unsupported_market"}}:{})}}
   return route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(body)});
  });
  await page.addInitScript(()=>sessionStorage.setItem("betinsight_admin_session_v1",JSON.stringify({token:"offline-test-not-a-real-token",adminId:"ADM-001",name:"Local Cricket test",expiresMs:Date.now()+3600000})));
@@ -50,7 +51,20 @@ try {
  assert.ok(await page.locator("#saveBtn").isDisabled());
  console.log("CRICKET fixture",await page.locator("#confirmedEvent").textContent());
  await page.selectOption("#markt","Cricket · Sieger (2 Ausgänge)");await page.selectOption("#selection","home");
- const quote=page.locator('[data-cricket-quote="fresh"]');await quote.waitFor({state:"visible"});await quote.click();
+ const bookmaker=page.locator("#biCricketBookmaker");await bookmaker.waitFor({state:"visible"});
+ assert.equal(await page.locator("#referenceMode").inputValue(),"api");
+ assert.equal(await bookmaker.inputValue(),"");assert.ok(await bookmaker.isEnabled());
+ assert.deepEqual(await bookmaker.locator("option").evaluateAll(o=>o.map(x=>x.textContent)),["Konkreten Buchmacher auswählen","Mock bookmaker · DE · 1.80","Second bookmaker · DE · 1.95"]);
+ await bookmaker.selectOption({label:"Mock bookmaker · DE · 1.80"});
+ await page.selectOption("#referenceMode","own");assert.ok(await bookmaker.isDisabled());await page.fill("#manualSourceName","Manual source");await page.fill("#manualQuote","2.4");
+ await page.click("#previewBtn");const own=JSON.parse(await page.locator("#preview").textContent());assert.equal(own.reference_quote,"2.4");assert.notEqual(own.odds_api_status,"CRICKET_EXACT_QUOTE_VERIFIED");
+ await page.selectOption("#referenceMode","api");assert.ok(await bookmaker.isEnabled());assert.equal(await bookmaker.inputValue(),"");assert.equal(await bookmaker.locator("option").count(),3);
+ await bookmaker.selectOption({label:"Second bookmaker · DE · 1.95"});await page.click("#previewBtn");assert.equal(JSON.parse(await page.locator("#preview").textContent()).reference_quote,"1.95");
+ await bookmaker.selectOption({label:"Mock bookmaker · DE · 1.80"});
+ await page.click("#oddsBtn");await page.waitForFunction(()=>document.getElementById("biCricketFocusStatus")?.textContent.includes("Aktueller Katalog"));
+ const firstFocus=requests.find(x=>x.focus_event_id==="fixture-current");assert.deepEqual([firstFocus.focus_event_id,firstFocus.focus_sport_key,firstFocus.focus_market],["fixture-current","cricket_big_bash","winner_2way"]);
+ assert.equal(await page.locator("#selection").inputValue(),"home");assert.match(await bookmaker.locator("option:checked").textContent(),/Mock bookmaker.*1.80/);
+
  await page.fill("#analyse","Synthetic internal preview");await page.selectOption("#previewState","unlocked");await page.click("#customerPreviewBtn");
  const unlocked=await page.locator("#customerPreview").textContent();assert.match(unlocked,/Mock Cricket Home/);assert.match(unlocked,/1\.8/);assert.match(unlocked,/Synthetic internal preview/);
  await page.selectOption("#previewState","locked");await page.click("#customerPreviewBtn");
@@ -62,6 +76,23 @@ try {
  const deny=await page.evaluate(async()=>{const r=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tip-publish",{method:"POST",body:JSON.stringify({sportart:"Cricket",tipp_id:"not-real"})});return r.json()});assert.equal(deny.error,"CRICKET_PREVIEW_ONLY_20261227");
  const practiceDeny=await page.evaluate(async()=>{const r=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tipster-access",{method:"POST",body:JSON.stringify({action:"contract-update",payload:{sport:"cricket",practice_operation:"submit"}})});return r.json()});assert.equal(practiceDeny.error,"CRICKET_PREVIEW_ONLY_20261227");
  console.log("CRICKET shared preview",preview.sportart,preview.reference_quote,preview.status);
+ // Stable specialist identity is sourced only from explicitly supplied fixture-local rows;
+ // it never converts an unsupported specialist market into an automatic quote.
+ await page.selectOption("#markt","Cricket · Bester Batter je Team");
+ assert.ok(await page.locator("#customSelectionWrap").isHidden());
+ assert.equal(await page.locator("#biCricketTeam").inputValue(),"");
+ await page.selectOption("#biCricketTeam","home");
+ const playerOptions=await page.locator("#biCricketPlayer option").evaluateAll(o=>o.map(x=>x.value));
+ assert.deepEqual(playerOptions,["",JSON.stringify(["stable-home-a","home"]),JSON.stringify(["stable-home-b","home"])]);
+ await page.selectOption("#biCricketPlayer",JSON.stringify(["stable-home-b","home"]));
+ assert.ok(await bookmaker.isDisabled());
+ await page.click("#previewBtn");const stable=JSON.parse(await page.locator("#preview").textContent());
+ assert.equal(stable.cricket_player_id,"stable-home-b");assert.equal(stable.cricket_team,"home");assert.equal(stable.selection_label,"Same Name · Mock Cricket Home");assert.equal(stable.reference_quote,"");assert.notEqual(stable.odds_api_status,"CRICKET_EXACT_QUOTE_VERIFIED");
+ await page.click("#oddsBtn");await page.waitForFunction(()=>document.getElementById("biCricketFocusStatus")?.textContent.includes("Spezialmarkt"));
+ assert.ok(requests.some(x=>x.focus_market==="top_batsman_team"&&x.focus_event_id==="fixture-current"));assert.equal(await page.locator("#biCricketPlayer").inputValue(),JSON.stringify(["stable-home-b","home"]));
+ await page.selectOption("#biCricketTeam","away");assert.equal(await page.locator("#biCricketPlayer").inputValue(),"");assert.deepEqual(await page.locator("#biCricketPlayer option").evaluateAll(o=>o.map(x=>x.value)),["",JSON.stringify(["stable-away","away"])]);
+ await page.selectOption("#markt","Cricket · Run-outs gesamt");await page.selectOption("#selection","over");await page.fill("#line","2.5");await page.click("#previewBtn");const line1=JSON.parse(await page.locator("#preview").textContent());assert.equal(line1.selection_label,"Über 2.5 Run-outs");assert.equal(line1.api_line,"2.5");assert.equal(line1.reference_quote,"");
+ await page.fill("#line","3.5");await page.click("#previewBtn");const line2=JSON.parse(await page.locator("#preview").textContent());assert.equal(line2.api_line,"3.5");assert.notEqual(line1.selection_key,line2.selection_key);assert.ok(await bookmaker.isDisabled());
  await page.locator("#biCricketHistory summary").click();
  await page.locator('[data-cricket-fixture="cricket_test_match|fixture-no-quote"]').click();
  await page.selectOption("#markt","Cricket · Sieger (3 Ausgänge)");await page.selectOption("#selection","home");
@@ -69,9 +100,16 @@ try {
  await page.click("#previewBtn");
  const incomplete=JSON.parse(await page.locator("#preview").textContent());assert.equal(incomplete.reference_quote,"");assert.equal(incomplete.sportart,"Cricket");assert.equal(incomplete.published_to_live,"NEIN");assert.ok(await page.locator("#saveBtn").isDisabled());
  assert.match(await page.locator("#status").textContent(),/Unvollständige Cricket-Vorschau/);
+ assert.ok(await bookmaker.isDisabled());assert.equal(await bookmaker.locator("option").count(),1);
+ await page.locator("#biCricketCandidates summary").click();const candidateText=await page.locator("#biCricketCandidateList").textContent();
+ assert.match(candidateText,/Candidate bookmaker/);assert.match(candidateText,/AT general bookmaker.*Cricket nicht bestätigt/);assert.doesNotMatch(candidateText,/Expired bookmaker/);
+ await page.selectOption("#markt","Cricket · Bester Batter je Team");
+ await page.selectOption("#biCricketTeam","home");assert.ok(await page.locator("#biCricketPlayerWrap").isHidden());assert.ok(await page.locator("#biCricketManualPlayer").isEnabled());
+ await page.fill("#biCricketManualPlayer","Manual Batter");await page.click("#previewBtn");const manual=JSON.parse(await page.locator("#preview").textContent());
+ assert.equal(manual.selection_label,"Manual Batter · Other Cricket Home");assert.equal(manual.selection_key,"manual_unverified");assert.equal(manual.api_selection_key,"");assert.equal(manual.reference_quote,"");assert.ok(await bookmaker.isDisabled());
  await page.locator('[data-bi-sport-btn="Fussball"]').click();assert.equal(await page.locator("#sportart").inputValue(),"Fussball");
  assert.ok(await page.locator("#biCricketPanel").isHidden());assert.ok(await page.locator('#markt option[value="1X2"]').count());assert.equal(await page.locator('#markt option[value="Cricket · Sieger (2 Ausgänge)"]').count(),0);
- assert.equal(await page.locator("#biCricketGuard").isHidden(),true);
+ assert.equal(await page.locator("#biCricketGuard").isHidden(),true);assert.ok(await bookmaker.isHidden());assert.ok(await page.locator("#biCricketSpecialFields").isHidden());
  await page.goto(origin+"/admin-tipps/cricket-preflight.html?v=old",{waitUntil:"domcontentloaded"});
  await page.waitForURL(/laliga2\.html\?sport=cricket/);await page.locator('[data-cricket-fixture="cricket_big_bash|fixture-current"]').waitFor({state:"visible",timeout:20000});
  assert.equal(await page.locator("#sportart").inputValue(),"Cricket");
