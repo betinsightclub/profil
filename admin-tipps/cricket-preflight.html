@@ -3,7 +3,7 @@
 <body><main><header><a href="/admin-tipps/laliga2.html">← Tippbereich / Tip terminal</a><h1>🏏 Cricket</h1><p class="notice">Interne Vorbereitung / Internal preview. Keine Speicherung, Veröffentlichung, Freischaltung oder Auszahlung. No saving, publishing, unlocks or payouts.</p></header>
 <section><h2>Tipp erfassen / Preview a tip</h2><form id="form"><div class="grid">
 <label>Wettbewerb / Competition<select id="competition" required></select></label>
-<label>Start in UTC<input id="start" type="datetime-local" required></label>
+</div><div class="grid"><label>Prüfland / Review country<select id="country"><option>DE</option><option>AT</option><option>CH</option><option>PT</option><option>GB</option><option>AU</option><option>ZA</option><option>IN</option><option>CN</option></select></label><label>Verifizierte Begegnung / Verified fixture<select id="fixture"><option value="">Manuell / Manual</option></select></label></div><p><button type="button" id="loadFixtures">Gespeicherte API-Daten prüfen / Check stored API data</button></p><p id="fixtureStatus" aria-live="polite"><small>Nur Master-Vorschau. Keine neuen API-Abfragen. / Master preview only. No new API calls.</small></p><div id="quoteEvidence" role="status"></div><div class="grid"><label>Start in UTC<input id="start" type="datetime-local" required></label>
 <label>Heimteam / Home<input id="home" maxlength="100" required></label><label>Auswärtsteam / Away<input id="away" maxlength="100" required></label>
 <label>Markt / Market<select id="market"></select></label><label id="teamLabel" hidden>Team<select id="team"><option value="home">Home</option><option value="away">Away</option></select></label>
 <label id="choiceLabel">Auswahl / Selection<select id="choice"></select></label><label id="playerLabel" hidden>Spielername oder eindeutige ID / Player name or ID<input id="player" maxlength="100"></label>
@@ -19,4 +19,47 @@
 function update(){const m=$("market").value,win=m.startsWith("winner_"),runs=m==="runouts_total";$("choiceLabel").hidden=!(win||runs);$("playerLabel").hidden=win||runs;$("player").required=!(win||runs);$("teamLabel").hidden=!["top_batsman_team","top_bowler_team"].includes(m);$("lineLabel").hidden=!runs;$("line").required=runs;$("choice").replaceChildren();const opts=win?[["home","Heim / Home"],["away","Auswärts / Away"],...(m==="winner_3way"?[["draw","Draw"]]:[])]:runs?[["over","Über / Over"],["under","Unter / Under"]]:[];for(const [v,l] of opts)$("choice").add(new Option(l,v));$("preview").textContent="Bitte Auswahl bestätigen / Confirm selection."}
 $("market").addEventListener("change",update);update();
 $("form").addEventListener("submit",e=>{e.preventDefault();const m=$("market").value,p={competition:$("competition").value,start:$("start").value+"Z",home:$("home").value,away:$("away").value,market:m,selection:m.startsWith("winner_")||m==="runouts_total"?$("choice").value:$("player").value,team:$("team").value,line:$("line").value,referenceSource:$("referenceSource").value,decimalOdds:$("decimalOdds").value};const v=c.validate(p);$("feedback").textContent=v.ok?"Vorschau geprüft. Nicht gespeichert. / Preview validated. Not saved.":"Eingabe prüfen / Check: "+v.errors.join(", ");$("preview").textContent=v.ok?c.competitions.find(x=>x.id===p.competition).label+" · "+p.home+" – "+p.away+" · "+p.start+" · "+c.markets.find(x=>x.id===m).en+" · "+p.selection+(m==="runouts_total"?" "+p.line:"")+" · "+p.decimalOdds+" · "+p.referenceSource+" (manual)":"Keine gültige Vorschau / Invalid preview.";});
+
+// Read-only cached event and exact market evidence; never change a tip or account.
+let fixtures=[], selected=null, loadGeneration=0;
+const resetAssociation=()=>{selected=null;$("fixture").value="";renderEvidence();};
+function renderEvidence(){
+ const box=$("quoteEvidence");box.replaceChildren();
+ if(!selected)return;
+ const sides=$("choice").value,market=$("market").value;
+ const usable=(selected.quotes||[]).filter(q=>q.market===market&&q.period==="game"&&Date.parse(q.valid_until)>Date.now()&&Date.parse(selected.start)>Date.now());
+ const items=usable.flatMap(q=>q.outcomes.filter(o=>o.side===sides).map(o=>({q,o})));
+ if(!items.length){box.textContent="Begegnung bestätigt; kein aktueller Nachweis für diese Auswahl. / Fixture confirmed; no current evidence for this selection.";return;}
+ for(const {q,o} of items){const row=document.createElement("p");row.textContent=q.provider_name+" · "+o.price+" · Datenstand / Updated: "+q.updated_at;box.append(row);}
+}
+async function sessionHash(){
+ let token;try{token=JSON.parse(sessionStorage.getItem("betinsight_admin_session_v1")||"null")?.token;}catch(_){}
+ if(typeof token!=="string"||!token)throw Error("session");
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
+}
+function clearFixtures(){loadGeneration++;fixtures=[];$("fixture").replaceChildren(new Option("Manuell / Manual",""));resetAssociation();}
+$("loadFixtures").addEventListener("click",async()=>{
+ clearFixtures();const attempt=loadGeneration;
+ const competition=c.competitions.find(x=>x.id===$("competition").value);
+ const country=$("country").value;
+ $("fixtureStatus").textContent="Prüfung / Checking …";
+ try{
+ const session_hash=await sessionHash();
+ const res=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-football-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cricket_snapshot",session_hash,country_code:country,sport_key:competition.odds||"cricket_sa20"})});
+ const data=await res.json();if(attempt!==loadGeneration)return;
+ if(!res.ok||!data.ok)throw Error(data.error||"unavailable");
+ fixtures=Array.isArray(data.events)?data.events:[];
+ for(const f of fixtures)$("fixture").add(new Option(f.home+" – "+f.away+" · "+f.start,f.id));
+ $("fixtureStatus").textContent=data.status==="restricted"?"Regionale Anzeige nicht freigegeben / Regional display not approved ("+data.policy+")":fixtures.length?fixtures.length+" zukünftige Begegnungen / upcoming fixtures · Snapshot: "+data.checked_at:"Keine bestätigten zukünftigen Begegnungen / No confirmed upcoming fixtures ("+data.status+")";
+ }catch(err){if(attempt===loadGeneration)$("fixtureStatus").textContent=["session","invalid_session","master_required"].includes(err.message)?"Master-Anmeldung erforderlich / Master sign-in required.":"Keine bestätigten Daten verfügbar / No confirmed data available.";}
+});
+$("fixture").addEventListener("change",()=>{
+ selected=fixtures.find(f=>f.id===$("fixture").value)||null;
+ if(selected){$("home").value=selected.home;$("away").value=selected.away;$("start").value=selected.start.slice(0,16);}
+ renderEvidence();
+});
+for(const id of ["country","competition"])$(id).addEventListener("change",()=>{clearFixtures();$("fixtureStatus").textContent="Bitte erneut prüfen / Check again.";});
+for(const id of ["home","away","start"])$(id).addEventListener("input",resetAssociation);
+for(const id of ["market","choice"])$(id).addEventListener("change",renderEvidence);
+setInterval(renderEvidence,15000);
 </script></body></html>
