@@ -697,13 +697,14 @@ function clearTennis(){
   try{if(typeof window.__biClearManualEvent==='function')window.__biClearManualEvent()}catch(e){}
 }
 function setMode(mode){
-  const next=mode==='Trabrennen'&&window.BetInsightHarness?'Trabrennen':mode==='Basketball'&&window.BetInsightBasketball?'Basketball':mode==='Tennis'?'Tennis':mode==='FussballFrauen'?'FussballFrauen':'Fussball';
+  const next=mode==='Cricket'&&window.BetInsightCricketTerminal?'Cricket':mode==='Trabrennen'&&window.BetInsightHarness?'Trabrennen':mode==='Basketball'&&window.BetInsightBasketball?'Basketball':mode==='Tennis'?'Tennis':mode==='FussballFrauen'?'FussballFrauen':'Fussball';
   const wasWomen=sportMode==='FussballFrauen';
   const willWomen=next==='FussballFrauen';
   if(wasWomen!==willWomen){window.__biFootballGender=willWomen?'women':'men';document.documentElement.dataset.biFootballGender=window.__biFootballGender;resetFootballGenderSelection();}
-  if((sportMode==='Basketball'&&next==='Basketball')||(sportMode==='Trabrennen'&&next==='Trabrennen'))return;
+  if((sportMode==='Basketball'&&next==='Basketball')||(sportMode==='Trabrennen'&&next==='Trabrennen')||(sportMode==='Cricket'&&next==='Cricket'))return;
   if(sportMode==='Trabrennen')window.BetInsightHarness.leave();
   if(sportMode==='Basketball')window.BetInsightBasketball.leave();
+  if(sportMode==='Cricket')window.BetInsightCricketTerminal.leave();
   sportMode=next;
   $('biTennisPanel').hidden=sportMode!=='Tennis';
   document.querySelectorAll('[data-bi-sport-btn]').forEach(btn=>{
@@ -712,6 +713,12 @@ function setMode(mode){
     btn.style.borderColor=active?'rgba(0,218,255,.95)':'rgba(255,255,255,.18)';
     btn.style.background=active?'rgba(0,168,245,.22)':'rgba(255,255,255,.05)';
   });
+  if(sportMode==='Cricket'){
+    clearTennis();const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
+    setFootballControlsDisabled(true);showFootballSection(true);
+    $('biSportNote').textContent='🏏 Cricket · API-Begegnungen, Originalquoten und gemeinsame Tippvorschau';
+    window.BetInsightCricketTerminal.enter();return;
+  }
   if(sportMode==='Trabrennen'){
     clearTennis();const oddsWrap=$('biTennisOddsWrap');if(oddsWrap)oddsWrap.hidden=true;
     setFootballControlsDisabled(true);showFootballSection(false);
@@ -752,6 +759,7 @@ function mount(){
       '<button type="button" data-bi-sport-btn="FussballFrauen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">⚽ Fußball Frauen</button>'+
       '<button type="button" data-bi-sport-btn="Tennis" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🎾 Tennis</button>'+
       (window.BetInsightBasketball?'<button type="button" data-bi-sport-btn="Basketball" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏀 Basketball</button>':'')+
+      (window.BetInsightCricketTerminal?'<button type="button" data-bi-sport-btn="Cricket" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏏 Cricket</button>':'')+
       (window.BetInsightHarness?'<button type="button" data-bi-sport-btn="Trabrennen" aria-pressed="false" style="padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-weight:900;cursor:pointer">🏇 Trabrennen Italien</button>':'')+
     '</div>'+
     '<div id="biSportNote" style="margin-top:9px;color:#b9d8e8;font-size:13px">⚽ Herrenfußball: bisheriger Ablauf bleibt unverändert.</div>'+
@@ -770,15 +778,14 @@ function mount(){
         '<input id="biTennisDate" type="date" style="padding:12px;border-radius:10px;background:#061d2a;color:#fff;border:1px solid rgba(255,186,73,.35)">'+
         '<input id="biTennisTime" type="time" style="padding:12px;border-radius:10px;background:#061d2a;color:#fff;border:1px solid rgba(255,186,73,.35)">'+
       '</div><button id="biTennisApplyManual" type="button" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#a66b13;color:#fff;font-weight:900;cursor:pointer">✓ Manuelles Match übernehmen</button></div>'+
-    '</div><div id="biBasketballPanel" hidden></div><div id="biHarnessPanel" hidden></div>';
+    '</div><div id="biBasketballPanel" hidden></div><div id="biHarnessPanel" hidden></div><div id="biCricketPanel" hidden></div>';
   anchor.insertAdjacentElement('beforebegin',wrap);
-  // Cricket remains a separate, non-publishing preflight until source and permissions are verified.
-  const cricket=document.createElement('a');cricket.href='/admin-tipps/cricket-preflight.html?v=20261227-cricket-catalog6';cricket.textContent='🏏 Cricket · Vorbereitung / Preview';cricket.style.cssText='display:block;margin-top:10px;padding:12px;text-align:center;border:1px solid rgba(0,218,255,.35);border-radius:12px;color:#a9edff;font-weight:800;text-decoration:none';cricket.target='_self';wrap.append(cricket);
   const genderStyle=document.createElement('style');genderStyle.textContent='html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #biManualGameWrap,html[data-bi-football-gender="women"]:not([data-bi-unified-football="1"]) #lookupBtn{display:none!important}';document.head.appendChild(genderStyle);
   syncFootballGender();
   new MutationObserver(syncFootballGender).observe(document.body,{childList:true,subtree:true});
   if(window.BetInsightBasketball)window.BetInsightBasketball.mount($('biBasketballPanel'));
   if(window.BetInsightHarness)window.BetInsightHarness.mount($('biHarnessPanel'));
+  if(window.BetInsightCricketTerminal)window.BetInsightCricketTerminal.mount($('biCricketPanel'));
   wrap.querySelectorAll('[data-bi-sport-btn]').forEach(btn=>btn.addEventListener('click',()=>setMode(btn.dataset.biSportBtn)));
   $('biTennisTournamentSelect').addEventListener('change',loadEvents);
   $('biTennisEventSelect').addEventListener('change',chooseEvent);
@@ -786,6 +793,7 @@ function mount(){
   $('biTennisManualToggle').addEventListener('click',toggleManual);
   $('biTennisApplyManual').addEventListener('click',applyManual);
   bindMarketHandler();
+  if(new URLSearchParams(location.search).get('sport')?.toLowerCase()==='cricket'&&window.BetInsightCricketTerminal)setMode('Cricket');
 }
 
 // Bestehende Publish-Strecke bleibt bestehen; Tennis-Metadaten werden nur ergänzt.
