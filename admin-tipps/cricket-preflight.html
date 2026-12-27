@@ -37,7 +37,8 @@ const quoteKey=q=>q.provider_id+"|"+q.country_code;
 const providerMatch=q=>!$("provider").value||String(q.provider_id)===$("provider").value;
 const countryMatch=q=>!$("country").value||q.country_code===$("country").value;
 const freshQuotes=(f,filtered=true)=>(Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
-const available=f=>freshQuotes(f).length>0;
+const freshMarkets=(f,filtered=true)=>(Array.isArray(f?.markets)?f.markets:Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
+const available=f=>freshMarkets(f).length>0;
 const matchKey=f=>f?.id?f.sport_key+"|"+f.id:"";
 function status(message){$("fixtureStatus").textContent=message;}
 function setLanguageLabels(){
@@ -50,7 +51,7 @@ const competitionLabel=x=>language==="en"?x.label:({test:"Test Cricket",t20i:"T2
 function fillCompetitions(){const previous=$("competition").value,manual=$("manualCompetition").value||"bbl";$("competition").replaceChildren(new Option(L("Alle Wettbewerbe","All competitions"),""));$("manualCompetition").replaceChildren();for(const x of c.competitions){$("competition").add(new Option(competitionLabel(x),x.id));$("manualCompetition").add(new Option(competitionLabel(x),x.id));}$("competition").value=previous;$("manualCompetition").value=manual;}
 function fillFilters(){
  const provider=$("provider").value,country=$("country").value;
- const names=new Map(fixtures.flatMap(f=>freshQuotes(f,false)).map(q=>[String(q.provider_id),q.provider_name]));
+ const names=new Map(fixtures.flatMap(f=>freshMarkets(f,false)).map(q=>[String(q.provider_id),q.provider_name]));
  $("provider").replaceChildren(new Option(L("Alle Buchmacher","All bookmakers"),""));
  for(const [id,name] of [...names].sort((a,b)=>a[1].localeCompare(b[1])))$("provider").add(new Option(name,id));
  if(names.has(provider))$("provider").value=provider;
@@ -60,7 +61,7 @@ function fillFilters(){
 }
 function allProviderNames(qs){return [...new Map(qs.map(q=>[quoteKey(q),q.provider_name+" · "+q.country_code])).values()].sort();}
 function catalogSummary(){
- const qs=fixtures.flatMap(f=>freshQuotes(f,false)), verified=fixtures.filter(f=>freshQuotes(f,false).length).length;
+ const qs=fixtures.flatMap(f=>freshMarkets(f,false)), verified=fixtures.filter(f=>freshMarkets(f,false).length).length;
  $("confirmedCount").textContent=verified;$("providerCount").textContent=new Set(qs.map(q=>q.provider_id)).size;$("fixtureCount").textContent=fixtures.length;
  const unsupported=coverage.filter(x=>x.status==="unsupported").length, checked=coverage.filter(x=>x.checked_at).length;
  $("coverageText").textContent=L("Geprüfte Wettbewerbe: ","Competitions checked: ")+checked+"/"+c.competitions.length+(unsupported?L(" · Nicht unterstützt: "," · Unsupported: ")+unsupported:"")+(lastCatalogCheck?L(" · Abruf: "," · Checked: ")+fmt(lastCatalogCheck):"");
@@ -71,7 +72,7 @@ function invalidate(){validatedSignature="";}
 function resetReference(){chosenQuote=null;manualMode=false;lastQuoteSignature="";$("referenceSource").value="";$("decimalOdds").value="";invalidate();}
 function marketName(id){const m=c.markets.find(x=>x.id===id);return m?m[language]:id;}
 function setMarketOptions(preferred){
- const confirmed=new Set(freshQuotes(selected).filter(fresh).map(q=>q.market));
+ const confirmed=new Set(freshMarkets(selected).filter(fresh).map(q=>q.market));
  $("market").replaceChildren();
  const ordered=[...c.markets].sort((a,b)=>Number(confirmed.has(b.id))-Number(confirmed.has(a.id)));
  for(const m of ordered)$("market").add(new Option(m[language]+(confirmed.has(m.id)?" ✓":""),m.id));
@@ -97,12 +98,12 @@ function drawFixtures(){
  const rows=fixtures.filter(f=>!$("competition").value||compOf(f)?.id===$("competition").value).filter(f=>available(f)||$("showUnverified").checked&&!$("provider").value);
  rows.sort((a,b)=>Number(available(b))-Number(available(a))||Date.parse(a.start)-Date.parse(b.start));
  const n=rows.filter(available).length, total=rows.length;
- status(n? n+L(" bestätigte Begegnungen · Spiel anklicken"," verified matches · select one")+(total>n?L(" · weitere ohne bestätigte Quote: "," · others without verified odds: ")+(total-n):""):total?L("Nur Begegnungen ohne bestätigte Quote. Keine Anbieter bestätigt.","Only fixtures without verified odds. No bookmakers confirmed."):L("Keine bestätigten Begegnungen für diese Filter. Filter ändern oder Spiele ohne Quote anzeigen.","No verified matches for these filters. Change filters or show matches without odds."));
+ status(n? n+L(" bestätigte Begegnungen · Spiel anklicken"," verified matches · select one")+(total>n?L(" · weitere ohne bestätigten Markt: "," · others without verified market: ")+(total-n):""):total?L("Nur Begegnungen ohne bestätigte Quote. Keine Anbieter bestätigt.","Only fixtures without verified odds. No bookmakers confirmed."):L("Keine bestätigten Begegnungen für diese Filter. Filter ändern oder Spiele ohne Quote anzeigen.","No verified matches for these filters. Change filters or show matches without odds."));
  for(const f of rows){
   const b=document.createElement("button");b.type="button";b.className="fixture";b.dataset.eventId=matchKey(f);b.setAttribute("aria-pressed",String(matchKey(selected)===matchKey(f)));
   const t=document.createElement("strong");t.textContent=f.home+" – "+f.away;
   const d=document.createElement("small");d.className="fixture-date";d.textContent=fmt(f.start)+" · "+competitionLabel(compOf(f));
-  const q=freshQuotes(f),s=document.createElement("small");s.className="fixture-status"+(q.length?" good":"");s.textContent=q.length?L("✓ Bestätigt: ","✓ Verified: ")+allProviderNames(q).join(" · "):L("Keine bestätigte Quote","No confirmed odds");
+  const q=freshMarkets(f),s=document.createElement("small");s.className="fixture-status"+(q.length?" good":"");s.textContent=q.length?L("✓ Markt gemeldet: ","✓ Market reported: ")+allProviderNames(q).join(" · "):L("Kein bestätigter Markt","No confirmed market");
   b.append(t,d,s);b.addEventListener("click",()=>choose(f));$("fixtureList").append(b);
  }
 }
@@ -126,21 +127,22 @@ function takeQuote(q,o){manualMode=false;chosenQuote={...q,price:o.price,side:o.
 function renderQuotes(force=false){
  if(!selected)return;
  const box=$("quoteEvidence"),items=quoteItems();
+ const marketItems=freshMarkets(selected).filter(q=>q.market===$("market").value&&q.period==="game"&&!items.some(({q:a})=>quoteKey(a)===quoteKey(q))).map(q=>({q,o:q.outcomes.find(o=>o.side===$("choice").value)}));
  if(chosenQuote&&!isVerified()){chosenQuote=null;$("referenceSource").value="";$("decimalOdds").value="";invalidate();}
  // A single exact, fresh source is used automatically; if several exist, let the tipster choose.
  if(!manualMode&&!chosenQuote&&items.length===1)takeQuote(items[0].q,items[0].o);
- const fallback=items.length===0;
+ const fallback=items.length===0; const hasReference=marketItems.some(({o})=>o&&Number.isFinite(o.price)&&o.price>1);
  // No API quote: show the actual next step, rather than an invalid submit button.
- $("manualReference").hidden=!(fallback||manualMode);
- $("manualReason").textContent=fallback?L("Keine API-Quote für diese Auswahl und dieses Buchmacherland. Wenn du eine eigene Originalquote hast, trage sie hier ein.","No API odds for this selection and bookmaker country. Enter your original odds if available."):L("Eigene Originalquote eingeben.","Enter your own reference odds.");
- $("manualToggle").hidden=fallback;
- $("manualToggle").textContent=manualMode?L("API-Quote verwenden","Use API odds"):L("Eigene Quote verwenden","Enter own odds");
- const sig=JSON.stringify([language,selected.id,$("market").value,$("choice").value,manualMode,items.map(({q,o})=>[quoteKey(q),q.updated_at,o.price]),chosenQuote&&quoteKey(chosenQuote),chosenQuote?.price]);
+ $("manualReference").hidden=!((fallback&&!hasReference)||manualMode);
+ $("manualReason").textContent=fallback?L("Keine frische API-Quote. Die übernommene oder eigene Referenzquote bleibt unbestätigt.","No fresh API odds. Selected or manually entered reference odds remain unverified."):L("Eigene Originalquote eingeben.","Enter your own reference odds.");
+ $("manualToggle").hidden=fallback&&!hasReference;
+ $("manualToggle").textContent=manualMode?L("API-Auswahl anzeigen","Show API choices"):L("Eigene Quote verwenden","Enter own odds");
+ const sig=JSON.stringify([language,selected.id,$("market").value,$("choice").value,manualMode,items.map(({q,o})=>[quoteKey(q),q.updated_at,o.price]),marketItems.map(({q,o})=>[quoteKey(q),q.checked_at,q.updated_at,o?.price]),chosenQuote&&quoteKey(chosenQuote),chosenQuote?.price]);
  if(force||sig!==lastQuoteSignature){
   lastQuoteSignature=sig;box.replaceChildren();
   const msg=document.createElement("p");
   msg.className=items.length?"good":"warn";
-  msg.textContent=items.length?(chosenQuote&&!manualMode?L("✓ Originalquote übernommen","✓ Reference odds selected"):L("Verfügbare Originalquote auswählen","Select available reference odds")):L("Keine bestätigte API-Quote. Die Begegnung und der Tipp können trotzdem als unvollständige Vorschau angezeigt werden.","No confirmed API odds. The match and selection can still be previewed as incomplete.");
+  msg.textContent=items.length?(chosenQuote&&!manualMode?L("✓ Originalquote übernommen","✓ Reference odds selected"):L("Verfügbare Originalquote auswählen","Select available reference odds")):marketItems.length?L("Markt vom Anbieter gemeldet. Preisänderung älter als 15 Minuten; keine bestätigte Live-Quote.","Market reported by provider. Price changed more than 15 minutes ago; no verified live odds."):L("Keine bestätigte API-Quote. Die Begegnung und der Tipp können trotzdem als unvollständige Vorschau angezeigt werden.","No confirmed API odds. The match and selection can still be previewed as incomplete.");
   box.append(msg);
   if(items.length){
    const grid=document.createElement("div");grid.className="quote-grid";
@@ -151,6 +153,18 @@ function renderQuotes(force=false){
     b.title=L("Datenstand: ","Updated: ")+q.updated_at;
     b.addEventListener("click",()=>{takeQuote(q,o);renderQuotes(true);updatePreview();});grid.append(b);
    }box.append(grid);
+  }
+  if(marketItems.length){
+    const grid=document.createElement("div");grid.className="quote-grid";
+    for(const {q,o} of marketItems){
+      const b=document.createElement("button");b.type="button";b.className="quote";
+      const usable=Boolean(o&&Number.isFinite(o.price)&&o.price>1);
+      b.disabled=!usable;
+      const name=document.createElement("strong");name.textContent=q.provider_name+" · "+countryName(q.country_code);
+      const price=document.createElement("span");price.textContent=usable?L("Referenz übernehmen: ","Use reference: ")+Number(o.price).toLocaleString(language==="en"?"en-GB":"de-DE",{minimumFractionDigits:2,maximumFractionDigits:3}):L("Nur Markt bestätigt","Market only");
+      const time=document.createElement("small");time.textContent=L("API geprüft: ","API checked: ")+fmt(q.checked_at)+" · "+L("Preis geändert: ","Price changed: ")+fmt(q.updated_at);
+      b.append(name,price,time);b.addEventListener("click",()=>{if(!usable||!fresh(q))return;chosenQuote=null;manualMode=true;$("referenceSource").value=q.provider_name;$("decimalOdds").value=String(o.price);invalidate();renderQuotes(true);updatePreview();});grid.append(b);
+    }box.append(grid);
   }
  }
  updatePreview();
@@ -219,6 +233,6 @@ $("units").addEventListener("change",()=>{invalidate();updatePreview();});
 $("manualUse").addEventListener("click",()=>{if(!regionalAllowed)return;const home=$("home").value.trim(),away=$("away").value.trim(),start=$("start").value+"Z";if(!home||!away||home.toLowerCase()===away.toLowerCase()||!(Date.parse(start)>Date.now())){status(L("Bitte beide Teams und eine zukünftige Startzeit eintragen.","Enter both teams and a future start time."));return;}choose({id:null,home,away,start,sport_key:c.competitions.find(x=>x.id===$("manualCompetition").value)?.odds||"cricket_sa20",quotes:[]});});
 $("form").addEventListener("submit",e=>{e.preventDefault();if(!selected||!regionalAllowed)return;const p=getPayload();const v=c.validate(p);if(v.ok){validatedSignature=JSON.stringify(p);}updatePreview();});
 $("language").addEventListener("change",()=>{language=$("language").value;try{sessionStorage.setItem("betinsight_cricket_language",language);}catch(_){}const snapshot=selectionState();setLanguageLabels();fillCompetitions();fillUnits();fillFilters();if(selected){setMarketOptions(snapshot.market);setSelectionOptions(snapshot);fixtureSummary();renderQuotes(true);}if(catalogReady)drawFixtures();else if(!loading)loadFixtures();});
-setInterval(()=>{if(!catalogReady)return;const sig=JSON.stringify(fixtures.map(f=>[matchKey(f),freshQuotes(f,false).map(quoteKey)]));if(sig!==filterSignature){filterSignature=sig;fillFilters();if(!fixtures.some(f=>available(f)))$("showUnverified").checked=true;drawFixtures();}if(selected)renderQuotes();},15000);
+setInterval(()=>{if(!catalogReady)return;const sig=JSON.stringify(fixtures.map(f=>[matchKey(f),freshMarkets(f,false).map(quoteKey),freshQuotes(f,false).map(quoteKey)]));if(sig!==filterSignature){filterSignature=sig;fillFilters();if(!fixtures.some(f=>available(f)))$("showUnverified").checked=true;drawFixtures();}if(selected)renderQuotes();},15000);
 setLanguageLabels();fillCompetitions();fillUnits();fillFilters();loadFixtures();
 </script></body></html>
