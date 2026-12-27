@@ -74,7 +74,7 @@ test("same selected side at changed price or edition cannot preserve old fingerp
  assert.equal(c.verifiedQuoteItems(a,{market:"winner_2way",side:"away"},scope,NOW).some(x=>x.fingerprint===older),false);
 });
 test("page syntax and explicit separate secondary disclosure, no auto-show, no publication",()=>{
- const script=html.split('<script src="/admin-tipps/cricket-core-v1.js"></script><script>')[1].split("</script>")[0];
+ const script=html.split('<script src="/admin-tipps/cricket-core-v1.js?v=20261227-safe-catalog-v2"></script><script>')[1].split("</script>")[0];
  assert.doesNotThrow(()=>new Function(script));
  assert.match(html,/<details id="unverifiedSection"[^>]* hidden>/);
  assert.doesNotMatch(html,/<details id="unverifiedSection"[^>]*\bopen\b[^>]*>/);
