@@ -1,85 +1,186 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BetInsight – Cricket Vorbereitung</title>
-<style>:root{color-scheme:dark;font-family:system-ui,Arial;color:#e8f6ff;background:#061d2a}body{margin:0;padding:20px}main{max-width:1000px;margin:auto}header,section{margin-bottom:16px;border:1px solid #24576a;border-radius:16px;background:#0b2b3b;padding:20px}a{color:#64d9ff}h1,h2{margin:0 0 12px}p{line-height:1.55}small{color:#a3c8d9}label{display:block;font-size:.9rem;color:#b9d8e8}input,select,button{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;border:1px solid #36718a;background:#061d2a;color:#fff;font:inherit}button{background:#087eaf;cursor:pointer;font-weight:700}button:hover{background:#0a96cd}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.notice{color:#ffdc9c}.tile{background:linear-gradient(115deg,#0b3f3c,#113252 50%,#231b38);padding:24px;border:1px solid #66bdaf;border-radius:14px}.tile strong{display:block;font-size:clamp(1.4rem,4vw,2.2rem);letter-spacing:.05em}.tile small{color:#b9ede2}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#ddf4ff}details{padding:8px 0}summary{cursor:pointer;font-weight:650}#preview{padding:15px;background:#071f2a;border-radius:10px;min-height:30px} [hidden]{display:none!important}@media(max-width:600px){body{padding:10px}.grid{grid-template-columns:1fr}header,section{padding:14px}}.fixtures{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}.fixture{background:#092534;text-align:left;border:1px solid #36718a;padding:14px;line-height:1.5}.fixture strong{display:block;font-size:1.04rem}.fixture small{display:block;font-weight:400}.fixture[aria-pressed="true"],.quote[aria-pressed="true"]{border:2px solid #30dbb9;background:#104b50}.secondary{background:#102f40;width:auto}.fixture-summary{background:#061d2a;padding:14px;border-radius:9px;margin-bottom:16px}.quote-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.quote{text-align:left}.quote strong{display:block;font-size:1.3rem}button:disabled{opacity:.55;cursor:not-allowed}h3{font-size:1rem;margin:18px 0 8px}</style></head>
-<body><main><header><a href="/admin-tipps/laliga2.html">← Tippbereich / Tip terminal</a><h1>🏏 Cricket</h1><p class="notice">Interne Vorbereitung / Internal preview. Keine Speicherung, Veröffentlichung, Freischaltung oder Auszahlung. No saving, publishing, unlocks or payouts.</p></header>
-<section><h2>1. Begegnung auswählen / Choose fixture</h2><div class="grid"><label>Wettbewerb / Competition<select id="competition"></select></label><label>Prüfland / Review country<select id="country"><option value="DE">Deutschland / Germany</option><option value="AT">Österreich / Austria</option><option value="CH">Schweiz / Switzerland</option><option value="PT">Portugal</option><option value="GB">United Kingdom</option><option value="AU">Australia</option><option value="ZA">South Africa</option><option value="IN">India</option><option value="CN">China</option></select></label></div>
-<p id="fixtureStatus" role="status">Begegnungen werden geladen / Loading fixtures …</p><div id="fixtureList" class="fixtures" aria-label="Begegnungen / Fixtures"></div><p><button type="button" id="loadFixtures" class="secondary">↻ Aktualisieren / Refresh</button></p>
-<details id="manual"><summary>Manuelle Eingabe nur bei fehlenden API-Daten / Manual fallback</summary><div class="grid" style="margin-top:12px"><label>Heimteam / Home<input id="home" maxlength="100"></label><label>Auswärtsteam / Away<input id="away" maxlength="100"></label><label>Start (UTC)<input id="start" type="datetime-local"></label></div><p><button type="button" id="manualUse">Manuelle Begegnung übernehmen / Use manual fixture</button></p></details></section>
-<section id="marketSection" hidden><h2>2. Markt und Auswahl / Market & selection</h2><div id="selectedFixture" class="fixture-summary"></div><form id="form"><div class="grid">
-<label>Markt / Market<select id="market"></select></label><label id="teamLabel" hidden>Team<select id="team"><option value="home">Home</option><option value="away">Away</option></select></label>
-<label id="choiceLabel">Auswahl / Selection<select id="choice"></select></label><label id="playerLabel" hidden>Spieler / Player<input id="player" maxlength="100"></label><label id="lineLabel" hidden>Run-outs Linie / Line<input id="line" type="number" min="0" step="0.5"></label></div>
-<h3>3. Verfügbare Referenzquote / Available reference odds</h3><div id="quoteEvidence" aria-live="polite"></div><details id="manualReference"><summary>Eigene Originalquote / Manual reference odds (unverified)</summary><div class="grid" style="margin-top:12px"><label>Originalbuchmacher / Reference bookmaker<input id="referenceSource" maxlength="100"></label><label>Originalquote / Decimal odds<input id="decimalOdds" type="number" min="1.01" step="0.01"></label></div></details><p><button id="confirm" type="submit">Vorschau prüfen / Validate preview</button></p></form><p id="feedback" role="status"></p><div id="preview" aria-live="polite">Bitte Auswahl bestätigen / Confirm selection.</div></section>
-<section><h2>Tippgeber-Kachel / Tipster card</h2><div class="tile"><small>BETINSIGHT · CRICKET</small><strong>PORTUGUESE PIRATE</strong><p>🏏 International cricket analysis</p><small>Vorschau · keine veröffentlichten Tipps · keine Statistik / Preview · no published tips or statistics</small></div></section>
+<style>:root{color-scheme:dark;font-family:system-ui,Arial;color:#e8f6ff;background:#061d2a}body{margin:0;padding:20px}main{max-width:1000px;margin:auto}header,section{margin-bottom:16px;border:1px solid #24576a;border-radius:16px;background:#0b2b3b;padding:20px}a{color:#64d9ff}h1,h2{margin:0 0 12px}p{line-height:1.55}small{color:#a3c8d9}label{display:block;font-size:.9rem;color:#b9d8e8}input,select,button{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;border:1px solid #36718a;background:#061d2a;color:#fff;font:inherit}button{background:#087eaf;cursor:pointer;font-weight:700}button:hover{background:#0a96cd}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.notice{color:#ffdc9c}.tile{background:linear-gradient(115deg,#0b3f3c,#113252 50%,#231b38);padding:24px;border:1px solid #66bdaf;border-radius:14px}.tile strong{display:block;font-size:clamp(1.4rem,4vw,2.2rem);letter-spacing:.05em}.tile small{color:#b9ede2}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#ddf4ff}details{padding:8px 0}summary{cursor:pointer;font-weight:650}#preview{padding:15px;background:#071f2a;border-radius:10px;min-height:30px} [hidden]{display:none!important}@media(max-width:600px){body{padding:10px}.grid{grid-template-columns:1fr}header,section{padding:14px}}.fixtures{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}.fixture{background:#092534;text-align:left;border:1px solid #36718a;padding:14px;line-height:1.5}.fixture strong{display:block;font-size:1.04rem}.fixture small{display:block;font-weight:400}.fixture[aria-pressed="true"],.quote[aria-pressed="true"]{border:2px solid #30dbb9;background:#104b50}.secondary{background:#102f40;width:auto}.fixture-summary{background:#061d2a;padding:14px;border-radius:9px;margin-bottom:16px}.quote-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.quote{text-align:left}.quote strong{display:block;font-size:1.3rem}button:disabled{opacity:.55;cursor:not-allowed}h3{font-size:1rem;margin:18px 0 8px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}.head h2{margin-bottom:0}.head.status-line p{margin:0}.head.status-line{margin:16px 0}.compact{width:auto;max-width:100%;font-size:.88rem;padding:9px 12px}.fixture{min-height:78px;border:1px solid #337084}.fixture[aria-pressed=true],.quote[aria-pressed=true]{outline:2px solid #49d6b6;outline-offset:-2px;border:1px solid #49d6b6;background:#104b50}.reference-panel{background:#102c3a;padding:14px;border:1px solid #426676;border-radius:10px;margin:12px 0}.reference-panel p{margin:0 0 12px}.reference-panel small{display:block;margin-top:9px}.unit-display{display:flex;flex-direction:column;justify-content:center;background:#061d2a;padding:8px 14px;border-radius:9px}.unit-display strong{font-size:1.12rem}.prep{border:1px solid #24576a;border-radius:12px;padding:14px;margin-bottom:16px}.prep>section{margin:12px 0 0}.preview-title{font-weight:700;font-size:1.1rem;margin:0 0 8px}.preview-row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #24576a;padding:8px 0;flex-wrap:wrap}.preview-row strong{overflow-wrap:anywhere}.warn{color:#ffdc9c}.good{color:#a4f2d2}#feedback{margin:8px 0 12px;color:#b9d8e8;min-height:1em}.quote[aria-pressed=true]{background:#124947}.fixture-status{color:#a3c8d9}.fixture-status.good{color:#a4f2d2}#manualToggle{margin-top:9px}.fixture-summary{font-weight:600}header p{margin-bottom:0}header h1{margin-top:12px}.fixtures:empty{display:none}@media(max-width:600px){.head{flex-wrap:wrap}.fixture{min-height:68px}.fixtures{grid-template-columns:1fr}#fixtureStatus{font-size:.9rem}} </style></head>
+<body><main><header><a href="/admin-tipps/laliga2.html" data-de="← Zurück zum Tippbereich" data-en="← Back to tip terminal">← Zurück zum Tippbereich</a><h1>🏏 Cricket</h1><p class="notice" data-de="Interner Testmodus · Keine Veröffentlichung oder Buchung." data-en="Internal test mode · No publishing or transactions.">Interner Testmodus · Keine Veröffentlichung oder Buchung.</p></header>
+<section id="fixtureSection"><div class="head"><h2 data-de="1. Begegnung auswählen" data-en="1. Choose a match">1. Begegnung auswählen</h2><select id="language" aria-label="Sprache / Language" class="compact"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+<div class="grid"><label><span data-de="Wettbewerb" data-en="Competition">Wettbewerb</span><select id="competition"></select></label><label><span data-de="Land der Buchmacher" data-en="Bookmaker country">Land der Buchmacher</span><select id="country"><option value="DE">🇩🇪 Deutschland</option><option value="AT">🇦🇹 Österreich</option><option value="CH">🇨🇭 Schweiz</option><option value="PT">🇵🇹 Portugal</option><option value="GB">🇬🇧 United Kingdom</option><option value="AU">🇦🇺 Australia</option><option value="ZA">🇿🇦 South Africa</option><option value="IN">🇮🇳 India</option><option value="CN">🇨🇳 China</option></select></label></div>
+<div class="head status-line"><p id="fixtureStatus" role="status">Begegnungen werden geladen …</p><button type="button" id="loadFixtures" class="secondary compact" data-de="↻ Aktualisieren" data-en="↻ Refresh">↻ Aktualisieren</button></div><div id="fixtureList" class="fixtures" aria-label="Begegnungen / Fixtures"></div>
+<details id="manual" hidden><summary data-de="Begegnung manuell erfassen" data-en="Enter a match manually">Begegnung manuell erfassen</summary><div class="grid" style="margin-top:12px"><label><span data-de="Heimteam" data-en="Home team">Heimteam</span><input id="home" maxlength="100"></label><label><span data-de="Auswärtsteam" data-en="Away team">Auswärtsteam</span><input id="away" maxlength="100"></label><label><span data-de="Startzeit (UTC)" data-en="Start time (UTC)">Startzeit (UTC)</span><input id="start" type="datetime-local"></label></div><p><button type="button" id="manualUse" data-de="Begegnung übernehmen" data-en="Use match">Begegnung übernehmen</button></p></details></section>
+<section id="marketSection" hidden><h2 data-de="2. Markt und Tipp" data-en="2. Market and selection">2. Markt und Tipp</h2><div id="selectedFixture" class="fixture-summary"></div><form id="form"><div class="grid">
+<label><span data-de="Wettmarkt" data-en="Market">Wettmarkt</span><select id="market"></select></label><label id="teamLabel" hidden>Team<select id="team"></select></label>
+<label id="choiceLabel"><span data-de="Auswahl" data-en="Selection">Auswahl</span><select id="choice"></select></label><label id="playerLabel" hidden><span data-de="Spielername" data-en="Player name">Spielername</span><input id="player" maxlength="100"></label><label id="lineLabel" hidden><span data-de="Run-outs Linie" data-en="Run-outs line">Run-outs Linie</span><input id="line" type="number" min="0" step="0.5"></label></div>
+<h3 data-de="3. Originalquote" data-en="3. Reference odds">3. Originalquote</h3><div id="quoteEvidence" aria-live="polite"></div>
+<div id="manualReference" class="reference-panel" hidden><p id="manualReason"></p><div class="grid"><label><span data-de="Buchmacher (Originalquelle)" data-en="Bookmaker (original source)">Buchmacher (Originalquelle)</span><input id="referenceSource" maxlength="100" autocomplete="off" placeholder="z. B. Anbietername"></label><label><span data-de="Originalquote (dezimal)" data-en="Original decimal odds">Originalquote (dezimal)</span><input id="decimalOdds" type="number" min="1" step="any" inputmode="decimal" placeholder="z. B. 1,85"></label></div><small data-de="Eigene Quote bleibt unbestätigt; kein Nachweis der Verfügbarkeit für Mitglieder." data-en="A manual quote is unverified; it does not establish availability to members.">Eigene Quote bleibt unbestätigt; kein Nachweis der Verfügbarkeit für Mitglieder.</small></div>
+<button type="button" id="manualToggle" class="secondary compact" hidden>Eigene Quote verwenden</button>
+<h3 data-de="4. Einsatz und Freischaltpreis" data-en="4. Recommended stake and unlock price">4. Einsatz und Freischaltpreis</h3><div class="grid"><label><span data-de="Empfohlene Units (Vorschau)" data-en="Recommended Units (preview)">Empfohlene Units (Vorschau)</span><select id="units"></select></label><div class="unit-display"><small data-de="Freischaltpreis" data-en="Unlock price">Freischaltpreis</small><strong id="unitPrice">3 Units</strong></div></div>
+<h3 data-de="5. Tippvorschau" data-en="5. Tip preview">5. Tippvorschau</h3><div id="preview" aria-live="polite"></div><p id="feedback" role="status"></p><button id="confirm" type="submit" disabled data-de="Vorschau prüfen" data-en="Validate preview">Vorschau prüfen</button></form></section>
+<details class="prep"><summary data-de="Interne Vorbereitung: Tippgeber, CricketRadar und Academy" data-en="Internal preparation: tipster, CricketRadar and Academy">Interne Vorbereitung: Tippgeber, CricketRadar und Academy</summary><section><h2>Tippgeber-Kachel / Tipster card</h2><div class="tile"><small>BETINSIGHT · CRICKET</small><strong>PORTUGUESE PIRATE</strong><p>🏏 International cricket analysis</p><small>Vorschau · keine veröffentlichten Tipps · keine Statistik / Preview · no published tips or statistics</small></div></section>
 <section><h2>CricketRadar – Redaktion / Editorial</h2><p>Sportnachrichten, bestätigte Ergebnisse, Wettbewerbsüberblick und Regelwissen. Keine automatische Veröffentlichung unbestätigter Daten.</p><p>Sports news, confirmed results, competition overview and rules. Unverified data is never published automatically.</p></section>
-<section><h2>Academy – Cricket Grundlagen / Cricket basics</h2><details open><summary>Spielprinzip / The game</summary><p>Zwei Teams spielen gegeneinander. Das schlagende Team erzielt Runs; das Feldteam versucht, Wickets zu nehmen. Ein Over besteht normalerweise aus sechs gültigen Bällen.</p><p>Two teams compete. The batting side scores runs; the fielding side tries to take wickets. An over normally consists of six legal deliveries.</p></details><details><summary>Formate / Formats</summary><p>Test Cricket kann bis zu fünf Tage dauern. ODI umfasst üblicherweise 50 Overs pro Team, T20 20 Overs. The Hundred spielt mit 100 Bällen pro Innings. Big Bash, IPL und SA20 sind T20-Ligen.</p><p>Test cricket can last up to five days. ODIs normally allow 50 overs per team, T20 20 overs. The Hundred uses 100 balls per innings. Big Bash, IPL and SA20 are T20 leagues.</p></details><details><summary>Ergebnisse / Results</summary><p>Ein zeitlich bedingtes Draw ist nicht dasselbe wie ein Tie bei gleichem Ergebnis. No Result, Abbruch und Sonderregeln bei Regen müssen getrennt bewertet werden. Die Originalregeln des Anbieters bestimmen, ob eine Wette ungültig ist.</p><p>A time-limited draw differs from a tie. No result, abandonment and rain rules require separate handling. The original bookmaker's rules determine whether a selection is void.</p></details><details><summary>Statistik / Statistics</summary><p>Trefferquote und ROI müssen getrennt betrachtet werden. Vergangene Ergebnisse garantieren keine zukünftigen Gewinne. Sportwetten sind mit Verlustrisiken verbunden; 18+.</p><p>Hit rate and ROI are distinct. Past results do not guarantee future returns. Betting involves risk of loss; 18+.</p></details></section></main>
+<section><h2>Academy – Cricket Grundlagen / Cricket basics</h2><details open><summary>Spielprinzip / The game</summary><p>Zwei Teams spielen gegeneinander. Das schlagende Team erzielt Runs; das Feldteam versucht, Wickets zu nehmen. Ein Over besteht normalerweise aus sechs gültigen Bällen.</p><p>Two teams compete. The batting side scores runs; the fielding side tries to take wickets. An over normally consists of six legal deliveries.</p></details><details><summary>Formate / Formats</summary><p>Test Cricket kann bis zu fünf Tage dauern. ODI umfasst üblicherweise 50 Overs pro Team, T20 20 Overs. The Hundred spielt mit 100 Bällen pro Innings. Big Bash, IPL und SA20 sind T20-Ligen.</p><p>Test cricket can last up to five days. ODIs normally allow 50 overs per team, T20 20 overs. The Hundred uses 100 balls per innings. Big Bash, IPL and SA20 are T20 leagues.</p></details><details><summary>Ergebnisse / Results</summary><p>Ein zeitlich bedingtes Draw ist nicht dasselbe wie ein Tie bei gleichem Ergebnis. No Result, Abbruch und Sonderregeln bei Regen müssen getrennt bewertet werden. Die Originalregeln des Anbieters bestimmen, ob eine Wette ungültig ist.</p><p>A time-limited draw differs from a tie. No result, abandonment and rain rules require separate handling. The original bookmaker's rules determine whether a selection is void.</p></details><details><summary>Statistik / Statistics</summary><p>Trefferquote und ROI müssen getrennt betrachtet werden. Vergangene Ergebnisse garantieren keine zukünftigen Gewinne. Sportwetten sind mit Verlustrisiken verbunden; 18+.</p><p>Hit rate and ROI are distinct. Past results do not guarantee future returns. Betting involves risk of loss; 18+.</p></details></section></details></main>
 <script src="/admin-tipps/cricket-core-v1.js"></script><script>
 "use strict";
 const c=window.BetInsightCricket,$=id=>document.getElementById(id);
-let fixtures=[],selected=null,chosenQuote=null,generation=0,regionalAllowed=true;
-for(const x of c.competitions)$("competition").add(new Option(x.label,x.id));
-$("competition").value="bbl";
-const fmt=v=>{try{return new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(v))+" CET/CEST";}catch(_){return v;}};
-const fresh=q=>Date.parse(q.valid_until)>Date.now()&&selected&&Date.parse(selected.start)>Date.now();
-function status(text){$("fixtureStatus").textContent=text;}
-function clearQuote(){chosenQuote=null;$("referenceSource").value="";$("decimalOdds").value="";$("feedback").textContent="";$("preview").textContent="Bitte Auswahl bestätigen / Confirm selection.";}
-function setMarketOptions(){
+let fixtures=[],selected=null,chosenQuote=null,generation=0,regionalAllowed=false,manualMode=false,loading=false,language="de",lastCountry="DE",lastCompetition="bbl",lastQuoteSignature="",validatedSignature="";
+const L=(de,en)=>language==="en"?en:de;
+try{language=sessionStorage.getItem("betinsight_cricket_language")==="en"?"en":"de";}catch(_){}
+$("language").value=language;
+const fmt=(v)=>{try{return new Intl.DateTimeFormat(language==="en"?"en-GB":"de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin",timeZoneName:"short"}).format(new Date(v));}catch(_){return v;}};
+const fresh=q=>Boolean(q&&Date.parse(q.valid_until)>Date.now()&&selected&&Date.parse(selected.start)>Date.now());
+const available=(f)=>Array.isArray(f?.quotes)&&f.quotes.some(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now());
+function status(message){$("fixtureStatus").textContent=message;}
+function setLanguageLabels(){
+ document.documentElement.lang=language;
+ for(const el of document.querySelectorAll("[data-de][data-en]"))el.textContent=el.dataset[language];
+ $("referenceSource").placeholder=L("Anbietername","Bookmaker name");
+ $("decimalOdds").placeholder=L("z. B. 1,85","e.g. 1.85");
+}
+const competitionLabel=x=>language==="en"?x.label:({test:"Test Cricket",t20i:"T20-Länderspiele",odi:"One Day Internationals",bbl:"Big Bash League",sa20:"SA20",ipl:"Indian Premier League",hundred:"The Hundred"}[x.id]||x.label);
+function fillCompetitions(){const previous=$("competition").value||"bbl";$("competition").replaceChildren();for(const x of c.competitions)$("competition").add(new Option(competitionLabel(x),x.id));$("competition").value=previous;}
+function fillUnits(){const current=$("units").value||"3";$("units").replaceChildren();for(const v of [...Array.from({length:20},(_,i)=>(i+1)/4),6,7,8])$("units").add(new Option(Number(v).toLocaleString(language==="en"?"en-GB":"de-DE")+" U",v));$("units").value=current;}
+function invalidate(){validatedSignature="";}
+function resetReference(){chosenQuote=null;manualMode=false;lastQuoteSignature="";$("referenceSource").value="";$("decimalOdds").value="";invalidate();}
+function marketName(id){const m=c.markets.find(x=>x.id===id);return m?m[language]:id;}
+function setMarketOptions(preferred){
  const confirmed=new Set((selected?.quotes||[]).filter(fresh).map(q=>q.market));
  $("market").replaceChildren();
- for(const m of [...c.markets].sort((a,b)=>Number(confirmed.has(b.id))-Number(confirmed.has(a.id))))$("market").add(new Option(m.de+" / "+m.en+(confirmed.has(m.id)?" ✓":" · nicht bestätigt / unverified"),m.id));
- updateMarket();
+ const ordered=[...c.markets].sort((a,b)=>Number(confirmed.has(b.id))-Number(confirmed.has(a.id)));
+ for(const m of ordered)$("market").add(new Option(m[language]+(confirmed.has(m.id)?" ✓":""),m.id));
+ if(preferred&&ordered.some(x=>x.id===preferred))$("market").value=preferred;
+ else if(!confirmed.size&&$("competition").value==="test")$("market").value="winner_3way";
 }
-function updateMarket(){
- clearQuote();const m=$("market").value,win=m.startsWith("winner_"),runs=m==="runouts_total";
- $("choiceLabel").hidden=!(win||runs);$("playerLabel").hidden=win||runs;$("player").required=!(win||runs);$("teamLabel").hidden=!["top_batsman_team","top_bowler_team"].includes(m);$("lineLabel").hidden=!runs;$("line").required=runs;
- $("choice").replaceChildren();
- $("team").replaceChildren(new Option(selected?.home||"Home","home"),new Option(selected?.away||"Away","away"));
- const opts=win?[["home",selected?.home||"Home"],["away",selected?.away||"Away"],...(m==="winner_3way"?[["draw","Draw"]]:[])]:runs?[["over","Über / Over"],["under","Unter / Under"]]:[];
- for(const [v,l] of opts)$("choice").add(new Option(l,v));renderQuotes();
+function setSelectionOptions(previous={}){
+ const m=$("market").value,win=m.startsWith("winner_"),runs=m==="runouts_total";
+ $("choiceLabel").hidden=!(win||runs);$("playerLabel").hidden=win||runs;$("player").required=!(win||runs);
+ $("teamLabel").hidden=!["top_batsman_team","top_bowler_team"].includes(m);$("lineLabel").hidden=!runs;$("line").required=runs;
+ $("choice").replaceChildren();$("team").replaceChildren(new Option(selected?.home||"Home","home"),new Option(selected?.away||"Away","away"));
+ const opts=win?[["home",selected?.home||"Home"],["away",selected?.away||"Away"],...(m==="winner_3way"?[["draw",L("Unentschieden (Draw)","Draw")]]:[])]:runs?[["over",L("Über","Over")],["under",L("Unter","Under")]]:[];
+ for(const [v,l] of opts)$("choice").add(new Option(l,v));
+ if(previous.side&&opts.some(([v])=>v===previous.side))$("choice").value=previous.side;
+ if(["home","away"].includes(previous.team))$("team").value=previous.team;
+ $("player").value=previous.player||"";$("line").value=previous.line||"";
 }
+function fixtureSummary(){if(selected)$("selectedFixture").textContent=selected.home+" – "+selected.away+" · "+fmt(selected.start)+" · "+(selected.id?L("API-Begegnung","API match"):L("Manuelle Begegnung","Manual match"));}
 function drawFixtures(){
  $("fixtureList").replaceChildren();
- for(const f of fixtures){const b=document.createElement("button");b.type="button";b.className="fixture";b.setAttribute("aria-pressed",String(selected?.id===f.id));const title=document.createElement("strong");title.textContent=f.home+" – "+f.away;const sub=document.createElement("small");sub.textContent=fmt(f.start);const src=document.createElement("small");src.textContent=(f.quotes||[]).filter(q=>Date.parse(q.valid_until)>Date.now()).length?"Aktuelle Marktquelle / Current market source":"Begegnung bestätigt / Fixture confirmed";b.append(title,sub,src);b.addEventListener("click",()=>choose(f));$("fixtureList").append(b);}
+ for(const f of fixtures){
+  const b=document.createElement("button");b.type="button";b.className="fixture";b.dataset.eventId=f.id;b.setAttribute("aria-pressed",String(selected?.id===f.id));
+  const t=document.createElement("strong");t.textContent=f.home+" – "+f.away;
+  const d=document.createElement("small");d.textContent=fmt(f.start);
+  const s=document.createElement("small");s.className="fixture-status"+(available(f)?" good":"");s.textContent=available(f)?L("✓ API-Quote verfügbar","✓ API odds available"):L("Keine bestätigte Quote","No confirmed odds");
+  b.append(t,d,s);b.addEventListener("click",()=>choose(f));$("fixtureList").append(b);
+ }
 }
-function choose(f){
- selected=f;clearQuote();$("manualReference").open=false;$("marketSection").hidden=false;
- $("selectedFixture").textContent=f.home+" – "+f.away+" · "+fmt(f.start)+" · "+(f.id?"API-Begegnung / API fixture":"Manuell / Manual");
- if(f.id){$("home").value=f.home;$("away").value=f.away;$("start").value=f.start.slice(0,16);$("manual").open=false;}
- setMarketOptions();drawFixtures();
+function selectionState(){return{market:$("market").value,side:$("choice").value,team:$("team").value,player:$("player").value,line:$("line").value};}
+function choose(f,previous={}){
+ if(!regionalAllowed||!f)return;
+ selected=f;resetReference();$("marketSection").hidden=false;fixtureSummary();
+ if(f.id){$("manual").open=false;}
+ setMarketOptions(previous.market);setSelectionOptions(previous);
+ if(previous.manual){manualMode=true;$("referenceSource").value=previous.source||"";$("decimalOdds").value=previous.price||"";}
+ renderQuotes(true);drawFixtures();updatePreview();
 }
-function renderQuotes(){
- const box=$("quoteEvidence");box.replaceChildren();
+function quoteItems(){
  const market=$("market").value,side=$("choice").value;
- const items=(selected?.quotes||[]).filter(q=>fresh(q)&&q.market===market&&q.period==="game").flatMap(q=>q.outcomes.filter(o=>o.side===side).map(o=>({q,o})));
- if(chosenQuote&&!items.some(({q,o})=>q.provider_id===chosenQuote.provider_id&&o.price===chosenQuote.price&&q.updated_at===chosenQuote.updated_at))clearQuote();
- if(!items.length){box.textContent="Für diese Auswahl momentan keine verifizierte Quote. / No verified odds for this selection yet.";return;}
- const grid=document.createElement("div");grid.className="quote-grid";
- for(const {q,o} of items){const b=document.createElement("button");b.type="button";b.className="quote";b.setAttribute("aria-pressed",String(chosenQuote?.provider_id===q.provider_id&&chosenQuote?.price===o.price));const price=document.createElement("strong");price.textContent=Number(o.price).toFixed(2);const name=document.createElement("span");name.textContent=q.provider_name;b.append(price,name);b.title="Datenstand / Updated: "+q.updated_at;b.addEventListener("click",()=>{chosenQuote={...q,price:o.price,side};$("referenceSource").value=q.provider_name;$("decimalOdds").value=o.price;$("manualReference").open=false;$("feedback").textContent="Originalquote übernommen / Reference odds selected.";renderQuotes();});grid.append(b);}box.append(grid);
+ return (selected?.quotes||[]).filter(q=>fresh(q)&&q.market===market&&q.period==="game").flatMap(q=>q.outcomes.filter(o=>o.side===side&&Number.isFinite(o.price)&&o.price>1).map(o=>({q,o})));
+}
+function isVerified(){
+ return Boolean(chosenQuote&&!manualMode&&fresh(chosenQuote)&&chosenQuote.market===$("market").value&&chosenQuote.side===$("choice").value&&quoteItems().some(({q,o})=>q.provider_id===chosenQuote.provider_id&&q.updated_at===chosenQuote.updated_at&&o.price===chosenQuote.price));
+}
+function takeQuote(q,o){manualMode=false;chosenQuote={...q,price:o.price,side:o.side};$("referenceSource").value=q.provider_name;$("decimalOdds").value=String(o.price);invalidate();}
+function renderQuotes(force=false){
+ if(!selected)return;
+ const box=$("quoteEvidence"),items=quoteItems();
+ if(chosenQuote&&!isVerified()){chosenQuote=null;$("referenceSource").value="";$("decimalOdds").value="";invalidate();}
+ // A single exact, fresh source is used automatically; if several exist, let the tipster choose.
+ if(!manualMode&&!chosenQuote&&items.length===1)takeQuote(items[0].q,items[0].o);
+ const fallback=items.length===0;
+ // No API quote: show the actual next step, rather than an invalid submit button.
+ $("manualReference").hidden=!(fallback||manualMode);
+ $("manualReason").textContent=fallback?L("Keine API-Quote für diese Auswahl und dieses Buchmacherland. Wenn du eine eigene Originalquote hast, trage sie hier ein.","No API odds for this selection and bookmaker country. Enter your original odds if available."):L("Eigene Originalquote eingeben.","Enter your own reference odds.");
+ $("manualToggle").hidden=fallback;
+ $("manualToggle").textContent=manualMode?L("API-Quote verwenden","Use API odds"):L("Eigene Quote verwenden","Enter own odds");
+ const sig=JSON.stringify([language,selected.id,$("market").value,$("choice").value,manualMode,items.map(({q,o})=>[q.provider_id,q.updated_at,o.price]),chosenQuote?.provider_id,chosenQuote?.price]);
+ if(force||sig!==lastQuoteSignature){
+  lastQuoteSignature=sig;box.replaceChildren();
+  const msg=document.createElement("p");
+  msg.className=items.length?"good":"warn";
+  msg.textContent=items.length?(chosenQuote&&!manualMode?L("✓ Originalquote übernommen","✓ Reference odds selected"):L("Verfügbare Originalquote auswählen","Select available reference odds")):L("Keine bestätigte API-Quote. Die Begegnung und der Tipp können trotzdem als unvollständige Vorschau angezeigt werden.","No confirmed API odds. The match and selection can still be previewed as incomplete.");
+  box.append(msg);
+  if(items.length){
+   const grid=document.createElement("div");grid.className="quote-grid";
+   for(const {q,o} of items){
+    const b=document.createElement("button");b.type="button";b.className="quote";b.setAttribute("aria-pressed",String(!manualMode&&chosenQuote?.provider_id===q.provider_id&&chosenQuote?.price===o.price));
+    const price=document.createElement("strong");price.textContent=Number(o.price).toLocaleString(language==="en"?"en-GB":"de-DE",{minimumFractionDigits:2,maximumFractionDigits:3});
+    const name=document.createElement("span");name.textContent=q.provider_name;b.append(price,name);
+    b.title=L("Datenstand: ","Updated: ")+q.updated_at;
+    b.addEventListener("click",()=>{takeQuote(q,o);renderQuotes(true);updatePreview();});grid.append(b);
+   }box.append(grid);
+  }
+ }
+ updatePreview();
+}
+function getPayload(){
+ const market=$("market").value;
+ const verified=isVerified();
+ return{competition:$("competition").value,start:selected?.start,home:selected?.home,away:selected?.away,eventId:selected?.id,market,selection:market.startsWith("winner_")||market==="runouts_total"?$("choice").value:$("player").value.trim(),team:$("team").value,line:$("line").value,referenceSource:verified?chosenQuote.provider_name:manualMode&&!chosenQuote?$("referenceSource").value.trim():"",decimalOdds:verified?chosenQuote.price:manualMode&&!chosenQuote?$("decimalOdds").value:"",units:Number($("units").value),referenceMode:verified?"api":"manual"};
+}
+function updatePreview(){
+ $("unitPrice").textContent=Number($("units").value).toLocaleString(language==="en"?"en-GB":"de-DE")+" Units";
+ if(!selected||!regionalAllowed){$("confirm").disabled=true;return;}
+ const p=getPayload(),v=c.validate(p),verified=isVerified(),missingReference=v.errors.includes("reference");
+ const onlyReference=missingReference&&v.errors.length===1;
+ const box=$("preview");box.replaceChildren();
+ const heading=document.createElement("p");heading.className="preview-title";heading.textContent=p.home+" – "+p.away;box.append(heading);
+ const add=(label,value)=>{const r=document.createElement("div");r.className="preview-row";const a=document.createElement("span");a.textContent=label;const b=document.createElement("strong");b.textContent=value;r.append(a,b);box.append(r);};
+ const sel=p.selection==="home"?p.home:p.selection==="away"?p.away:p.selection==="draw"?L("Unentschieden","Draw"):p.selection==="over"?L("Über","Over"):p.selection==="under"?L("Unter","Under"):p.selection||"–";
+ add(L("Wettbewerb","Competition"),competitionLabel(c.competitions.find(x=>x.id===p.competition)));
+ add(L("Datum / Startzeit","Date / start time"),fmt(p.start));
+ add(L("Markt","Market"),marketName(p.market));
+ add(L("Tipp","Selection"),sel+(p.market==="runouts_total"&&p.line!==""?" "+p.line:""));
+ add(L("Originalquote","Reference odds"),missingReference?L("Noch nicht vorhanden","Not yet provided"):Number(p.decimalOdds).toLocaleString(language==="en"?"en-GB":"de-DE",{minimumFractionDigits:2,maximumFractionDigits:3})+" · "+p.referenceSource);
+ add(L("Freischaltpreis (Vorschau)","Unlock price (preview)"),$("unitPrice").textContent);
+ const state=document.createElement("small");state.className=v.ok&&verified?"good":"warn";
+ state.textContent=v.ok?(verified?L("API-Markt bestätigt · Interner Test","API market verified · internal test"):L("Eigene Originalquote · Nicht verifiziert · Interner Test","Manual original odds · unverified · internal test")):L("Unvollständige Vorschau · Keine Veröffentlichung","Incomplete preview · No publishing");
+ box.append(state);
+ $("confirm").disabled=!v.ok||loading;
+ const signature=JSON.stringify(p);
+ if(v.ok&&validatedSignature===signature){$("feedback").textContent=L("✓ Vorschau geprüft. Nicht gespeichert.","✓ Preview validated. Not saved.");return;}
+ if(!v.ok){
+  const messages={reference:L("Originalquelle und gültige Quote fehlen.","Original source and valid odds are missing."),start:L("Die Begegnung hat bereits begonnen oder die Startzeit ist ungültig.","The match has started or its start time is invalid."),selection:L("Bitte Tipp oder Spieler auswählen.","Select a prediction or player."),line:L("Bitte eine gültige Run-outs-Linie eingeben.","Enter a valid run-outs line."),team:L("Bitte Team auswählen.","Select a team.")};
+  $("feedback").textContent=onlyReference?L("Spiel und Tipp sind bereits übernommen. Zum Abschluss fehlt nur die Originalquote mit Buchmacher.","Match and selection are ready. Only the original bookmaker and odds are missing."):v.errors.map(x=>messages[x]||L("Bitte Eingabe prüfen.","Check the entry.")).join(" ");
+ }else $("feedback").textContent=L("Alle Angaben vollständig. Du kannst die Vorschau prüfen.","All details are complete. You can validate the preview.");
 }
 async function sessionHash(){let token;try{token=JSON.parse(sessionStorage.getItem("betinsight_admin_session_v1")||"null")?.token;}catch(_){}if(typeof token!=="string"||!token)throw Error("session");return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");}
 async function loadFixtures(){
  const seq=++generation,comp=c.competitions.find(x=>x.id===$("competition").value),country=$("country").value;
- selected=null;fixtures=[];clearQuote();$("marketSection").hidden=true;$("manual").hidden=true;regionalAllowed=false;drawFixtures();status("Begegnungen werden aus der API geladen / Loading fixtures …");$("loadFixtures").disabled=true;
+ const old=selected,previous=selectionState(),sameCompetition=lastCompetition===comp.id,sameCountry=lastCountry===country;
+ const oldManual=Boolean(old&&sameCompetition&&sameCountry&&manualMode);
+ if(oldManual){previous.manual=true;previous.source=$("referenceSource").value;previous.price=$("decimalOdds").value;}
+ lastCountry=country;lastCompetition=comp.id;loading=true;
+ selected=null;fixtures=[];resetReference();$("marketSection").hidden=true;$("manual").hidden=true;regionalAllowed=false;drawFixtures();status(L("Begegnungen werden automatisch geladen …","Loading matches automatically …"));$("loadFixtures").disabled=true;
  try{
- const session_hash=await sessionHash();
- const res=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-football-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cricket_snapshot",session_hash,country_code:country,sport_key:comp.odds||"cricket_sa20"})});
- const data=await res.json();if(seq!==generation)return;if(!res.ok||!data.ok)throw Error(data.error||"unavailable");
- if(data.status==="restricted"){status("Tipp-/Buchmacheranzeige für diese Region nicht freigegeben / Regional display not approved.");return;}
- regionalAllowed=data.policy==="standard";$("manual").hidden=!regionalAllowed;
- fixtures=Array.isArray(data.events)?data.events.filter(f=>Date.parse(f.start)>Date.now()):[];drawFixtures();
- status(fixtures.length?fixtures.length+" Begegnungen · Spiel auswählen / fixtures · select a match":data.status==="unsupported"?"Für diesen Wettbewerb noch keine API-Abdeckung / Not supported by current API.":"Keine bevorstehenden API-Begegnungen gefunden / No upcoming API fixtures.");
- }catch(err){if(seq===generation)status(["session","invalid_session","master_required"].includes(err.message)?"Master-Anmeldung erforderlich. Bitte über das Admin Center öffnen. / Master sign-in required.":"API-Daten derzeit nicht verfügbar / API data unavailable.");}
- finally{if(seq===generation)$("loadFixtures").disabled=false;}
+  const session_hash=await sessionHash();
+  const res=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-football-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cricket_snapshot",session_hash,country_code:country,sport_key:comp.odds||"cricket_sa20"})});
+  const data=await res.json();if(seq!==generation)return;if(!res.ok||!data.ok)throw Error(data.error||"unavailable");
+  if(data.status==="restricted"){status(L("Tipp- und Buchmacheranzeige für dieses Land nicht freigegeben.","Tip and bookmaker display not approved for this country."));return;}
+  regionalAllowed=data.policy==="standard";$("manual").hidden=!regionalAllowed;
+  fixtures=Array.isArray(data.events)?data.events.filter(f=>Date.parse(f.start)>Date.now()).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)):[];
+  status(fixtures.length?fixtures.length+L(" Begegnungen · Spiel anklicken"," matches · select one"):data.status==="unsupported"?L("Für diesen Wettbewerb fehlt eine API-Anbindung.","No API coverage for this competition."):L("Aktuell keine bevorstehenden API-Begegnungen.","No upcoming API matches currently."));
+  // Country change/refresh retains the same fixture and selection, not the old country's verified quote.
+  const match=old&&sameCompetition&&old.id?fixtures.find(f=>f.id===old.id&&f.home===old.home&&f.away===old.away&&Date.parse(f.start)===Date.parse(old.start)):null;
+  if(match)choose(match,previous);else drawFixtures();
+ }catch(err){if(seq===generation)status(["session","invalid_session","master_required"].includes(err.message)?L("Bitte im Admin Center anmelden und Cricket dort öffnen.","Sign in to the Admin Center and open Cricket there."):L("API-Daten vorübergehend nicht erreichbar. Bitte aktualisieren.","API data currently unavailable. Please refresh."));}
+ finally{if(seq===generation){loading=false;$("loadFixtures").disabled=false;updatePreview();}}
 }
 $("competition").addEventListener("change",loadFixtures);$("country").addEventListener("change",loadFixtures);$("loadFixtures").addEventListener("click",loadFixtures);
-$("market").addEventListener("change",updateMarket);$("choice").addEventListener("change",()=>{clearQuote();renderQuotes();});
-$("manualUse").addEventListener("click",()=>{if(!regionalAllowed)return;const home=$("home").value.trim(),away=$("away").value.trim(),start=$("start").value+"Z";if(!home||!away||home===away||!(Date.parse(start)>Date.now())){status("Gültige Renndaten eingeben / Enter valid fixture details.");return;}choose({id:null,home,away,start,quotes:[]});});
-for(const id of ["referenceSource","decimalOdds"])$(id).addEventListener("input",()=>{chosenQuote=null;renderQuotes();});
-$("form").addEventListener("submit",e=>{e.preventDefault();if(!selected||!regionalAllowed)return;
- const m=$("market").value,verified=chosenQuote&&fresh(chosenQuote)&&chosenQuote.side===$("choice").value&&chosenQuote.market===m;
- if(chosenQuote&&!verified){clearQuote();renderQuotes();$("feedback").textContent="Quote abgelaufen / Quote expired.";return;}
- const p={competition:$("competition").value,start:selected.start,home:selected.home,away:selected.away,eventId:selected.id,market:m,selection:m.startsWith("winner_")||m==="runouts_total"?$("choice").value:$("player").value,team:$("team").value,line:$("line").value,referenceSource:$("referenceSource").value,decimalOdds:$("decimalOdds").value};
- const v=c.validate(p);$("feedback").textContent=v.ok?"Vorschau geprüft. Nicht gespeichert. / Preview validated. Not saved.":"Eingabe prüfen / Check: "+v.errors.join(", ");
- $("preview").textContent=v.ok?p.home+" – "+p.away+" · "+fmt(p.start)+" · "+c.markets.find(x=>x.id===m).en+" · "+(p.selection==="home"?p.home:p.selection==="away"?p.away:p.selection)+" · "+p.decimalOdds+" · "+p.referenceSource+" · "+(verified?"API-Markt bestätigt / API market verified":"Manuell, nicht verifiziert / Manual, unverified"):"Keine gültige Vorschau / Invalid preview.";
-});
-setInterval(()=>{if(selected)renderQuotes();drawFixtures();},15000);
-loadFixtures();
+$("market").addEventListener("change",()=>{resetReference();setSelectionOptions();renderQuotes(true);});
+$("choice").addEventListener("change",()=>{resetReference();renderQuotes(true);});
+for(const id of ["team","player","line"])$(id).addEventListener("input",()=>{resetReference();renderQuotes(true);});
+$("manualToggle").addEventListener("click",()=>{const next=!manualMode;resetReference();manualMode=next;renderQuotes(true);});
+for(const id of ["referenceSource","decimalOdds"])$(id).addEventListener("input",()=>{manualMode=true;chosenQuote=null;invalidate();updatePreview();});
+$("units").addEventListener("change",()=>{invalidate();updatePreview();});
+$("manualUse").addEventListener("click",()=>{if(!regionalAllowed)return;const home=$("home").value.trim(),away=$("away").value.trim(),start=$("start").value+"Z";if(!home||!away||home.toLowerCase()===away.toLowerCase()||!(Date.parse(start)>Date.now())){status(L("Bitte beide Teams und eine zukünftige Startzeit eintragen.","Enter both teams and a future start time."));return;}choose({id:null,home,away,start,quotes:[]});});
+$("form").addEventListener("submit",e=>{e.preventDefault();if(!selected||!regionalAllowed)return;const p=getPayload();const v=c.validate(p);if(v.ok){validatedSignature=JSON.stringify(p);}updatePreview();});
+$("language").addEventListener("change",()=>{language=$("language").value;try{sessionStorage.setItem("betinsight_cricket_language",language);}catch(_){}const snapshot=selectionState();setLanguageLabels();fillCompetitions();fillUnits();if(selected){setMarketOptions(snapshot.market);setSelectionOptions(snapshot);fixtureSummary();renderQuotes(true);}drawFixtures();if(fixtures.length)status(fixtures.length+L(" Begegnungen · Spiel anklicken"," matches · select one"));else if(!loading)loadFixtures();});
+setInterval(()=>{if(selected)renderQuotes();for(const b of $("fixtureList").querySelectorAll(".fixture")){const f=fixtures.find(x=>x.id===b.dataset.eventId);if(f){const s=b.querySelector(".fixture-status");s.textContent=available(f)?L("✓ API-Quote verfügbar","✓ API odds available"):L("Keine bestätigte Quote","No confirmed odds");s.className="fixture-status"+(available(f)?" good":"");}}},15000);
+setLanguageLabels();fillCompetitions();fillUnits();loadFixtures();
 </script></body></html>
