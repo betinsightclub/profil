@@ -38,7 +38,9 @@ const providerMatch=q=>!$("provider").value||String(q.provider_id)===$("provider
 const countryMatch=q=>!$("country").value||q.country_code===$("country").value;
 const freshQuotes=(f,filtered=true)=>(Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
 const freshMarkets=(f,filtered=true)=>(Array.isArray(f?.markets)?f.markets:Array.isArray(f?.quotes)?f.quotes:[]).filter(q=>Date.parse(q.valid_until)>Date.now()&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
+const historicalMarkets=(f,filtered=true)=>(Array.isArray(f?.last_markets)?f.last_markets:[]).filter(q=>Date.parse(q.checked_at)>Date.now()-86400000&&Date.parse(f.start)>Date.now()&&(!filtered||providerMatch(q)&&countryMatch(q)));
 const available=f=>freshMarkets(f).length>0;
+const hasHistory=f=>historicalMarkets(f).length>0;
 const matchKey=f=>f?.id?f.sport_key+"|"+f.id:"";
 function status(message){$("fixtureStatus").textContent=message;}
 function setLanguageLabels(){
@@ -51,7 +53,9 @@ const competitionLabel=x=>language==="en"?x.label:({test:"Test Cricket",t20i:"T2
 function fillCompetitions(){const previous=$("competition").value,manual=$("manualCompetition").value||"bbl";$("competition").replaceChildren(new Option(L("Alle Wettbewerbe","All competitions"),""));$("manualCompetition").replaceChildren();for(const x of c.competitions){$("competition").add(new Option(competitionLabel(x),x.id));$("manualCompetition").add(new Option(competitionLabel(x),x.id));}$("competition").value=previous;$("manualCompetition").value=manual;}
 function fillFilters(){
  const provider=$("provider").value,country=$("country").value;
- const names=new Map(fixtures.flatMap(f=>freshMarkets(f,false)).map(q=>[String(q.provider_id),q.provider_name]));
+ const live=fixtures.flatMap(f=>freshMarkets(f,false)), history=fixtures.flatMap(f=>historicalMarkets(f,false));
+ const names=new Map(history.map(q=>[String(q.provider_id),q.provider_name+L(" (letzter Abruf)"," (last checked)")]));
+ for(const q of live)names.set(String(q.provider_id),q.provider_name);
  $("provider").replaceChildren(new Option(L("Alle Buchmacher","All bookmakers"),""));
  for(const [id,name] of [...names].sort((a,b)=>a[1].localeCompare(b[1])))$("provider").add(new Option(name,id));
  if(names.has(provider))$("provider").value=provider;
@@ -95,15 +99,15 @@ function drawFixtures(){
  $("fixtureList").replaceChildren();
  if(!catalogReady)return;
  catalogSummary();
- const rows=fixtures.filter(f=>!$("competition").value||compOf(f)?.id===$("competition").value).filter(f=>available(f)||$("showUnverified").checked&&!$("provider").value);
- rows.sort((a,b)=>Number(available(b))-Number(available(a))||Date.parse(a.start)-Date.parse(b.start));
- const n=rows.filter(available).length, total=rows.length;
- status(n? n+L(" bestätigte Begegnungen · Spiel anklicken"," verified matches · select one")+(total>n?L(" · weitere ohne bestätigten Markt: "," · others without verified market: ")+(total-n):""):total?L("Nur Begegnungen ohne bestätigte Quote. Keine Anbieter bestätigt.","Only fixtures without verified odds. No bookmakers confirmed."):L("Keine bestätigten Begegnungen für diese Filter. Filter ändern oder Spiele ohne Quote anzeigen.","No verified matches for these filters. Change filters or show matches without odds."));
+ const rows=fixtures.filter(f=>!$("competition").value||compOf(f)?.id===$("competition").value).filter(f=>available(f)||hasHistory(f)||$("showUnverified").checked&&!$("provider").value);
+ rows.sort((a,b)=>Number(available(b))-Number(available(a))||Number(hasHistory(b))-Number(hasHistory(a))||Date.parse(a.start)-Date.parse(b.start));
+ const n=rows.filter(available).length, old=rows.filter(f=>!available(f)&&hasHistory(f)).length,total=rows.length;
+ status(n?n+L(" bestätigte Begegnungen · Spiel anklicken"," verified matches · select one")+(old?" · "+old+L(" mit älterem Nachweis"," with older evidence"):""):old?L("Letzte Marktnachweise (abgelaufen). Aktuelle Verfügbarkeit nicht bestätigt.","Last market evidence (expired). Current availability is not confirmed."):total?L("Nur Begegnungen ohne bestätigten Markt. Keine Anbieter bestätigt.","Only fixtures without verified markets. No bookmakers confirmed."):L("Keine bestätigten Begegnungen für diese Filter. Filter ändern oder weitere Spiele anzeigen.","No verified matches for these filters. Change filters or show more matches."));
  for(const f of rows){
   const b=document.createElement("button");b.type="button";b.className="fixture";b.dataset.eventId=matchKey(f);b.setAttribute("aria-pressed",String(matchKey(selected)===matchKey(f)));
   const t=document.createElement("strong");t.textContent=f.home+" – "+f.away;
   const d=document.createElement("small");d.className="fixture-date";d.textContent=fmt(f.start)+" · "+competitionLabel(compOf(f));
-  const q=freshMarkets(f),s=document.createElement("small");s.className="fixture-status"+(q.length?" good":"");s.textContent=q.length?L("✓ Markt gemeldet: ","✓ Market reported: ")+allProviderNames(q).join(" · "):L("Kein bestätigter Markt","No confirmed market");
+  const q=freshMarkets(f),old=historicalMarkets(f),s=document.createElement("small");s.className="fixture-status"+(q.length?" good":"");s.textContent=q.length?L("✓ Markt gemeldet: ","✓ Market reported: ")+allProviderNames(q).join(" · "):old.length?L("Letzter Nachweis (abgelaufen): ","Last evidence (expired): ")+allProviderNames(old).join(" · "):L("Kein bestätigter Markt","No confirmed market");
   b.append(t,d,s);b.addEventListener("click",()=>choose(f));$("fixtureList").append(b);
  }
 }
@@ -154,6 +158,7 @@ function renderQuotes(force=false){
     b.addEventListener("click",()=>{takeQuote(q,o);renderQuotes(true);updatePreview();});grid.append(b);
    }box.append(grid);
   }
+  if(!items.length&&!marketItems.length){const old=historicalMarkets(selected).filter(q=>q.market===$("market").value);if(old.length){const p=document.createElement("p");p.className="warn";p.textContent=L("Letzter API-Nachweis, derzeit nicht bestätigt: ","Last API evidence, not currently confirmed: ")+old.map(q=>q.provider_name+" ("+fmt(q.checked_at)+")").join(" · ");box.append(p);}}
   if(marketItems.length){
     const grid=document.createElement("div");grid.className="quote-grid";
     for(const {q,o} of marketItems){
@@ -163,7 +168,7 @@ function renderQuotes(force=false){
       const name=document.createElement("strong");name.textContent=q.provider_name+" · "+countryName(q.country_code);
       const price=document.createElement("span");price.textContent=usable?L("Referenz übernehmen: ","Use reference: ")+Number(o.price).toLocaleString(language==="en"?"en-GB":"de-DE",{minimumFractionDigits:2,maximumFractionDigits:3}):L("Nur Markt bestätigt","Market only");
       const time=document.createElement("small");time.textContent=L("API geprüft: ","API checked: ")+fmt(q.checked_at)+" · "+L("Preis geändert: ","Price changed: ")+fmt(q.updated_at);
-      b.append(name,price,time);b.addEventListener("click",()=>{if(!usable||!fresh(q))return;chosenQuote=null;manualMode=true;$("referenceSource").value=q.provider_name;$("decimalOdds").value=String(o.price);invalidate();renderQuotes(true);updatePreview();});grid.append(b);
+      time.style.display="block";b.append(name,price,time);b.addEventListener("click",()=>{if(!usable||!fresh(q))return;chosenQuote=null;manualMode=true;$("referenceSource").value=q.provider_name;$("decimalOdds").value=String(o.price);invalidate();renderQuotes(true);updatePreview();});grid.append(b);
     }box.append(grid);
   }
  }
@@ -215,13 +220,13 @@ async function loadFixtures(){
   regionalAllowed=true;catalogReady=true;coverage=Array.isArray(data.coverage)?data.coverage:[];lastCatalogCheck=data.checked_at||null;
   fixtures=Array.isArray(data.events)?data.events.filter(f=>compOf(f)&&Date.parse(f.start)>Date.now()):[];
   fillFilters();$("manual").hidden=false;$("filterPanel").hidden=false;
-  if(!fixtures.some(f=>available(f)))$("showUnverified").checked=true;
+  if(!fixtures.some(f=>available(f)||hasHistory(f)))$("showUnverified").checked=true;
   const match=old?.id?fixtures.find(f=>matchKey(f)===matchKey(old)&&f.home===old.home&&f.away===old.away&&Date.parse(f.start)===Date.parse(old.start)):null;
   if(match)choose(match,previous);else{selected=null;resetReference();drawFixtures();}
  }catch(err){if(seq===generation){selected=null;fixtures=[];resetReference();catalogReady=false;const auth=["session","session_missing","invalid_session"].includes(err.message);$("loginLink").hidden=!auth;if(err.message==="master_required"){status(L("Diese interne Cricket-Vorschau ist bis zur Vertragsfreigabe dem Master vorbehalten.","This internal cricket preview is reserved for the master until contract approval."));return;}status(auth?L("Bitte melden Sie sich an. Sie gelangen anschließend automatisch zurück zur Cricket-Spielübersicht.","Please sign in. You will return automatically to the cricket match catalogue."):L("API-Daten vorübergehend nicht erreichbar. Bitte aktualisieren.","API data currently unavailable. Please refresh."));}}
  finally{if(seq===generation){loading=false;$("loadFixtures").disabled=false;updatePreview();}}
 }
-function filterChanged(){const prev=selectionState();if(selected?.id){const visible=(!$("competition").value||compOf(selected)?.id===$("competition").value)&&(available(selected)||$("showUnverified").checked&&!$("provider").value);if(visible)choose(selected,prev);else{selected=null;resetReference();$("marketSection").hidden=true;}}drawFixtures();}
+function filterChanged(){const prev=selectionState();if(selected?.id){const visible=(!$("competition").value||compOf(selected)?.id===$("competition").value)&&(available(selected)||hasHistory(selected)||$("showUnverified").checked&&!$("provider").value);if(visible)choose(selected,prev);else{selected=null;resetReference();$("marketSection").hidden=true;}}drawFixtures();}
 for(const id of ["competition","country","provider","showUnverified"])$(id).addEventListener("change",filterChanged);
 $("loadFixtures").addEventListener("click",loadFixtures);
 $("market").addEventListener("change",()=>{resetReference();setSelectionOptions();renderQuotes(true);});
@@ -233,6 +238,6 @@ $("units").addEventListener("change",()=>{invalidate();updatePreview();});
 $("manualUse").addEventListener("click",()=>{if(!regionalAllowed)return;const home=$("home").value.trim(),away=$("away").value.trim(),start=$("start").value+"Z";if(!home||!away||home.toLowerCase()===away.toLowerCase()||!(Date.parse(start)>Date.now())){status(L("Bitte beide Teams und eine zukünftige Startzeit eintragen.","Enter both teams and a future start time."));return;}choose({id:null,home,away,start,sport_key:c.competitions.find(x=>x.id===$("manualCompetition").value)?.odds||"cricket_sa20",quotes:[]});});
 $("form").addEventListener("submit",e=>{e.preventDefault();if(!selected||!regionalAllowed)return;const p=getPayload();const v=c.validate(p);if(v.ok){validatedSignature=JSON.stringify(p);}updatePreview();});
 $("language").addEventListener("change",()=>{language=$("language").value;try{sessionStorage.setItem("betinsight_cricket_language",language);}catch(_){}const snapshot=selectionState();setLanguageLabels();fillCompetitions();fillUnits();fillFilters();if(selected){setMarketOptions(snapshot.market);setSelectionOptions(snapshot);fixtureSummary();renderQuotes(true);}if(catalogReady)drawFixtures();else if(!loading)loadFixtures();});
-setInterval(()=>{if(!catalogReady)return;const sig=JSON.stringify(fixtures.map(f=>[matchKey(f),freshMarkets(f,false).map(quoteKey),freshQuotes(f,false).map(quoteKey)]));if(sig!==filterSignature){filterSignature=sig;fillFilters();if(!fixtures.some(f=>available(f)))$("showUnverified").checked=true;drawFixtures();}if(selected)renderQuotes();},15000);
+setInterval(()=>{if(!catalogReady)return;const sig=JSON.stringify(fixtures.map(f=>[matchKey(f),freshMarkets(f,false).map(quoteKey),historicalMarkets(f,false).map(quoteKey),freshQuotes(f,false).map(quoteKey)]));if(sig!==filterSignature){filterSignature=sig;fillFilters();if(!fixtures.some(f=>available(f)||hasHistory(f)))$("showUnverified").checked=true;drawFixtures();}if(selected)renderQuotes();},15000);
 setLanguageLabels();fillCompetitions();fillUnits();fillFilters();loadFixtures();
 </script></body></html>
