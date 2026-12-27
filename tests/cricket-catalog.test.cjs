@@ -4,7 +4,10 @@ const fs=require("node:fs");
 const path=require("node:path");
 require("../admin-tipps/cricket-core-v1.js");
 const c=globalThis.BetInsightCricket;
-const html=fs.readFileSync(path.join(__dirname,"../admin-tipps/cricket-preflight.html"),"utf8");
+const legacy=fs.readFileSync(path.join(__dirname,"../admin-tipps/cricket-preflight.html"),"utf8");
+const html=fs.readFileSync(path.join(__dirname,"../admin-tipps/cricket-terminal-v1.js"),"utf8");
+const terminal=fs.readFileSync(path.join(__dirname,"../admin-tipps/laliga2.html"),"utf8");
+const sport=fs.readFileSync(path.join(__dirname,"../admin-tipps/sport-terminal-v1.js"),"utf8");
 const NOW=Date.parse("2026-12-27T19:00:00Z");
 const iso=ms=>new Date(ms).toISOString();
 const fixture=(id,quotes=[],start=NOW+3600000,sport_key="cricket_big_bash")=>({id,home:"A",away:"B",sport_key,start:iso(start),quotes});
@@ -73,21 +76,25 @@ test("same selected side at changed price or edition cannot preserve old fingerp
  assert.equal(c.verifiedQuoteItems(a,selection,{...scope,country:"AT"},NOW).length,0);
  assert.equal(c.verifiedQuoteItems(a,{market:"winner_2way",side:"away"},scope,NOW).some(x=>x.fingerprint===older),false);
 });
-test("page syntax and explicit separate secondary disclosure, no auto-show, no publication",()=>{
- const script=html.split('<script src="/admin-tipps/cricket-core-v1.js?v=20261227-safe-catalog-v2"></script><script>')[1].split("</script>")[0];
- assert.doesNotThrow(()=>new Function(script));
- assert.match(html,/<details id="unverifiedSection"[^>]* hidden>/);
- assert.doesNotMatch(html,/<details id="unverifiedSection"[^>]*\bopen\b[^>]*>/);
- assert.match(html,/for\(const row of rows\.verified\)renderRow\(row,\$\("fixtureList"\)\)/);
- assert.match(html,/for\(const row of rows\.unverified\)renderRow\(row,\$\("unverifiedList"\)\)/);
- assert.doesNotMatch(html,/showUnverified|unverifiedLabel/);
- assert.match(html,/if\(selected&&!c\.isUpcoming\(selected\)\)clearSelection\(\)/);
- assert.match(html,/chosenQuote\.fingerprint&&quoteItems\(\)\.some\(item=>item\.fingerprint===chosenQuote\.fingerprint\)/);
- assert.match(html,/Interner Testmodus · Keine Veröffentlichung oder Buchung/);
+test("integrated adapter, exact common terminal, redirect and guards",()=>{
+ assert.doesNotThrow(()=>new Function(html));
+ assert.doesNotThrow(()=>new Function(sport));
+ assert.doesNotThrow(()=>new Function(terminal.slice(terminal.indexOf("<script>")+8,terminal.lastIndexOf("</script>"))));
+ assert.match(html,/<details id="biCricketHistory" hidden>/);
+ assert.doesNotMatch(html,/<details id="biCricketHistory"[^>]*\bopen\b[^>]*>/);
+ assert.match(html,/for\(const r of \[\.\.\.rows\.verified,\.\.\.rows\.reported\]\)card\(r,list\)/);
+ assert.match(html,/for\(const r of rows\.unverified\)card\(r,other\)/);
+ assert.match(html,/if\(selected&&!c\.isUpcoming\(selected\)\)/);
+ assert.match(html,/freshItems\(\)\.some\(x=>x\.fingerprint===activeQuote\.fingerprint\)/);
  assert.match(html,/action:"cricket_catalog"/);
- assert.doesNotMatch(html,/action:"(?:publish|book|settle)"/);
+ assert.match(html,/CRICKET_PREVIEW_ONLY_20261227/);
+ assert.match(terminal,/if\(window\.__biCricketPreviewOnly\|\|/);
+ assert.match(sport,/data-bi-sport-btn="Cricket"/);
+ assert.doesNotMatch(sport,/cricket-preflight\.html/);
+ assert.match(legacy,/laliga2\.html\?sport=cricket/);
+ assert.match(legacy,/\/admin\/\?next=cricket/);
+ assert.doesNotMatch(legacy,/Portuguese Pirate|CricketRadar|Academy/i);
 });
-
 test("current reported market, fresh odds, historical report, and schedule-only stay distinct",()=>{
  const quote=winner({checked_at:iso(NOW-1000)});
  const stalePrice=winner({checked_at:iso(NOW-1000),updated_at:iso(NOW-3600000)});
@@ -131,7 +138,7 @@ test("freshness identity includes checked time while price change remains distin
  assert.equal(c.verifiedQuoteItems({...f,quotes:[{...q,checked_at:iso(NOW-900001)}]},{market:"winner_2way",side:"home"},scope,NOW).length,0);
  assert.match(html,/API geprüft: /);
  assert.match(html,/Preis geändert: /);
- assert.match(html,/Unbestätigte Referenz übernehmen: /);
+ assert.match(html,/Referenz unbestätigt/);
  assert.match(html,/Letzter Nachweis \(abgelaufen\)/);
- assert.match(html,/chosenQuote=null;manualMode=true;\$\("referenceSource"\)\.value=q\.provider_name/);
+ assert.match(html,/activeStale=item/);
 });

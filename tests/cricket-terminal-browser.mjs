@@ -1,0 +1,81 @@
+import {chromium} from "playwright";
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {resolve,extname} from "node:path";
+const root=process.cwd(),server=createServer(async(req,res)=>{
+ try{const p=resolve(root,"."+new URL(req.url,"http://localhost").pathname);if(!p.startsWith(root+"/"))return res.writeHead(403).end();const b=await readFile(p);res.setHeader("Content-Type",extname(p)===".js"?"application/javascript; charset=utf-8":extname(p)===".html"?"text/html; charset=utf-8":extname(p)===".json"?"application/json":"text/plain");res.end(b);}catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port,browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
+try {
+ const page=await browser.newPage(),errors=[],writes=[],requests=[];
+ page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE_ERROR",e.message)});
+ const future=new Date(Date.now()+86400000*2).toISOString(),updated=new Date(Date.now()-1000).toISOString(),until=new Date(Date.now()+600000).toISOString();
+ const q={provider_id:"testbook",provider_name:"Mock bookmaker",country_code:"DE",market:"winner_2way",period:"game",updated_at:updated,checked_at:updated,valid_until:until,outcomes:[{side:"home",price:1.8},{side:"away",price:2.1}]};
+ const catalog={ok:true,countries:["DE","AT"],coverage:[{sport_key:"cricket_big_bash",status:"ok"}],events:[
+  {id:"fixture-current",home:"Mock Cricket Home",away:"Mock Cricket Away",start:future,sport_key:"cricket_big_bash",source:"mock_api",quotes:[q],markets:[q]},
+  {id:"fixture-no-quote",home:"Other Cricket Home",away:"Other Cricket Away",start:future,sport_key:"cricket_test_match",source:"mock_api",quotes:[],markets:[],last_markets:[]}
+ ]};
+ await page.route("**/*",async route=>{
+  const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();
+  let p={};try{p=route.request().postDataJSON()||{}}catch{}
+  requests.push({url,action:p.action});if(/tip-historical-publish|admin-tip-publish|jnj854h9aeg5iqny6prd3owgt4mpcd51/.test(url)||p.payload?.practice_operation==="submit")writes.push({url,p});
+  let body={ok:true,session_valid:"JA",adminId:"ADM-001",admin_id:"ADM-001",role:"MASTER",master:"JA",name:"Local Cricket test",events:[]};
+  if(p.action==="cricket_catalog"){assert.match(p.session_hash,/^[0-9a-f]{64}$/);body=catalog}
+  return route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(body)});
+ });
+ await page.addInitScript(()=>sessionStorage.setItem("betinsight_admin_session_v1",JSON.stringify({token:"offline-test-not-a-real-token",adminId:"ADM-001",name:"Local Cricket test",expiresMs:Date.now()+3600000})));
+ await page.goto(origin+"/admin-tipps/laliga2.html",{waitUntil:"domcontentloaded"});
+ await page.locator("#app").waitFor({state:"visible",timeout:20000});
+ console.log("FOOTBALL initial",await page.locator("#sportart").inputValue());
+ const cricket=page.locator('[data-bi-sport-btn="Cricket"]');await cricket.waitFor({state:"visible"});await cricket.click();
+ const fixture=page.locator('[data-cricket-fixture="cricket_big_bash|fixture-current"]');await fixture.waitFor({state:"visible",timeout:15000});
+ assert.equal(await page.locator("#biCricketCountry").inputValue(),"");
+ assert.equal(await page.locator("#biCricketHistory").evaluate(e=>e.open),false);
+ assert.equal(await page.locator("#sportart").inputValue(),"Cricket");
+ await page.selectOption("#biCricketCountry","AT");assert.equal(await page.locator("#biCricketFixtures button").count(),0);assert.equal(await page.locator("#biCricketHistory").evaluate(e=>e.open),false);assert.match(await page.locator("#biCricketCounts").textContent(),/Buchmacher: 0/);
+ await page.selectOption("#biCricketCountry","");await fixture.waitFor({state:"visible"});
+ assert.doesNotMatch(await page.locator("#biCricketPanel").textContent(),/Portuguese Pirate|CricketRadar|Academy/i);
+ assert.equal(new URL(page.url()).pathname,"/admin-tipps/laliga2.html");
+ await fixture.click();
+ assert.equal(await page.locator("#homeTeam").inputValue(),"Mock Cricket Home");
+ assert.equal(await page.locator("#awayTeam").inputValue(),"Mock Cricket Away");
+ const expectedParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(future)).map(x=>[x.type,x.value]));
+ assert.equal(await page.locator("#spielDatum").inputValue(),expectedParts.year+"-"+expectedParts.month+"-"+expectedParts.day);
+ assert.equal(await page.locator("#anpfiff").inputValue(),expectedParts.hour+":"+expectedParts.minute);
+ assert.match(await page.locator("#confirmedEvent").textContent(),/API-Spiel bestätigt/);
+ assert.ok(await page.locator("#markt").isEnabled());
+ assert.ok(await page.locator("#saveBtn").isDisabled());
+ console.log("CRICKET fixture",await page.locator("#confirmedEvent").textContent());
+ await page.selectOption("#markt","Cricket · Sieger (2 Ausgänge)");await page.selectOption("#selection","home");
+ const quote=page.locator('[data-cricket-quote="fresh"]');await quote.waitFor({state:"visible"});await quote.click();
+ await page.fill("#analyse","Synthetic internal preview");await page.selectOption("#previewState","unlocked");await page.click("#customerPreviewBtn");
+ const unlocked=await page.locator("#customerPreview").textContent();assert.match(unlocked,/Mock Cricket Home/);assert.match(unlocked,/1\.8/);assert.match(unlocked,/Synthetic internal preview/);
+ await page.selectOption("#previewState","locked");await page.click("#customerPreviewBtn");
+ const locked=await page.locator("#customerPreview").textContent();assert.match(locked,/Cricket/);assert.match(locked,/Mock Cricket Home/);assert.doesNotMatch(locked,/Synthetic internal preview/);
+ await page.selectOption("#previewState","telegram");await page.click("#customerPreviewBtn");assert.match(await page.locator("#customerPreview").textContent(),/🏏 Mock Cricket Home/);
+ await page.click("#previewBtn");const preview=JSON.parse(await page.locator("#preview").textContent());
+ assert.equal(preview.sportart,"Cricket");assert.equal(preview.published_to_live,"NEIN");assert.equal(preview.status,"VORSCHAU");assert.equal(preview.reference_quote,"1.8");assert.equal(preview.odds_api_status,"CRICKET_EXACT_QUOTE_VERIFIED");assert.equal(preview.api_event_id,"fixture-current");
+ assert.ok(await page.locator("#saveBtn").isDisabled());
+ const deny=await page.evaluate(async()=>{const r=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tip-publish",{method:"POST",body:JSON.stringify({sportart:"Cricket",tipp_id:"not-real"})});return r.json()});assert.equal(deny.error,"CRICKET_PREVIEW_ONLY_20261227");
+ const practiceDeny=await page.evaluate(async()=>{const r=await fetch("https://lszlaglwlixejzytrurg.supabase.co/functions/v1/betinsight-admin-tipster-access",{method:"POST",body:JSON.stringify({action:"contract-update",payload:{sport:"cricket",practice_operation:"submit"}})});return r.json()});assert.equal(practiceDeny.error,"CRICKET_PREVIEW_ONLY_20261227");
+ console.log("CRICKET shared preview",preview.sportart,preview.reference_quote,preview.status);
+ await page.locator("#biCricketHistory summary").click();
+ await page.locator('[data-cricket-fixture="cricket_test_match|fixture-no-quote"]').click();
+ await page.selectOption("#markt","Cricket · Sieger (3 Ausgänge)");await page.selectOption("#selection","home");
+ await page.selectOption("#previewState","unlocked");await page.click("#customerPreviewBtn");assert.match(await page.locator("#customerPreview").textContent(),/Other Cricket Home/);
+ await page.click("#previewBtn");
+ const incomplete=JSON.parse(await page.locator("#preview").textContent());assert.equal(incomplete.reference_quote,"");assert.equal(incomplete.sportart,"Cricket");assert.equal(incomplete.published_to_live,"NEIN");assert.ok(await page.locator("#saveBtn").isDisabled());
+ assert.match(await page.locator("#status").textContent(),/Unvollständige Cricket-Vorschau/);
+ await page.locator('[data-bi-sport-btn="Fussball"]').click();assert.equal(await page.locator("#sportart").inputValue(),"Fussball");
+ assert.ok(await page.locator("#biCricketPanel").isHidden());assert.ok(await page.locator('#markt option[value="1X2"]').count());assert.equal(await page.locator('#markt option[value="Cricket · Sieger (2 Ausgänge)"]').count(),0);
+ assert.equal(await page.locator("#biCricketGuard").isHidden(),true);
+ await page.goto(origin+"/admin-tipps/cricket-preflight.html?v=old",{waitUntil:"domcontentloaded"});
+ await page.waitForURL(/laliga2\.html\?sport=cricket/);await page.locator('[data-cricket-fixture="cricket_big_bash|fixture-current"]').waitFor({state:"visible",timeout:20000});
+ assert.equal(await page.locator("#sportart").inputValue(),"Cricket");
+ const guest=await browser.newPage();await guest.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
+ await guest.goto(origin+"/admin-tipps/laliga2.html?sport=cricket",{waitUntil:"domcontentloaded"});assert.equal(await guest.locator(".load a").getAttribute("href"),"/admin/?next=cricket");await guest.close();
+ assert.equal(writes.length,0);assert.deepEqual(errors,[]);
+ console.log("Shared Cricket terminal synthetic browser regression passed",JSON.stringify({catalogCalls:requests.filter(x=>x.action==="cricket_catalog").length,writes:0}));
+}finally{await browser.close();await new Promise(r=>server.close(r))}
