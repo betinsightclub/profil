@@ -34,6 +34,7 @@ try {
  assert.equal(await page.locator("#biCricketCountry").inputValue(),"");
  assert.equal(await page.locator("#biCricketHistory").evaluate(e=>e.open),false);
  assert.equal(await page.locator("#sportart").inputValue(),"Cricket");
+ await page.locator("#biCricketPanel details").first().locator("summary").click();
  await page.selectOption("#biCricketCountry","AT");assert.equal(await page.locator("#biCricketFixtures button").count(),0);assert.equal(await page.locator("#biCricketHistory").evaluate(e=>e.open),false);assert.match(await page.locator("#biCricketCounts").textContent(),/Buchmacher: 0/);
  await page.selectOption("#biCricketCountry","");await fixture.waitFor({state:"visible"});
  assert.doesNotMatch(await page.locator("#biCricketPanel").textContent(),/Portuguese Pirate|CricketRadar|Academy/i);
