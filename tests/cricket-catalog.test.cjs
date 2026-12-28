@@ -206,16 +206,16 @@ test("requested period and stale capture fail closed, while a recent winner rema
  assert.equal(c.reportedReferenceItems(report,{market:"winner_2way",side:"home",period:"innings_1"},scope,NOW).length,0);
 });
 test("result suggestions require matching event, edition, market and period; never automatic",()=>{
- const p={eventId:"fixture1",market:"winner_2way",selection:"home",provider_id:"p1",country_code:"DE",period:"game",referenceSource:"Example"};
- const r={eventId:"fixture1",verified:true,source:"official-result-test",period:"game",status:"final",outcome:"home"};
- const rule={verified:true,source:"official-rule-test",market:"winner_2way",bookmaker:"Example",provider_id:"p1",country_code:"DE",period:"game",draw:"void",tie:"void",abandoned:"void",no_result:"void",invalid:"void"};
+ const p={eventId:"fixture1",competition:"bbl",market:"winner_2way",selection:"home",provider_id:"p1",country_code:"DE",period:"game",referenceSource:"Example"};
+ const r={eventId:"fixture1",competition:"bbl",verified:true,source:"official-result-test",period:"game",status:"final",outcome:"home"};
+ const rule={competition:"bbl",verified:true,source:"official-rule-test",market:"winner_2way",bookmaker:"Example",provider_id:"p1",country_code:"DE",period:"game",draw:"void",tie:"void",abandoned:"void",no_result:"void",invalid:"void"};
  const status=(a,b,d)=>{const result=c.propose(a,b,d);assert.equal(result.automatic,false);return result.status;};
  assert.equal(status(p,r,rule),"GEWONNEN");
  assert.equal(status(p,{...r,outcome:"away"},rule),"VERLOREN");
  assert.equal(status(p,{...r,outcome:"draw"},rule),"VOID");
  assert.equal(status(p,{...r,outcome:"tie"},rule),"VOID");
  for(const s of ["abandoned","no_result","invalid"]){assert.equal(status(p,{...r,status:s},rule),"VOID");assert.equal(status(p,{...r,status:s},{...rule,[s]:undefined}),"OFFEN");}
- for(const a of [{...rule,country_code:"AT"},{...rule,provider_id:"p2"},{...rule,period:"innings_1"},{...rule,market:"winner_3way"},{...rule,verified:false}])assert.equal(status(p,r,a),"OFFEN");
+ for(const a of [{...rule,country_code:"AT"},{...rule,provider_id:"p2"},{...rule,period:"innings_1"},{...rule,market:"winner_3way"},{...rule,competition:"test"},{...rule,verified:false}])assert.equal(status(p,r,a),"OFFEN");
  assert.equal(status(p,{...r,period:"innings_1"},rule),"OFFEN");
  assert.equal(status(p,{...r,eventId:"fixture2"},rule),"OFFEN");
  assert.equal(status({...p,country_code:undefined},r,rule),"OFFEN");
@@ -223,9 +223,9 @@ test("result suggestions require matching event, edition, market and period; nev
  assert.equal(status(p3,{...r,outcome:"draw"},{...rule,market:"winner_3way",draw:"settle"}),"GEWONNEN");
 });
 test("synthetic specialty result requires exact player and team or exact runout line, never automatic",()=>{
- const p={eventId:"fixture1",market:"player_50",selection:"player1",team:"home",provider_id:"p1",country_code:"DE",period:"game",referenceSource:"Example"};
- const r={eventId:"fixture1",verified:true,source:"official-result-test",period:"game",market:"player_50",marketVerified:true,scopeVerified:true,status:"final",playerId:"player1",team:"home",runs:51};
- const rule={verified:true,source:"official-rule-test",market:"player_50",bookmaker:"Example",provider_id:"p1",country_code:"DE",period:"game"};
+ const p={eventId:"fixture1",competition:"bbl",stat_scope:"match_total_runs",market:"player_50",selection:"player1",team:"home",provider_id:"p1",country_code:"DE",period:"game",referenceSource:"Example"};
+ const r={eventId:"fixture1",competition:"bbl",stat_scope:"match_total_runs",verified:true,source:"official-result-test",period:"game",market:"player_50",marketVerified:true,scopeVerified:true,status:"final",playerId:"player1",team:"home",runs:51};
+ const rule={competition:"bbl",stat_scope:"match_total_runs",verified:true,source:"official-rule-test",market:"player_50",bookmaker:"Example",provider_id:"p1",country_code:"DE",period:"game"};
  const status=(a,b,d)=>{const result=c.propose(a,b,d);assert.equal(result.automatic,false);return result.status;};
  assert.equal(status(p,r,rule),"GEWONNEN");
  assert.equal(status(p,{...r,runs:49},rule),"VERLOREN");
@@ -233,13 +233,15 @@ test("synthetic specialty result requires exact player and team or exact runout 
  assert.equal(status(p,{...r,playerId:"player2"},rule),"OFFEN");
  assert.equal(status({...p,team:undefined},r,rule),"OFFEN");
  assert.equal(status(p,{...r,market:"player_100"},rule),"OFFEN");
+ assert.equal(status(p,{...r,stat_scope:"first_innings"},rule),"OFFEN");
+ assert.equal(status(p,r,{...rule,stat_scope:"either_innings_milestone"}),"OFFEN");
  assert.equal(status(p,{...r,playerDidNotParticipate:true},rule),"OFFEN");
- const pm={...p,market:"player_of_match"},pr={...r,market:"player_of_match",winnerIds:["player1"]},pu={...rule,market:"player_of_match"};
+ const pm={...p,market:"player_of_match",stat_scope:"official_player_award"},pr={...r,market:"player_of_match",stat_scope:pm.stat_scope,winnerIds:["player1"]},pu={...rule,market:"player_of_match",stat_scope:pm.stat_scope};
  assert.equal(status(pm,pr,pu),"GEWONNEN");
  assert.equal(status(pm,{...pr,team:"away"},pu),"OFFEN");
  assert.equal(status(pm,{...pr,winnerIds:["player2"],team:"away"},pu),"VERLOREN");
  assert.equal(status(pm,{...pr,deadHeat:true},pu),"OFFEN");
- const ro={...p,market:"runouts_total",selection:"over",line:2.5},rr={...r,market:"runouts_total",runouts:3},ru={...rule,market:"runouts_total",push:"void"};
+ const ro={...p,market:"runouts_total",stat_scope:"regulation_runouts",selection:"over",line:2.5},rr={...r,market:"runouts_total",stat_scope:ro.stat_scope,runouts:3},ru={...rule,market:"runouts_total",stat_scope:ro.stat_scope,push:"void"};
  assert.equal(status(ro,rr,ru),"GEWONNEN");
  assert.equal(status({...ro,line:3.5},rr,ru),"VERLOREN");
  assert.equal(status({...ro,line:3},rr,ru),"VOID");
