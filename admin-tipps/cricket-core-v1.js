@@ -41,6 +41,20 @@ const suggest=(status,reason)=>({status,reason,automatic:false});
 function propose(p,r,rule){
  // Separate source confirmation and reference bookmaker rules. Never infer either from a score.
  if(!p||!r||!rule||!r.verified||!rule.verified||!clean(r.source)||!clean(rule.source)||!clean(p.eventId)||p.eventId!==r.eventId||rule.market!==p.market||!clean(rule.bookmaker)||rule.bookmaker!==p.referenceSource)return hold("evidence_required");
+ // A rule for another regional edition or period cannot settle this reference.
+ // Only the full-game scope is implemented until verified specialist rules exist.
+ if(!clean(p.provider_id)||rule.provider_id!==p.provider_id||!clean(p.country_code)||rule.country_code!==p.country_code||p.period!=="game"||rule.period!==p.period||r.period!==p.period)return hold("rule_scope_mismatch");
+ if(!markets.some(x=>x.id===p.market))return hold("unknown_market");
+ if(!competitions.some(x=>x.id===p.competition)||r.competition!==p.competition||rule.competition!==p.competition)return hold("competition_mismatch");
+ if(p.market==="winner_2way"&&!["home","away"].includes(p.selection)||p.market==="winner_3way"&&!["home","away","draw"].includes(p.selection))return hold("selection_invalid");
+ if(p.market==="runouts_total"&&outcomeIdentity(p.market,{side:p.selection,line:p.line})===null)return hold("selection_invalid");
+ // Full-match period alone does not specify a statistic's calculation scope.
+ // E.g. total match runs, first innings, and reaching a milestone in either
+ // innings are distinct. This value must originate from the verified rule.
+ if(!p.market.startsWith("winner_")&&(!clean(p.stat_scope)||r.stat_scope!==p.stat_scope||rule.stat_scope!==p.stat_scope))return hold("stat_scope_mismatch");
+ if(p.market.startsWith("player_")||p.market.startsWith("top_")){
+  if(outcomeIdentity(p.market,{player_id:p.selection,team:p.team})===null)return hold("player_identity_missing");
+ }
  if(!["final","abandoned","no_result","invalid"].includes(r.status))return hold("not_final");
  if(r.status!=="final")return rule[r.status]==="void"?suggest("VOID","verified_void_rule"):hold("special_case_review");
  if(p.market==="winner_2way"||p.market==="winner_3way"){
@@ -52,20 +66,22 @@ function propose(p,r,rule){
   return suggest(p.selection===r.outcome?"GEWONNEN":"VERLOREN","verified_match_result");
  }
  // Player participation, dead heats, innings scope and run-out accounting need explicit evidence.
- if(!r.marketVerified||!r.scopeVerified||r.deadHeat||r.playerDidNotParticipate)return hold("special_market_review");
+ if(r.market!==p.market||!r.marketVerified||!r.scopeVerified||r.deadHeat||r.playerDidNotParticipate)return hold("special_market_review");
  if(p.market==="runouts_total"){
   if(!Number.isInteger(r.runouts)||r.runouts<0||!num(p.line)||!["over","under"].includes(p.selection))return hold("runouts_missing");
   if(r.runouts===Number(p.line))return rule.push==="void"?suggest("VOID","verified_push_rule"):hold("push_review");
   return suggest((p.selection==="over"?r.runouts>Number(p.line):r.runouts<Number(p.line))?"GEWONNEN":"VERLOREN","verified_runouts");
  }
  if(["player_50","player_100"].includes(p.market)){
-  if(r.playerId!==p.selection||!Number.isInteger(r.runs)||r.runs<0)return hold("player_stats_missing");
+  if(r.playerId!==p.selection||r.team!==p.team||!Number.isInteger(r.runs)||r.runs<0)return hold("player_stats_missing");
   return suggest(r.runs>=(p.market==="player_50"?50:100)?"GEWONNEN":"VERLOREN","verified_runs");
  }
  if(["top_batsman_team","top_bowler_team","player_of_match"].includes(p.market)){
   if(!Array.isArray(r.winnerIds)||r.winnerIds.length!==1||!clean(r.winnerIds[0])||!clean(p.selection))return hold("winner_or_dead_heat_review");
-  if(p.market!=="player_of_match"&&(!["home","away"].includes(p.team)||r.team!==p.team))return hold("team_mismatch");
-  return suggest(r.winnerIds[0]===p.selection?"GEWONNEN":"VERLOREN","verified_player_result");
+  if(!["home","away"].includes(r.team))return hold("team_mismatch");
+  if(p.market!=="player_of_match"&&r.team!==p.team)return hold("team_mismatch");
+  if(r.winnerIds[0]===p.selection&&r.team!==p.team)return hold("player_identity_mismatch");
+  return suggest(r.winnerIds[0]===p.selection&&r.team===p.team?"GEWONNEN":"VERLOREN","verified_player_result");
  }
  return hold("unknown_market");
 }
@@ -81,12 +97,10 @@ function outcomeIdentity(market,o){
   return JSON.stringify([o.side,Number(o.line)]);
  }
  if(!["top_batsman_team","top_bowler_team","player_of_match","player_50","player_100"].includes(market))return null;
- // A name is not a stable player identifier. Team-specific markets must also
- // supply the exact team scope; neither field is inferred from visible text.
- if(typeof o.player_id!=="string"||!clean(o.player_id))return null;
- const teamScoped=["top_batsman_team","top_bowler_team"].includes(market);
- if(teamScoped&&!["home","away"].includes(o.team))return null;
- return JSON.stringify(teamScoped?[o.player_id,o.team]:[o.player_id]);
+ // Every player identity requires the stable ID and the exact fixture team.
+ // Neither field is inferred from a display name or hidden side control.
+ if(typeof o.player_id!=="string"||!clean(o.player_id)||!["home","away"].includes(o.team))return null;
+ return JSON.stringify([o.player_id,o.team]);
 }
 function isUpcoming(f,now=Date.now()){return Boolean(f&&Number.isFinite(Date.parse(f.start))&&Date.parse(f.start)>now);}
 function quoteFingerprint(f,q,o){
@@ -98,7 +112,7 @@ function isFreshVerifiedQuote(f,q,now=Date.now()){
  // Current server cricket_catalog contract exposes only complete winner markets.
  // Specialized quote identities above are deterministic but remain unverified until
  // the server implements and validates the exact line/player/team/outcome contract.
- if(!isUpcoming(f,now)||!clean(f.id)||!q||!["winner_2way","winner_3way"].includes(q.market)||q.period!=="game"||!(Date.parse(q.valid_until)>now)||!Number.isFinite(Date.parse(q.updated_at))||Date.parse(q.updated_at)>now+300000||q.checked_at!=null&&!(Date.parse(q.checked_at)>=now-900000&&Date.parse(q.checked_at)<=now+300000)||!Array.isArray(q.outcomes))return false;
+ if(!isUpcoming(f,now)||!clean(f.id)||!q||!["winner_2way","winner_3way"].includes(q.market)||q.period!=="game"||!(Date.parse(q.valid_until)>now)||!Number.isFinite(Date.parse(q.updated_at))||Date.parse(q.updated_at)>now+300000||!(Date.parse(q.checked_at??q.updated_at)>=now-900000&&Date.parse(q.checked_at??q.updated_at)<=now+300000)||!Array.isArray(q.outcomes))return false;
  const required=q.market==="winner_3way"?["home","away","draw"]:["home","away"];
  return q.outcomes.length===required.length&&required.every(side=>q.outcomes.filter(o=>o?.side===side&&quoteFingerprint(f,q,o)!==null).length===1);
 }
@@ -116,7 +130,7 @@ function verifiedQuotes(f,scope={},now=Date.now()){
 }
 function verifiedQuoteItems(f,selection,scope={},now=Date.now()){
  const market=selection?.market, target=outcomeIdentity(market,selection);
- if(target===null)return [];
+ if(target===null||selection?.period!=null&&selection.period!=="game"||scope.period!=null&&scope.period!=="game")return [];
  const items=verifiedQuotes(f,scope,now).filter(q=>q.market===market).flatMap(q=>q.outcomes.filter(o=>outcomeIdentity(market,o)===target).map(o=>({q,o,fingerprint:quoteFingerprint(f,q,o)})));
  // Ignore contradictory duplicate records for an identical provider and capture.
  const groups=new Map();
@@ -150,7 +164,7 @@ function reportedMarkets(f,scope={},now=Date.now()){
 }
 function reportedReferenceItems(f,selection,scope={},now=Date.now()){
  const target=outcomeIdentity(selection?.market,selection);
- if(target===null)return [];
+ if(target===null||selection?.period!=null&&selection.period!=="game"||scope.period!=null&&scope.period!=="game")return [];
  return reportedMarkets(f,scope,now).filter(q=>q.market===selection.market).map(q=>{
   const o=Date.parse(q.updated_at)>=now-86400000?q.outcomes.find(o=>outcomeIdentity(q.market,o)===target):null;
   return {q,o:o||null,fingerprint:o?quoteFingerprint(f,q,o):null};
