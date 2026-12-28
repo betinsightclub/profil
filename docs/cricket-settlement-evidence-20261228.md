@@ -36,3 +36,23 @@ Die deterministische Funktion `BetInsightCricket.propose` liefert stets `automat
 - Gespa, Jouez Sport / Sporttip: https://www.gespa.ch/de/geldspielformen/sportwetten
 
 Diese Belege rechtfertigen keine Cricket-Quote ohne echten regionalen Markt; bestehende Richtlinien bleiben unverändert. Die GGL-Liste soll vor dem Start nochmals auf einen neueren Stand geprüft werden.
+
+
+## Gezielter API-Abgleich zweier Referenzbegegnungen – 28.12.2026, 22:07–22:09 UTC
+
+- Produktiver Cricket-Cache mit der vorhandenen Guarded-Refresh-Funktion erneuert (Big Bash und ODI). Beide Fixture-IDs durch The Odds API bestätigt: Perth Scorchers – Sydney Thunder, 30.12., 08:15 UTC (`edcd0b0d1afcd79c39590a99917aa387`), India – Zimbabwe, 03.01., 08:30 UTC (`b378152d7f6026fced98b49692351227`). Zweites Fixture zuvor nur unter OddsPapi-ID geführt; kein Übertragen alter Quoten auf neue IDs ohne vollständigen Match-/Marktnachweis.
+- Perth: frischer Interwetten-DE-`h2h`-Nachweis (Preiszeit 22:06:52 UTC); Tipico-DE-`moneyline` bei Dino erneut gemeldet, Preiszeit aber 19:38:06 UTC. Drei OddsPapi-DE-Nachweise aus Vortagsprüfung (bet365, Bet3000, Betway) historisch, nicht frisch. India–Zimbabwe: keine aktuelle DE/AT/CH/PT-Marktquote aus dem Refresh. Frühere Betway-DE-Beobachtung nicht als verfügbar darstellen.
+- Interner, auf genau diese beiden Fixtures begrenzter The Odds API-Read (keine Länderfreigabe): Drei dokumentierte UK-Schlüssel `betfair_sb_uk`, `betfred_uk`, `paddypower` getestet. Bei beiden HTTP 200 mit genau Paddy Power UK und vollständigem `h2h`-Markt; die anderen zwei ohne Daten. Betfair Exchange ausdrücklich ausgeschlossen. Separate `/events/{eventId}/markets`-Reads mit den drei UK- und sechs aktiven DE-Schlüsseln bestätigten ausschließlich `h2h` (Perth: Interwetten DE und Paddy Power UK; India: Paddy Power UK). Keine Spezialmarkt- oder Spieler-ID aus diesem Test. Jeder dieser vier gezielten Reads kostete einen vorhandenen The Odds API-Credit. UK-Beobachtungen nur in bestehendem privaten `analysis.api_probe_results` protokolliert, nicht in öffentlichem Fixture-/Quote-Cache oder aktiven Landesrouten. Quellen- und Quotenzeitstempel prüfen; keine automatische Freigabe.
+- Dino dokumentiert Paddy Power als UK-Schlüssel; OddsPapi führt Betfred/Paddy Power generisch und Betfair Exchange separat. Keine generische bzw. Exchange-Quelle als Sportsbook-Landesedition behandeln. OddsPapi-Tagesbudget bereits ausgelastet; kein weiterer Request in dieser Prüfung.
+- GGL-Whitelist (Stand 30.11.2026) hat bei Suche nach den drei exakten Marken keinen Treffer. Keine freigegebene DE/AT/CH/PT-Route für die drei in der zentralen Registry; GB weiterhin hold, keine Kundenausgabe oder Weiterleitung. Quellen: https://the-odds-api.com/sports-odds-data/bookmaker-apis.html ; https://the-odds-api.com/liveapi/guides/v4/ ; https://dino.markets/docs/leagues/ ; https://docs.oddspapi.io/coverage/bookmakers ; https://www.gespa.ch/de/bekaempfung-illegaler-aktivitaeten/illegale-spielangebote . AT/PT: kein gesicherter zusätzlicher landesspezifischer Nachweis, deshalb unverändert.
+
+### Spezialmarkt-Kandidaten: keine produktive Zuordnung ohne tatsächliche Feed-Daten
+
+Offizielle OddsPapi-Taxonomie: https://docs.oddspapi.io/coverage/markets . Dokumentiert sind unter anderem teambezogene Top-Batter-/Top-Bowler-Typen, `mvp`, `players-skores-50-run`, `totals-match-run-outs` sowie `score-50-in-match` / `score-100-in-match`. Die letzteren dürfen nicht als einzelspielerbezogene 50/100-Wette interpretiert werden. Nur dokumentierte konkrete IDs, korrekte Perioden, Auswahltypen, stabile Spieler-/Team-IDs und exakte Linien mit tatsächlich lieferndem regional zugelassenem Anbieter zulassen. Keine Taxonomie als Verfügbarkeitsbeleg werten.
+
+Regelbelege für spätere strikt getrennte UK-Sportsbook-Prüfung:
+- https://support.betfair.com/app/answers/detail/cricket-rules (Sportsbook, nicht Exchange)
+- https://www.betfred.com/help/bet-rules/cricket
+- https://helpcenter.paddypower.com/app/answers/detail/cricket-rules
+
+Die spezifischen Mindest-Innings-/Overs-Regeln, Teilnehmer, Dead Heat, Super Overs und Spielerberechnungen je Anbieter/Markt/Format prüfen. Ohne exakten angebotenen Markt und belastbare Ergebnisdaten keine automatische Abrechnung. Die beiden Referenzspiele finden vor dem geplanten 04.01. statt; nur Test-/Datenbeispiele, keine echte Tippveröffentlichung, keine Testbuchungen.
