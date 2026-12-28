@@ -45,6 +45,13 @@ function propose(p,r,rule){
  // Only the full-game scope is implemented until verified specialist rules exist.
  if(!clean(p.provider_id)||rule.provider_id!==p.provider_id||!clean(p.country_code)||rule.country_code!==p.country_code||p.period!=="game"||rule.period!==p.period||r.period!==p.period)return hold("rule_scope_mismatch");
  if(!markets.some(x=>x.id===p.market))return hold("unknown_market");
+ if(!competitions.some(x=>x.id===p.competition)||r.competition!==p.competition||rule.competition!==p.competition)return hold("competition_mismatch");
+ if(p.market==="winner_2way"&&!["home","away"].includes(p.selection)||p.market==="winner_3way"&&!["home","away","draw"].includes(p.selection))return hold("selection_invalid");
+ if(p.market==="runouts_total"&&outcomeIdentity(p.market,{side:p.selection,line:p.line})===null)return hold("selection_invalid");
+ // Full-match period alone does not specify a statistic's calculation scope.
+ // E.g. total match runs, first innings, and reaching a milestone in either
+ // innings are distinct. This value must originate from the verified rule.
+ if(!p.market.startsWith("winner_")&&(!clean(p.stat_scope)||r.stat_scope!==p.stat_scope||rule.stat_scope!==p.stat_scope))return hold("stat_scope_mismatch");
  if(p.market.startsWith("player_")||p.market.startsWith("top_")){
   if(outcomeIdentity(p.market,{player_id:p.selection,team:p.team})===null)return hold("player_identity_missing");
  }
