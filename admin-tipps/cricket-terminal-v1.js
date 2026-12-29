@@ -9,7 +9,7 @@ const L=(de,en)=>$("bi-tipster-language")?.value==="en"?en:de,emit=(el,e="change
 const set=(id,value,event="change")=>{const el=$(id);if(el){el.value=String(value??"");emit(el,event)}};
 const opt=(value,label)=>new Option(label,value);
 const marketLabels={winner_2way:"Cricket · Sieger (2 Ausgänge)",winner_3way:"Cricket · Sieger (3 Ausgänge)",top_batsman_team:"Cricket · Bester Batter je Team",top_bowler_team:"Cricket · Bester Bowler je Team",player_of_match:"Cricket · Spieler des Spiels",player_50:"Cricket · Spieler erzielt 50+ Runs",player_100:"Cricket · Spieler erzielt 100+ Runs",runouts_total:"Cricket · Run-outs gesamt"};
-let active=false,host=null,seq=0,fixtures=[],allowedCountries=[],providerCandidates=[],candidateStatus="",coverage=[],selected=null,originalMarket=null,originalReference=null,activeQuote=null,activeStale=null,locked=[],expiryTimer=null,loading=false,bookmakerSignature="",originalLine=null;
+let active=false,host=null,seq=0,fixtures=[],allowedCountries=[],providerCandidates=[],candidateStatus="",coverage=[],selected=null,originalMarket=null,originalReference=null,activeQuote=null,activeStale=null,locked=[],expiryTimer=null,loading=false,bookmakerSignature="",originalLine=null,focusPositive=false;
 const key=f=>f&&f.id?f.sport_key+"|"+f.id:"";
 const market=()=>Object.keys(marketLabels).find(k=>marketLabels[k]===$("markt")?.value)||"";
 const competition=f=>c.competitions.find(x=>(x.odds||"cricket_sa20")===f?.sport_key);
@@ -46,6 +46,9 @@ function selectionText(){
 }
 const status=(de,en)=>{if($("biCricketStatus"))$("biCricketStatus").textContent=L(de,en)};
 const quoteStatus=(de,en)=>{if($("oddsStatus"))$("oddsStatus").textContent=L(de,en)};
+function setFocusStatus(de="",en="",positive=false){
+ focusPositive=positive;if($("biCricketFocusStatus"))$("biCricketFocusStatus").textContent=L(de,en);
+}
 const fmt=v=>{try{return new Intl.DateTimeFormat(L("de-DE","en-GB"),{timeZone:"Europe/Berlin",dateStyle:"short",timeStyle:"short"}).format(new Date(v))}catch(_){return "–"}};
 const berlinParts=v=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(v)).map(x=>[x.type,x.value]));return {date:p.year+"-"+p.month+"-"+p.day,time:p.hour+":"+p.minute}};
 const infoNames=qs=>[...new Map(qs.map(q=>[q.provider_id+"|"+q.country_code,q.provider_name+" · "+q.country_code])).values()].join(", ");
@@ -57,7 +60,7 @@ function clearReference(){
  if($("referencePicked")){$("referencePicked").classList.add("hidden");$("referencePicked").replaceChildren()}
 }
 function clearSelected(){
- selected=null;clearReference();window.__biClearManualEvent?.();for(const id of ["liga","homeTeam","awayTeam","lookupBtn"]){if($(id))$(id).disabled=true}
+ selected=null;setFocusStatus();clearReference();window.__biClearManualEvent?.();for(const id of ["liga","homeTeam","awayTeam","lookupBtn"]){if($(id))$(id).disabled=true}
  set("sportart","Cricket");set("markt","");set("referenceMode","api");syncSpecialFields(true);$("marketFieldset").disabled=true;
  if($("biCricketChosen"))$("biCricketChosen").textContent=L("Noch keine Begegnung ausgewählt.","No match selected.");
 }
@@ -71,7 +74,7 @@ async function load({focus=false}={}){
  const focused=focus&&selected&&market()?{focus_event_id:selected.id,focus_sport_key:selected.sport_key,focus_market:market()}:null;
  const focusSignature=focused?JSON.stringify([key(selected),selection(),quoteScope()]):"";const sameFocus=()=>focusSignature===JSON.stringify([key(selected),selection(),quoteScope()]);
  const generation=++seq;loading=true;$("biCricketRefresh").disabled=true;if($("oddsBtn"))$("oddsBtn").disabled=true;
- if(focused)$("biCricketFocusStatus").textContent=L("Auswahl wird gezielt geprüft …","Checking the selected market …");
+ if(focused)setFocusStatus("Auswahl wird gezielt geprüft …","Checking the selected market …");
  status("Cricket-Begegnungen und bestätigte Märkte werden geladen …","Loading cricket fixtures and confirmed markets …");
  try{
   const session_hash=await sessionHash();
@@ -88,10 +91,10 @@ async function load({focus=false}={}){
   fillFilters();
   if(previous){selected=previous;updateMarketEvidenceLabels();syncSpecialFields();if(activeQuote&&!selectedVerified())clearReference();showQuotes();$("customerPreviewBtn")?.click()}else if(selected)clearSelected();
   loading=false;renderCatalog();
-  if(focused&&sameFocus()){const result=data.focus_refresh||{},code=clean(result.status);const fresh=freshItems();$("biCricketFocusStatus").textContent=code==="unsupported_market"?L("Für diesen Spezialmarkt gibt es keine bestätigte automatische Quelle. Kein weiterer Abruf.","This specialist market has no verified automatic source. No additional feed request."):fresh.length?L("Aktueller Katalog: passende bestätigte Quoten verfügbar.","Current catalogue: matching verified odds available."):L("Keine bestätigte Quote nach gezielter Prüfung. Kontingent, Abrufpause oder fehlender Anbieter können den Abruf begrenzen.","No verified odds after focused check. Quota, cooldown or provider availability may limit retrieval.");}
+  if(focused&&sameFocus()){const result=data.focus_refresh||{},code=clean(result.status);const fresh=freshItems();if(code==="unsupported_market")setFocusStatus("Für diesen Spezialmarkt gibt es keine bestätigte automatische Quelle. Kein weiterer Abruf.","This specialist market has no verified automatic source. No additional feed request.");else if(fresh.length)setFocusStatus("Aktueller Katalog: passende bestätigte Quoten verfügbar.","Current catalogue: matching verified odds available.",true);else setFocusStatus("Keine bestätigte Quote nach gezielter Prüfung. Kontingent, Abrufpause oder fehlender Anbieter können den Abruf begrenzen.","No verified odds after focused check. Quota, cooldown or provider availability may limit retrieval.");}
  }catch(e){
   if(!active||generation!==seq)return;
-  if(focused){loading=false;if(sameFocus())$("biCricketFocusStatus").textContent=L("Quotenprüfung nicht verfügbar. Vorhandene Daten werden nicht als frisch erneuert.","Odds check unavailable. Existing data has not been renewed.");showQuotes();return;}
+  if(focused){loading=false;if(sameFocus())setFocusStatus("Quotenprüfung nicht verfügbar. Vorhandene Daten werden nicht als frisch erneuert.","Odds check unavailable. Existing data has not been renewed.");showQuotes();return;}
   fixtures=[];allowedCountries=[];providerCandidates=[];candidateStatus="";loading=false;clearSelected();renderCatalog();
   status(e.message==="master_required"?"Cricket ist vorerst nur im Master-Vorschaumodus verfügbar.":e.message==="session_missing"||e.message==="invalid_session"?"Bitte über das Admin Center neu anmelden.":"Cricket-Katalog momentan nicht erreichbar. Bitte später aktualisieren.",e.message==="master_required"?"Cricket is currently available only in master preview mode.":e.message==="session_missing"||e.message==="invalid_session"?"Please sign in again through the admin centre.":"Cricket catalogue currently unavailable. Refresh later.");
  }finally{if(active&&generation===seq){loading=false;$("biCricketRefresh").disabled=false;if(selected)showQuotes();}}
@@ -177,7 +180,7 @@ function updateMarketEvidenceLabels(){
 }
 function applyFixture(f){
  if(!active||!c.isUpcoming(f)||!fixtures.some(x=>key(x)===key(f)))return;
- selected=f;clearReference();$("biCricketFocusStatus").textContent="";const d=berlinParts(f.start);
+ selected=f;clearReference();setFocusStatus();const d=berlinParts(f.start);
  const meta={manual_event_id:"",api_event_id:f.id,sport_key:f.sport_key,api_sport_key:f.sport_key,api_commence_time:f.start,event_source:"ODDS_API_CRICKET",spielart:"Cricket",sportart:"Cricket",wettbewerb:competition(f).label,home_team:f.home,away_team:f.away,spiel_datum:d.date,anpfiff:d.time};
  if(!window.__biUseManualEvent?.(meta)){status("Spielübernahme nicht verfügbar.","Match selection unavailable.");return}
  set("sportart","Cricket");set("referenceMode","api");marketOptions();
@@ -227,6 +230,8 @@ function showQuotes(){
  if(!active)return;
  const box=$("oddsResults");if(!box)return;
  box.replaceChildren();const fresh=freshItems(),stale=staleItems();
+ if(selected)updateMarketEvidenceLabels();
+ if(focusPositive&&(!fresh.length||$("referenceMode")?.value!=="api"))setFocusStatus("Bestätigte Quote nicht mehr aktuell für diese Auswahl.","Verified odds no longer current for this selection.");
  if(activeQuote&&!selectedVerified())clearReference();
  renderBookmakerSelect(fresh);
  const old=selected?c.historicalMarkets(selected,quoteScope()).filter(q=>q.market===market()):[];
@@ -270,7 +275,7 @@ function enter(){
 }
 function leave(){
  if(!active)return;seq++;clearInterval(expiryTimer);clearSelected();active=false;loading=false;window.__biCricketPreviewOnly=false;document.body.classList.remove("bi-cricket-active");host.hidden=true;
- for(const [el,state] of locked)el.disabled=state;locked=[];if(originalLine)for(const k of ["step","min","placeholder"]){if(originalLine[k]===null)$("line").removeAttribute(k);else $("line").setAttribute(k,originalLine[k]);}originalLine=null;
+ for(const [el,state] of locked)el.disabled=state;locked=[];if(originalLine)for(const k of ["step","min","placeholder"]){if(originalLine[k]===null)$("line").removeAttribute(k);else $("line").setAttribute(k,originalLine[k]);}originalLine=null,focusPositive=false;
  $("biCricketBookmakerWrap").hidden=true;$("biCricketSpecialFields").hidden=true;resetSpecialFields();
  if(originalMarket!=null)$("markt").innerHTML=originalMarket;$("markt").value="";emit($("markt"));
  set("sportart","Fussball");set("referenceMode",originalReference||"api");$("biCricketGuard").hidden=true; $("saveBtn").textContent=L("🚀 Tipp veröffentlichen","🚀 Publish prediction");$("biCricketRefresh").disabled=false;
@@ -285,13 +290,13 @@ function mount(panel){
  bookmaker.innerHTML='<label for="biCricketBookmaker">'+L("Konkreter Buchmacher der Tippgeber-Quote","Bookmaker for reference odds")+'</label><select id="biCricketBookmaker" disabled><option value="">'+L("Zuerst Markt und Auswahl","Choose market and selection first")+'</option></select><p id="biCricketBookmakerNote" role="status"></p><p id="biCricketFocusStatus" role="status"></p><p id="biCricketCandidateStatus" role="status"></p><details id="biCricketCandidates" hidden><summary id="biCricketCandidateTitle"></summary><p>'+L("Nur registrierte regionale Datenquellen – kein Nachweis für dieses Spiel, diesen Markt oder diese Auswahl.","Registered regional data sources only – not evidence for this match, market or outcome.")+'</p><ul id="biCricketCandidateList"></ul></details>';
  $("referenceMode").parentElement.insertAdjacentElement("afterend",bookmaker);
  const guard=document.createElement("p");guard.id="biCricketGuard";guard.hidden=true;guard.textContent=L("Cricket · interne Vorschau. Veröffentlichung, Übungsspeicherung, Kombi und Live-Alarm sind bis zur Freigabe gesperrt.","Cricket · internal preview. Publishing, practice saving, combos and live alerts are disabled until approval.");$("saveBtn").parentElement.insertAdjacentElement("beforebegin",guard);
- $("biCricketRefresh").addEventListener("click",()=>load());for(const id of ["biCricketProvider","biCricketCountry","biCricketCompetition"])$(id).addEventListener("change",()=>{if(selected){clearReference();if(scope().sportKey&&selected.sport_key!==scope().sportKey)clearSelected();else showQuotes()}renderCatalog()});
- for(const id of ["markt","selection","line"]){const el=$(id);el?.addEventListener(id==="line"?"input":"change",()=>{if(active){clearReference();$("biCricketFocusStatus").textContent="";if(id==="markt")syncSpecialFields(true);showQuotes();$("customerPreviewBtn")?.click()}})}
- $("biCricketTeam").addEventListener("change",()=>{if(active){$("biCricketPlayer").value="";$("biCricketManualPlayer").value="";clearReference();syncSpecialFields();showQuotes();$("customerPreviewBtn")?.click()}});
- $("biCricketPlayer").addEventListener("change",()=>{if(active){clearReference();syncSpecialFields();showQuotes();$("customerPreviewBtn")?.click()}});
- $("biCricketManualPlayer").addEventListener("input",()=>{if(active){clearReference();$("customSelectionName").value=selectionText();showQuotes();$("customerPreviewBtn")?.click()}});
+ $("biCricketRefresh").addEventListener("click",()=>load());for(const id of ["biCricketProvider","biCricketCountry","biCricketCompetition"])$(id).addEventListener("change",()=>{if(selected){setFocusStatus();clearReference();if(scope().sportKey&&selected.sport_key!==scope().sportKey)clearSelected();else showQuotes();$("customerPreviewBtn")?.click()}renderCatalog()});
+ for(const id of ["markt","selection","line"]){const el=$(id);el?.addEventListener(id==="line"?"input":"change",()=>{if(active){clearReference();setFocusStatus();if(id==="markt")syncSpecialFields(true);showQuotes();$("customerPreviewBtn")?.click()}})}
+ $("biCricketTeam").addEventListener("change",()=>{if(active){$("biCricketPlayer").value="";$("biCricketManualPlayer").value="";clearReference();setFocusStatus();syncSpecialFields();showQuotes();$("customerPreviewBtn")?.click()}});
+ $("biCricketPlayer").addEventListener("change",()=>{if(active){clearReference();setFocusStatus();syncSpecialFields();showQuotes();$("customerPreviewBtn")?.click()}});
+ $("biCricketManualPlayer").addEventListener("input",()=>{if(active){clearReference();setFocusStatus();$("customSelectionName").value=selectionText();showQuotes();$("customerPreviewBtn")?.click()}});
  $("biCricketBookmaker").addEventListener("change",()=>{if(active){const item=freshItems().find(x=>x.fingerprint===$("biCricketBookmaker").value);if(item)useFresh(item);else{clearReference();showQuotes();$("customerPreviewBtn")?.click()}}});
- $("referenceMode")?.addEventListener("change",()=>{if(active){activeQuote=null;activeStale=null;bookmakerSignature="";showQuotes()}});
+ $("referenceMode")?.addEventListener("change",()=>{if(active){setFocusStatus();activeQuote=null;activeStale=null;bookmakerSignature="";showQuotes()}});
  // Stop the football odds request; explicitly focus the same bounded Cricket catalogue.
  $("oddsBtn")?.addEventListener("click",e=>{if(active){e.preventDefault();e.stopImmediatePropagation();if(selected&&selectionReady()&&$("referenceMode")?.value==="api")load({focus:true});else showQuotes()}},true);
  for(const id of ["saveBtn","liveAlarmToggle","addComboLeg"])$(id)?.addEventListener("click",e=>{if(active){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -306,3 +311,4 @@ window.fetch=async(input,init)=>{
 };
 window.BetInsightCricketTerminal={mount,enter,leave,showQuotes,decoratePreview};
 })();
+

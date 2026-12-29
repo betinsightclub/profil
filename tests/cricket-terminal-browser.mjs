@@ -10,6 +10,7 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port,browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
 try {
  const page=await browser.newPage(),errors=[],writes=[],requests=[];
+ await page.clock.install({time:new Date()});
  page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE_ERROR",e.message)});
  const future=new Date(Date.now()+86400000*2).toISOString(),updated=new Date(Date.now()-1000).toISOString(),until=new Date(Date.now()+600000).toISOString();
  const q={provider_id:"testbook",provider_name:"Mock bookmaker",country_code:"DE",market:"winner_2way",period:"game",updated_at:updated,checked_at:updated,valid_until:until,outcomes:[{side:"home",price:1.8},{side:"away",price:2.1}]};
@@ -113,8 +114,35 @@ try {
  await page.goto(origin+"/admin-tipps/cricket-preflight.html?v=old",{waitUntil:"domcontentloaded"});
  await page.waitForURL(/laliga2\.html\?sport=cricket/);await page.locator('[data-cricket-fixture="cricket_big_bash|fixture-current"]').waitFor({state:"visible",timeout:20000});
  assert.equal(await page.locator("#sportart").inputValue(),"Cricket");
+ // A country change and clock expiry must remove every positive UI signal without another API call.
+ await page.locator("#biCricketPanel details").first().locator("summary").click();
+ await fixture.click();await page.selectOption("#markt","Cricket · Sieger (2 Ausgänge)");await page.selectOption("#selection","home");
+ await bookmaker.selectOption({label:"Mock bookmaker · DE · 1.80"});await page.click("#oddsBtn");
+ await page.waitForFunction(()=>document.getElementById("biCricketFocusStatus")?.textContent.includes("Aktueller Katalog"));
+ const winnerOption=page.locator('#markt option[data-bi-cricket-market="winner_2way"]');
+ assert.match(await winnerOption.textContent(),/✓/);
+ await page.selectOption("#biCricketCountry","AT");assert.ok(await bookmaker.isDisabled());
+ assert.doesNotMatch(await winnerOption.textContent(),/✓/);
+ assert.doesNotMatch(await page.locator("#biCricketFocusStatus").textContent(),/Aktueller Katalog/);
+ await page.selectOption("#biCricketCountry","DE");assert.match(await winnerOption.textContent(),/✓/);
+ assert.equal(await bookmaker.inputValue(),"");await bookmaker.selectOption({label:"Mock bookmaker · DE · 1.80"});
+ await page.click("#oddsBtn");await page.waitForFunction(()=>document.getElementById("biCricketFocusStatus")?.textContent.includes("Aktueller Katalog"));
+ await page.click("#previewBtn");
+ assert.equal(JSON.parse(await page.locator("#preview").textContent()).reference_quote,"1.8");
+ const beforeExpiry=requests.filter(x=>x.action==="cricket_catalog").length;
+ await page.clock.fastForward(620000);
+ assert.ok(await bookmaker.isDisabled());assert.equal(await bookmaker.inputValue(),"");
+ assert.doesNotMatch(await winnerOption.textContent(),/✓/);
+ assert.doesNotMatch(await page.locator("#biCricketFocusStatus").textContent(),/Aktueller Katalog/);
+ await page.selectOption("#previewState","unlocked");await page.click("#customerPreviewBtn");
+ assert.doesNotMatch(await page.locator("#customerPreview").textContent(),/Mock bookmaker|1\.8\b/);
+ await page.click("#previewBtn");const expired=JSON.parse(await page.locator("#preview").textContent());
+ assert.equal(expired.reference_quote,"");assert.notEqual(expired.odds_api_status,"CRICKET_EXACT_QUOTE_VERIFIED");
+ assert.equal(requests.filter(x=>x.action==="cricket_catalog").length,beforeExpiry);
+ console.log("Cricket filter and expiry regression passed");
  const guest=await browser.newPage();await guest.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
  await guest.goto(origin+"/admin-tipps/laliga2.html?sport=cricket",{waitUntil:"domcontentloaded"});assert.equal(await guest.locator(".load a").getAttribute("href"),"/admin/?next=cricket");await guest.close();
  assert.equal(writes.length,0);assert.deepEqual(errors,[]);
  console.log("Shared Cricket terminal synthetic browser regression passed",JSON.stringify({catalogCalls:requests.filter(x=>x.action==="cricket_catalog").length,writes:0}));
 }finally{await browser.close();await new Promise(r=>server.close(r))}
+
