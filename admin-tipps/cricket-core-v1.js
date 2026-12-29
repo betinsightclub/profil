@@ -40,7 +40,7 @@ const hold=reason=>({status:"OFFEN",reason,automatic:false});
 const suggest=(status,reason)=>({status,reason,automatic:false});
 function propose(p,r,rule){
  // Separate source confirmation and reference bookmaker rules. Never infer either from a score.
- if(!p||!r||!rule||!r.verified||!rule.verified||!clean(r.source)||!clean(rule.source)||!clean(p.eventId)||p.eventId!==r.eventId||rule.market!==p.market||!clean(rule.bookmaker)||rule.bookmaker!==p.referenceSource)return hold("evidence_required");
+ if(!p||!r||!rule||r.verified!==true||rule.verified!==true||!clean(r.source)||!clean(rule.source)||!clean(p.eventId)||p.eventId!==r.eventId||rule.market!==p.market||!clean(rule.bookmaker)||rule.bookmaker!==p.referenceSource)return hold("evidence_required");
  // A rule for another regional edition or period cannot settle this reference.
  // Only the full-game scope is implemented until verified specialist rules exist.
  if(!clean(p.provider_id)||rule.provider_id!==p.provider_id||!clean(p.country_code)||rule.country_code!==p.country_code||p.period!=="game"||rule.period!==p.period||r.period!==p.period)return hold("rule_scope_mismatch");
@@ -66,7 +66,13 @@ function propose(p,r,rule){
   return suggest(p.selection===r.outcome?"GEWONNEN":"VERLOREN","verified_match_result");
  }
  // Player participation, dead heats, innings scope and run-out accounting need explicit evidence.
- if(r.market!==p.market||!r.marketVerified||!r.scopeVerified||r.deadHeat||r.playerDidNotParticipate)return hold("special_market_review");
+ if(r.market!==p.market||r.marketVerified!==true||r.scopeVerified!==true)return hold("special_market_review");
+ // Participation belongs to the selected player, not the statistic's winner.
+ // Unknown flags or a report for another player are never a verified loss.
+ if(p.market.startsWith("player_")||p.market.startsWith("top_")){
+  if(r.participationPlayerId!==p.selection||r.participationTeam!==p.team||r.playerDidNotParticipate!==false)return hold("participation_review");
+ }
+ if(["top_batsman_team","top_bowler_team","player_of_match"].includes(p.market)&&r.deadHeat!==false)return hold("winner_or_dead_heat_review");
  if(p.market==="runouts_total"){
   if(!Number.isInteger(r.runouts)||r.runouts<0||!num(p.line)||!["over","under"].includes(p.selection))return hold("runouts_missing");
   if(r.runouts===Number(p.line))return rule.push==="void"?suggest("VOID","verified_push_rule"):hold("push_review");

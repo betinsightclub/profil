@@ -224,7 +224,7 @@ test("result suggestions require matching event, edition, market and period; nev
 });
 test("synthetic specialty result requires exact player and team or exact runout line, never automatic",()=>{
  const p={eventId:"fixture1",competition:"bbl",stat_scope:"match_total_runs",market:"player_50",selection:"player1",team:"home",provider_id:"p1",country_code:"DE",period:"game",referenceSource:"Example"};
- const r={eventId:"fixture1",competition:"bbl",stat_scope:"match_total_runs",verified:true,source:"official-result-test",period:"game",market:"player_50",marketVerified:true,scopeVerified:true,status:"final",playerId:"player1",team:"home",runs:51};
+ const r={eventId:"fixture1",competition:"bbl",stat_scope:"match_total_runs",verified:true,source:"official-result-test",period:"game",market:"player_50",marketVerified:true,scopeVerified:true,status:"final",playerId:"player1",team:"home",runs:51,participationPlayerId:"player1",participationTeam:"home",playerDidNotParticipate:false,deadHeat:false};
  const rule={competition:"bbl",stat_scope:"match_total_runs",verified:true,source:"official-rule-test",market:"player_50",bookmaker:"Example",provider_id:"p1",country_code:"DE",period:"game"};
  const status=(a,b,d)=>{const result=c.propose(a,b,d);assert.equal(result.automatic,false);return result.status;};
  assert.equal(status(p,r,rule),"GEWONNEN");
@@ -236,13 +236,35 @@ test("synthetic specialty result requires exact player and team or exact runout 
  assert.equal(status(p,{...r,stat_scope:"first_innings"},rule),"OFFEN");
  assert.equal(status(p,r,{...rule,stat_scope:"either_innings_milestone"}),"OFFEN");
  assert.equal(status(p,{...r,playerDidNotParticipate:true},rule),"OFFEN");
+ for(const record of [
+  {...r,playerDidNotParticipate:undefined},{...r,playerDidNotParticipate:"false"},
+  {...r,participationPlayerId:undefined},{...r,participationPlayerId:"player2"},
+  {...r,participationTeam:"away"},{...r,marketVerified:"true"},{...r,scopeVerified:1},
+  {...r,verified:"false"}
+ ])assert.equal(status(p,record,rule),"OFFEN");
+ assert.equal(status(p,r,{...rule,verified:"false"}),"OFFEN");
  const pm={...p,market:"player_of_match",stat_scope:"official_player_award"},pr={...r,market:"player_of_match",stat_scope:pm.stat_scope,winnerIds:["player1"]},pu={...rule,market:"player_of_match",stat_scope:pm.stat_scope};
  assert.equal(status(pm,pr,pu),"GEWONNEN");
  assert.equal(status(pm,{...pr,team:"away"},pu),"OFFEN");
  assert.equal(status(pm,{...pr,winnerIds:["player2"],team:"away"},pu),"VERLOREN");
  assert.equal(status(pm,{...pr,deadHeat:true},pu),"OFFEN");
+ assert.equal(status(pm,{...pr,deadHeat:undefined},pu),"OFFEN");
+ assert.equal(status(pm,{...pr,deadHeat:"false"},pu),"OFFEN");
+ assert.equal(status(pm,{...pr,winnerIds:["player2"],team:"away",participationPlayerId:"player2"},pu),"OFFEN");
+ for(const market of ["top_batsman_team","top_bowler_team"]){
+  const a={...pm,market},b={...pr,market},d={...pu,market};
+  assert.equal(status(a,b,d),"GEWONNEN");
+  assert.equal(status(a,{...b,winnerIds:["player2"]},d),"VERLOREN");
+  assert.equal(status(a,{...b,deadHeat:undefined},d),"OFFEN");
+  assert.equal(status(a,{...b,playerDidNotParticipate:undefined},d),"OFFEN");
+ }
+ const p100={...p,market:"player_100"},r100={...r,market:"player_100",runs:100},rule100={...rule,market:"player_100"};
+ assert.equal(status(p100,r100,rule100),"GEWONNEN");
+ assert.equal(status(p100,{...r100,runs:99},rule100),"VERLOREN");
+ assert.equal(status(p100,{...r100,participationTeam:undefined},rule100),"OFFEN");
  const ro={...p,market:"runouts_total",stat_scope:"regulation_runouts",selection:"over",line:2.5},rr={...r,market:"runouts_total",stat_scope:ro.stat_scope,runouts:3},ru={...rule,market:"runouts_total",stat_scope:ro.stat_scope,push:"void"};
  assert.equal(status(ro,rr,ru),"GEWONNEN");
+ assert.equal(status(ro,{...rr,participationPlayerId:undefined,participationTeam:undefined,playerDidNotParticipate:undefined,deadHeat:undefined},ru),"GEWONNEN");
  assert.equal(status({...ro,line:3.5},rr,ru),"VERLOREN");
  assert.equal(status({...ro,line:3},rr,ru),"VOID");
 });
