@@ -17,7 +17,12 @@ test("line identity is exact and normalizes only finite nonnegative numbers",()=
  assert.equal(c.outcomeIdentity("runouts_total",{side:"over",line:"2.50"}),c.outcomeIdentity("runouts_total",{side:"over",line:2.5}));
  assert.notEqual(c.outcomeIdentity("runouts_total",{side:"over",line:2.5}),c.outcomeIdentity("runouts_total",{side:"over",line:3.5}));
  assert.notEqual(c.outcomeIdentity("runouts_total",{side:"over",line:2.5}),c.outcomeIdentity("runouts_total",{side:"under",line:2.5}));
- for(const line of [undefined,null,"",-1,"garbage",Infinity])assert.equal(c.outcomeIdentity("runouts_total",{side:"over",line}),null);
+ for(const line of [undefined,null,"",-1,"garbage",Infinity,true,false,[2.5],[],{},"0x3","2.5e0","2.50000000000000001","9007199254740993"]){
+  assert.equal(c.outcomeIdentity("runouts_total",{side:"over",line}),null);
+  assert.ok(c.validate({competition:"bbl",home:"A",away:"B",start:iso(NOW+3600000).replace(".000Z","Z"),market:"runouts_total",selection:"over",line,decimalOdds:1.8,referenceSource:"Example"},NOW).errors.includes("line"));
+ }
+ assert.equal(c.outcomeIdentity("runouts_total",{side:"over",line:"002.500"}),c.outcomeIdentity("runouts_total",{side:"over",line:2.5}));
+ assert.notEqual(c.outcomeIdentity("runouts_total",{side:"over",line:2.25}),c.outcomeIdentity("runouts_total",{side:"over",line:2.75}));
 });
 test("same-name player IDs and team scopes never collide; missing identity fails closed",()=>{
  const a={player_id:"p1",player_name:"Same Name",team:"home"},b={player_id:"p2",player_name:"Same Name",team:"home"};
@@ -267,4 +272,12 @@ test("synthetic specialty result requires exact player and team or exact runout 
  assert.equal(status(ro,{...rr,participationPlayerId:undefined,participationTeam:undefined,playerDidNotParticipate:undefined,deadHeat:undefined},ru),"GEWONNEN");
  assert.equal(status({...ro,line:3.5},rr,ru),"VERLOREN");
  assert.equal(status({...ro,line:3},rr,ru),"VOID");
+ assert.equal(status({...ro,line:"2.50"},rr,ru),"GEWONNEN");
+ assert.equal(status({...ro,line:3.5,selection:"under"},rr,ru),"GEWONNEN");
+ assert.equal(status({...ro,line:3},rr,{...ru,push:undefined}),"OFFEN");
+ for(const line of [2.25,2.75,2.1])for(const selection of ["over","under"]){
+  assert.equal(status({...ro,line,selection},rr,ru),"OFFEN");
+  assert.equal(c.propose({...ro,line,selection},rr,ru).reason,"runout_line_rule_required");
+ }
+ for(const line of [true,[2.5],"0x3","2.50000000000000001"])assert.equal(status({...ro,line},rr,ru),"OFFEN");
 });
