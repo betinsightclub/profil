@@ -22,6 +22,19 @@ const markets=Object.freeze([
 ]);
 const clean=x=>String(x??"").trim();
 const num=x=>x!==null&&x!==undefined&&String(x).trim()!==""&&Number.isFinite(Number(x));
+// Do not let JS coercion or loss of decimal precision turn unrelated input into an exact line.
+function runoutLine(x){
+ if(typeof x!=="number"&&typeof x!=="string")return null;
+ const raw=typeof x==="string"?x.trim():String(x);
+ if(!/^\d+(?:\.\d+)?$/.test(raw))return null;
+ const n=Number(raw);
+ if(!Number.isFinite(n)||n<0||!Number.isSafeInteger(Math.floor(n)))return null;
+ const [whole,fraction=""]=raw.split(".");
+ const canonicalWhole=whole.replace(/^0+(?=\d)/,"");
+ const canonicalFraction=fraction.replace(/0+$/,"");
+ if(String(n)!==canonicalWhole+(canonicalFraction?"."+canonicalFraction:""))return null;
+ return n;
+}
 function validate(p,now=Date.now()){
  let errors=[];
  if(!competitions.some(x=>x.id===p.competition))errors.push("competition");
@@ -32,7 +45,7 @@ function validate(p,now=Date.now()){
  if(p.market==="winner_2way"&&!["home","away"].includes(p.selection))errors.push("winner_selection");
  if(p.market==="winner_3way"&&!["home","away","draw"].includes(p.selection))errors.push("winner_selection");
  if(["top_batsman_team","top_bowler_team"].includes(p.market)&&!["home","away"].includes(p.team))errors.push("team");
- if(p.market==="runouts_total"&&(!num(p.line)||Number(p.line)<0||!["over","under"].includes(p.selection)))errors.push("line");
+ if(p.market==="runouts_total"&&(runoutLine(p.line)===null||!["over","under"].includes(p.selection)))errors.push("line");
  if(!num(p.decimalOdds)||Number(p.decimalOdds)<=1||!clean(p.referenceSource))errors.push("reference");
  return {ok:errors.length===0,errors};
 }
@@ -74,9 +87,12 @@ function propose(p,r,rule){
  }
  if(["top_batsman_team","top_bowler_team","player_of_match"].includes(p.market)&&r.deadHeat!==false)return hold("winner_or_dead_heat_review");
  if(p.market==="runouts_total"){
-  if(!Number.isInteger(r.runouts)||r.runouts<0||!num(p.line)||!["over","under"].includes(p.selection))return hold("runouts_missing");
-  if(r.runouts===Number(p.line))return rule.push==="void"?suggest("VOID","verified_push_rule"):hold("push_review");
-  return suggest((p.selection==="over"?r.runouts>Number(p.line):r.runouts<Number(p.line))?"GEWONNEN":"VERLOREN","verified_runouts");
+  const line=runoutLine(p.line);
+  if(!Number.isSafeInteger(r.runouts)||r.runouts<0||line===null||!["over","under"].includes(p.selection))return hold("runouts_missing");
+  // Non-whole/half lines can have split or other special settlement rules.
+  if(!Number.isSafeInteger(line*2))return hold("runout_line_rule_required");
+  if(r.runouts===line)return rule.push==="void"?suggest("VOID","verified_push_rule"):hold("push_review");
+  return suggest((p.selection==="over"?r.runouts>line:r.runouts<line)?"GEWONNEN":"VERLOREN","verified_runouts");
  }
  if(["player_50","player_100"].includes(p.market)){
   if(r.playerId!==p.selection||r.team!==p.team||!Number.isInteger(r.runs)||r.runs<0)return hold("player_stats_missing");
@@ -99,8 +115,9 @@ function outcomeIdentity(market,o){
   return sides.includes(o.side)?JSON.stringify([o.side]):null;
  }
  if(market==="runouts_total"){
-  if(!["over","under"].includes(o.side)||!num(o.line)||Number(o.line)<0)return null;
-  return JSON.stringify([o.side,Number(o.line)]);
+  const line=runoutLine(o.line);
+  if(!["over","under"].includes(o.side)||line===null)return null;
+  return JSON.stringify([o.side,line]);
  }
  if(!["top_batsman_team","top_bowler_team","player_of_match","player_50","player_100"].includes(market))return null;
  // Every player identity requires the stable ID and the exact fixture team.
